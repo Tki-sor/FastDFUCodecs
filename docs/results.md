@@ -2,6 +2,8 @@
 
 ## 0.1.7
 
+从 [GitHub 提交 ed536d6](https://github.com/Tki-sor/FastDFUCodecs/commit/ed536d697ac40707d307a98e3cae437bec9a63c1) 检出到新目录，使用本地已缓存的依赖重新执行 Gradle 离线构建。[复建核对](evidence/0.1.7/clone-verified.txt)中八个普通模组和一个独立可选组件的 SHA-256 全部与初始构建一致。
+
 [八个目标包](evidence/0.1.7/SHA256SUMS)通过[构建、启停、边界和 DFU 差分检查](evidence/0.1.7/build.txt)。四个游戏版本分别跑了 [NeoForge 游戏测试](evidence/0.1.7/neo/)的默认和关闭组，以及 [Fabric 服务端初始化与数据包测试](evidence/0.1.7/fabric/)的四种配置。1.21.1 NeoForge 两组的 477,090 次支撑面检查摘要一致。
 
 [体素回放](evidence/0.1.7/voxel-replay.txt)和[容量、损坏恢复、双向兼容检查](evidence/0.1.7/voxel-memory.txt)通过。整合包不同阶段的测量范围见 [ATM10 客户端验证](atm-survey.md)。
