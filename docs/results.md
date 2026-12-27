@@ -1,5 +1,13 @@
 # 验证结果
 
+## 0.1.8
+
+[八个目标包](evidence/0.1.8/SHA256SUMS)通过[构建与回归检查](evidence/0.1.8/build.txt)。[1.21.1 NeoForge 成品比较](evidence/0.1.8/jar-diff.txt)显示，除去自动生成的锚点行号变化，0.1.7 的体素、模型、颜色、JSON 和 JEI 实现保持不变。新增的调度变换与四字段解码计划分开控制。
+
+[预热线程测试](evidence/0.1.8/bootstrap-tests.txt)使用 JDK 21 和 25 验证 NeoForge 21.1.259 客户端与 21.1.238 合并包。两包中的 `DataFixers` 字节相同。以测试接收器观察原版方法传出的集合、执行器和 Future，验证正常完成、清空输入、异常与取消。每种组合的 115 个变体都在改写前被拒绝。[实际启动的观察](evidence/0.1.8/bootstrap-observation.txt)单独记录。
+
+[体素缓存冷启动、复用、损坏和并发写入](evidence/0.1.8/voxel-tests.txt)、[容量与旧文件兼容性](evidence/0.1.8/voxel-memory.txt)、[真实记录的离线回放](evidence/0.1.8/voxel-replay.txt)均通过。整合包测试方法与结果见 [ATM10 对照](atm-survey.md)。
+
 ## 0.1.7
 
 从 [GitHub 提交 ed536d6](https://github.com/Tki-sor/FastDFUCodecs/commit/ed536d697ac40707d307a98e3cae437bec9a63c1) 检出到新目录，使用本地已缓存的依赖重新执行 Gradle 离线构建。[复建核对](evidence/0.1.7/clone-verified.txt)中八个普通模组和一个独立可选组件的 SHA-256 全部与初始构建一致。

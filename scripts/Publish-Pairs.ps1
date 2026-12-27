@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
-    $mod = Get-Item 'build/libs/fastdfucodecs-0.1.7-experimental+1.21.1-neoforge.jar'
+    $mod = Get-Item 'build/libs/fastdfucodecs-0.1.8-experimental+1.21.1-neoforge.jar'
     $digest = (Get-FileHash -LiteralPath $mod.FullName).Hash
     $results = [ordered]@{}
     $out = 'docs/evidence/timing'
@@ -35,7 +35,7 @@ try {
             $log = Get-Content -LiteralPath "$base/$test.log" -Raw
             if (!$log.Contains("[probe] ready_ms=$($row.ready_ms)") -or !$log.Contains('BUILD SUCCESSFUL') -or
                 !$log.Contains('All 1 required tests passed') -or !$log.Contains('checked 384') -or
-                $log.Contains('Fast DFU Codecs 0.1.7-experimental (fastdfucodecs)') -ne ($row.mode -eq 'plan') -or
+                $log.Contains('Fast DFU Codecs 0.1.8-experimental (fastdfucodecs)') -ne ($row.mode -eq 'plan') -or
                 [regex]::Matches($log,('Loaded '+(1400+$extra)+' advancements\b')).Count -ne 7 -or
                 [regex]::Matches($log,'Loaded 1291 recipes\b').Count -ne 7) { throw "Unverified trial $test" }
             foreach ($i in 1..6) {

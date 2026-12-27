@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$InputImage,
     [string]$JavaHome=$env:JAVA_HOME,
     [string]$BaselineJar='build/libs/fastdfucodecs-0.1.6-experimental+1.21.1-neoforge.jar',
-    [string]$ModJar='build/libs/fastdfucodecs-0.1.7-experimental+1.21.1-neoforge.jar',
+    [string]$ModJar='build/libs/fastdfucodecs-0.1.8-experimental+1.21.1-neoforge.jar',
     [ValidateRange(1,12)][int]$Pairs=4,
     [string]$OutputDirectory
 )

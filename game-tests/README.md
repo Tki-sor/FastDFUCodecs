@@ -1,6 +1,6 @@
 # NeoForge GameTest
 
-当前脚本加载 0.1.7-experimental。新版在 1.21.1 上的回归见[默认启用](../docs/evidence/0.1.7/neo/1.21.1-plan.txt)和[显式关闭](../docs/evidence/0.1.7/neo/1.21.1-disabled.txt)两组记录。本页保留 0.1.2 验证记录，整合包的客户端测试见 [ATM10 缓存对照](../docs/voxel-cache.md)。
+当前脚本加载 0.1.8-experimental。新版在 1.21.1 上的回归见[默认启用](../docs/evidence/0.1.8/neo/1.21.1-plan.txt)和[显式关闭](../docs/evidence/0.1.8/neo/1.21.1-disabled.txt)两组记录。本页保留 0.1.2 验证记录，整合包的客户端测试见 [ATM10 大型整合包对照](../docs/atm-survey.md)。
 
 此目录是独立的 ModDevGradle 2.0.150 测试工程。它在开发版专用 GameTest 服务端加载测试夹具和指定版本的发布 JAR。所有游戏数据写入 `game-tests/build` 下的隔离目录。
 

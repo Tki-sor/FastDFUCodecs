@@ -17,9 +17,11 @@ public final class StartupCheck {
         var conflicts = new java.util.LinkedHashSet<String>();
         conflicts.add("com.mojang.serialization.codecs.RecordCodecBuilder");
         conflicts.add(cube);
+        conflicts.add("net.minecraft.util.datafix.DataFixers");
         plugin.acceptTargets(Set.of(), conflicts);
         var wanted = new java.util.HashSet<>(expected);
-        wanted.removeIf(name -> !(name.startsWith("Json") || name.startsWith("Support") || name.equals("JoinAnchor"))
+        wanted.removeIf(name -> !(name.startsWith("Json") || name.startsWith("Support")
+                || name.equals("JoinAnchor") || name.equals("BootstrapAnchor"))
                 || name.startsWith("SupportCube"));
         if (!Set.copyOf(plugin.getMixins()).equals(wanted))
             throw new AssertionError("Unexpected DFU overlap handling " + plugin.getMixins());
@@ -27,6 +29,8 @@ public final class StartupCheck {
         String resource = mapped ? "net.minecraft.class_3298" : "net.minecraft.server.packs.resources.Resource";
         String suffix = mapped ? "InterAnchor" : "Anchor";
         if (!plugin.shouldApplyMixin(resource, prefix + "JsonResource" + suffix)
+                || plugin.shouldApplyMixin("net.minecraft.util.datafix.DataFixers",prefix+"BootstrapAnchor")
+                        != expected.contains("BootstrapAnchor")
                 || plugin.shouldApplyMixin(cube, prefix + "SupportCube" + suffix)
                 || plugin.shouldApplyMixin("net.minecraft.util.valueproviders.ClampedNormalInt", prefix + "IntAnchor")
                 || plugin.shouldApplyMixin("com.mojang.serialization.Codec", prefix + "FieldAnchor"))
@@ -63,8 +67,10 @@ public final class StartupCheck {
     }
 
     public static void main(String[] args) {
-        boolean enabled = args[2].equals("default");
-        if (enabled && System.getProperties().stringPropertyNames().stream()
+        boolean enabled = !args[2].equals("disabled");
+        boolean strict = args[2].equals("priorityStrict");
+        boolean priority = enabled && !args[2].equals("priorityOff");
+        if (args[2].equals("default") && System.getProperties().stringPropertyNames().stream()
                 .anyMatch(k -> k.startsWith("fastdfucodecs."))) {
             throw new AssertionError("Default startup received a mod property");
         }
@@ -72,7 +78,7 @@ public final class StartupCheck {
         if (!jar.endsWith("+" + args[0] + "-" + args[1] + ".jar"))
             throw new AssertionError("Wrong mod artifact " + jar);
         if (Options.ENABLED != enabled || Options.MERGE != enabled || Options.PLAN != enabled
-                || Options.THRESHOLD != 256 || !Options.HANDLES || Options.DIAGNOSTICS || Options.STRICT)
+                || Options.THRESHOLD != 256 || !Options.HANDLES || Options.DIAGNOSTICS || Options.STRICT!=strict)
             throw new AssertionError("Unexpected startup configuration " + args[2]);
         var plugin = new Plugin();
         plugin.onLoad("dev.fastdfu.mixin");
@@ -81,7 +87,7 @@ public final class StartupCheck {
                 ? Set.of("IntAnchor", "FloatAnchor")
                 : Set.of("DecodeAnchor", "FieldAnchor", "FactoryAnchor", "ApplyAnchor");
         if (Options.JSON != enabled || Options.CRITERIA != enabled || Options.SUPPORT != enabled
-                || Options.JOIN != enabled || Options.STATIONS != enabled)
+                || Options.JOIN != enabled || Options.STATIONS != enabled || Options.BOOTSTRAP_PRIORITY != priority)
             throw new AssertionError("Unexpected data loading options");
         var expected = new java.util.HashSet<>(wanted);
         if (enabled) {
@@ -90,7 +96,10 @@ public final class StartupCheck {
             for (String hook : Set.of("JsonResource","JsonTag","JsonScan","Criteria",
                     "SupportCenter","SupportRigid","SupportCube","SupportSlice")) expected.add(hook + suffix);
             if (v8) expected.add("JsonRegistry" + suffix);
-            if (v8 && args[1].equals("neoforge")) expected.add("JoinAnchor");
+            if (v8 && args[1].equals("neoforge")) {
+                expected.add("JoinAnchor");
+                if (priority) expected.add("BootstrapAnchor");
+            }
         }
         if (!expected.equals(Set.copyOf(actual)) || expected.size() != actual.size())
             throw new AssertionError("Unexpected mixins " + actual);
@@ -102,7 +111,15 @@ public final class StartupCheck {
         Stats.LINK_NANOS.add(200);
         if (Stats.LINKED.count() != 0 || Stats.LINK_NANOS.count() != 0)
             throw new AssertionError("Diagnostics active by default");
-        if (enabled) {
+        if (strict) {
+            String target="net.minecraft.util.datafix.DataFixers";
+            try {
+                plugin.acceptTargets(Set.of(),Set.of(target));
+                throw new AssertionError("Strict mode accepted bootstrap overlap");
+            } catch (IllegalStateException expectedConflict) {
+                if (!expectedConflict.getMessage().equals("Overlapping Mixin target "+target)) throw expectedConflict;
+            }
+        } else if (enabled) {
             checkDfuOverlap(expected, args[0], args[1]);
             plugin.acceptTargets(Set.of(), Set.of("com.mojang.serialization.CodecExtras", "other.mod.Target"));
             if (!actual.equals(plugin.getMixins())) throw new AssertionError("Unrelated target rejected");
@@ -113,7 +130,8 @@ public final class StartupCheck {
                     ? "com.mojang.serialization.DataResult$Success" : "com/mojang/serialization/DataResult$Success";
             plugin.acceptTargets(Set.of(), Set.of(dependency));
             var remaining = plugin.getMixins();
-            if (remaining.isEmpty() || remaining.stream().anyMatch(hook -> !hook.startsWith("Support") && !hook.equals("JoinAnchor")))
+            if (remaining.isEmpty() || remaining.stream().anyMatch(hook -> !hook.startsWith("Support")
+                    && !hook.equals("JoinAnchor") && !hook.equals("BootstrapAnchor")))
                 throw new AssertionError("Missed overlap " + dependency + " " + remaining);
         }
         System.out.println("Startup passed " + String.join(" ", args) + " anchors=" + actual.size());

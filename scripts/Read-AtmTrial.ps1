@@ -44,7 +44,9 @@ $rows=foreach($item in $GameDir){
         throw 'Incorrect mod build'
     }
     $trial++
+    $fixer='DataFixerBuilder/\]: \d+ Datafixer optimizations took (\d+) milliseconds\b'
     $patterns=@(
+        $fixer,
         'Found [0-9,]+ recipes|Posted recipe events in|Finished processing recipes in|Registering ingredients took|Registering recipes took|Building ingredient filter took',
         'ModLauncher running: args|Launching target .*forgeclient|reached bootstrap stage|Vanilla bootstrap took|Game took|Loaded \d+ recipes|Loaded \d+ advancements|Starting JEI\.\.\.|Starting JEI took|Starting integrated minecraft|Time elapsed:|Saving \d+ Sawmill Recipes|FastDfuTest \d+ (ready|reload_client) '
     )
@@ -63,13 +65,22 @@ $rows=foreach($item in $GameDir){
         java=(Read-AtmValue $metadata 'java=([^\r\n]+)');record=(Read-AtmValue $metadata 'record=(\w+)')
         menu_ms=$startup;loader_ms=(Get-AtmSpan $launch $target);pre_bootstrap_ms=(Get-AtmSpan $target $bootstrap)
         bootstrap_ms=(Get-AtmSpan $bootstrap $static);post_bootstrap_ms=(Get-AtmSpan $static $menu)
+        dfu_ms='';dfu_tail_ms=''
         probe_constructor_ms=(Read-AtmValue $events '(?m)^(\d+) constructor')
         world_present_ms='';entered_ms='';jei_enter_ms='';reload_server_ms='';reload_client_ms='';jei_reload_ms=''
+        reload_after_server_ms='';reload_packet_to_ready_ms=''
         request_to_client_ms='';request_delay_ms='';jei_before_ready_ms='';jei_before_reload_client_ms=''
         loaded_recipes='';loaded_advancements='';sawmill_generated='';recipes_ready='';recipes_server='';recipes_client=''
         hooks=(($events -split '\r?\n' | Where-Object { $_ -match ' hook .*true$' }).Count)
         hook_names=(($events -split '\r?\n' | Where-Object { $_ -match ' hook .*true$' } | ForEach-Object {$_ -replace '^\d+ hook |=[a-z]+$',''}) -join '|')
         mod_sha256=$hash;probe_sha256=$probe
+    }
+    $dfu=[regex]::Matches($text,$stamp+$fixer)
+    if($dfu.Count -eq 1){
+        # Compare offsets from launch to handle midnight in either order.
+        # DFU overlaps other work. Its tail is not necessarily a main thread wait.
+        $summary.dfu_ms=[long]$dfu[0].Groups[2].Value
+        $summary.dfu_tail_ms=[Math]::Max(0,(Get-AtmSpan $launch $dfu[0].Groups[1].Value)-(Get-AtmSpan $launch $static))
     }
     foreach ($key in $durations.Keys) {
         $summary[$key+'_enter_ms']=''
@@ -90,6 +101,14 @@ $rows=foreach($item in $GameDir){
     $summary.reload_client_ms=Read-AtmValue $events ' reload_client round=1 ms=([\d.]+)'
     $req=[long](Read-AtmValue $events '(?m)^(\d+) reload_request round=1')
     $client=[long](Read-AtmValue $events '(?m)^(\d+) reload_client round=1')
+    # Both durations use the same server-side nanoTime origin. The optional
+    # packet marker is on the uptime clock, so its interval is millisecond-only.
+    $summary.reload_after_server_ms=[math]::Round([double]$summary.reload_client_ms-[double]$summary.reload_server_ms,3)
+    if($summary.reload_after_server_ms -lt 0){throw 'Client finished before the server'}
+    $packets=@([regex]::Matches($events,'(?m)^(\d+) recipe_update packet=\d+') | ForEach-Object {
+        [long]$_.Groups[1].Value
+    } | Where-Object {$_ -ge $req -and $_ -le $client})
+    if($packets.Count -eq 1){$summary.reload_packet_to_ready_ms=$client-$packets[0]}
     $summary.request_to_client_ms=$client-$req
     # Approximation. Uptime has millisecond resolution and includes probe logging.
     $summary.request_delay_ms=[Math]::Round($client-$req-[double]$summary.reload_client_ms,3)
@@ -119,4 +138,4 @@ $rows=foreach($item in $GameDir){
 }
 if($SurveyRound -and !$Csv){$rows;return}
 $rows | Export-Csv -Encoding utf8NoBOM -LiteralPath $Csv
-$rows | Select-Object trial,mode,menu_ms,entered_ms,reload_server_ms,reload_client_ms,hooks
+$rows | Select-Object trial,mode,menu_ms,dfu_ms,dfu_tail_ms,entered_ms,reload_server_ms,reload_client_ms,hooks

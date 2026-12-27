@@ -1,5 +1,13 @@
 # 解码计划与安全边界
 
+## 0.1.8 预热线程
+
+Minecraft 1.21.1 的客户端主线程会等待 `DataFixers.optimize(Set)` 返回的任务完成。原版的单个后台工作线程优先级为 1。CPU 忙时，线程即使已经可以运行，也可能很久拿不到一次调度。若它在原版初始化期间已经完成，调度调整对主线程等待时间的直接收益为零。
+
+1.21.1 NeoForge 默认启用 [BootstrapPatch](../src/main/java/dev/fastdfu/transform/BootstrapPatch.java)。它只在原方法中把 `ThreadFactoryBuilder.setPriority` 的参数改为 5，即普通优先级。保留单线程执行器、守护属性、名称、数据类型集合、空集合分支、返回的 Future 及原完成屏障。所有调用此方法的代码都会使用这个工厂设置。没有改动全局进程优先级、其他池、存档迁移或其他版本。可用 `-Dfastdfucodecs.bootstrapPriority=false` 单独关闭。
+
+ModernFix 和 CC:Tweaked 也会向该类注入其他方法。默认模式在 Mixin 应用时核对 `optimize` 的所有 23 条有效指令、分支目标、访问标志和异常表，全部匹配才改动一个常量。任一检查失败会跳过，严格模式还会排除与其他 Mixin 重叠的目标。晚于本次检查的其他变换仍可再次修改它。检查工具及其运行命令见 [Check-Bootstrap.java](../scripts/Check-Bootstrap.java)，另有[成品检查](evidence/0.1.8/bootstrap-tests.txt)和[隔离客户端观察](evidence/0.1.8/bootstrap-observation.txt)。
+
 ## 0.1.7 启动、内存与重载
 
 新增的游戏路径只在 Minecraft 1.21.1 NeoForge 启用。依赖可选模组的修改还需匹配对应的实现。测试方法与同批对照见 [ATM10 实测](atm-survey.md)。下文的选项名均省略 `-Dfastdfucodecs.` 前缀。普通模组默认开启，逐项关闭只用于排查。没有改变存档、配方或资源包的数据格式。
@@ -40,9 +48,9 @@
 
 ### 可选的 Mixin 指令名称缓存
 
-这项单独标记为 `opcodes`。普通模组在游戏层载入，早于该层的 Mixin 自身类变换需要单独的 premain 入口。[`OpcodeAgent`](../src/opcodeAgent/java/dev/fastdfu/opcodes/OpcodeAgent.java) 只在显式为这个 Java 进程指定 `-javaagent:完整文件路径` 时运行。文件是 `build/optional/fastdfu-opcodes-0.1.7-experimental.jar`。它不放入 mods，不需要管理员权限，不会修改启动器、第三方 JAR 或自行附加到运行中的游戏。移除该参数即可停用，`enabled=false` 也会阻止注册。移除文件前请先移除启动参数，JVM 在启动时需要找到所指定的文件。
+这项单独标记为 `opcodes`。普通模组在游戏层载入，早于该层的 Mixin 自身类变换需要单独的 premain 入口。[`OpcodeAgent`](../src/opcodeAgent/java/dev/fastdfu/opcodes/OpcodeAgent.java) 只在显式为这个 Java 进程指定 `-javaagent:完整文件路径` 时运行。文件是 `build/optional/fastdfu-opcodes-0.1.8-experimental.jar`。它不放入 mods，不需要管理员权限，不会修改启动器、第三方 JAR 或自行附加到运行中的游戏。移除该参数即可停用，`enabled=false` 也会阻止注册。移除文件前请先移除启动参数，JVM 在启动时需要找到所指定的文件。
 
-核对 Mixin 0.16.4+0.8.7 的 Bytecode 类原始字节、双方可见的 ASM Opcodes 类身份及 9.10.1 的类指纹。任一不匹配就保留原方法。[`OpcodeTransform`](../src/opcodeAgent/java/dev/fastdfu/opcodes/OpcodeTransform.java) 只改整数重载，在首次通过原逻辑得到有效名称后复用结果。零、负值、超过 255 的值及未解析的数字名称仍按原方法处理。新增的 256 槽引用表属于目标类，运行时仅引用 java.base。不保存和回放字节码。其他 Java agent 若改写同一目标，加载顺序可能影响兼容性。见[多加载器、逐编号与指令重放测试](evidence/0.1.7/agent-tests.txt)和[独立校验和](evidence/0.1.7/agent-sha256.txt)。
+核对 Mixin 0.16.4+0.8.7 的 Bytecode 类原始字节、双方可见的 ASM Opcodes 类身份及 9.10.1 的类指纹。任一不匹配就保留原方法。[`OpcodeTransform`](../src/opcodeAgent/java/dev/fastdfu/opcodes/OpcodeTransform.java) 只改整数重载，在首次通过原逻辑得到有效名称后复用结果。零、负值、超过 255 的值及未解析的数字名称仍按原方法处理。新增的 256 槽引用表属于目标类，运行时仅引用 java.base。不保存和回放字节码。其他 Java agent 若改写同一目标，加载顺序可能影响兼容性。见[多加载器、逐编号与指令重放测试](evidence/0.1.7/agent-tests.txt)和[独立校验和](evidence/0.1.8/agent-sha256.txt)。
 
 ## 0.1.6 类加载与动态模型
 

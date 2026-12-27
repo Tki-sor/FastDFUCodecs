@@ -14,6 +14,7 @@ public final class Plugin implements IMixinConfigPlugin {
     private static final String SCAN = "net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener";
     private static final String TAGS = "net.minecraft.tags.TagLoader";
     private static final String BITSET = "net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape";
+    private static final String DATAFIXERS = "net.minecraft.util.datafix.DataFixers";
     private static final String WEB = "com.teamresourceful.resourcefullib.common.utils.WebUtils";
     private Map<String, String> fingerprints;
     private Patch patch;
@@ -33,6 +34,8 @@ public final class Plugin implements IMixinConfigPlugin {
                 if ((Options.JSON && key.startsWith("Json")) || (Options.SUPPORT && key.startsWith("Support"))
                         || (Options.CRITERIA && key.startsWith("Criteria"))
                         || (gameSide && Options.JOIN && key.equals("JoinAnchor"))
+                        || (gameSide && Options.BOOTSTRAP_PRIORITY && key.equals("BootstrapAnchor")
+                            && DATAFIXERS.equals(targets.getProperty(key)))
                         || (gameSide && Options.MERRY && key.startsWith("Merry") && MerryPatch.available(targets.getProperty(key)))
                         || (gameSide && Options.IRIS_PATH && key.equals("IrisPathAnchor") && PathPatch.available())
                         || (gameSide && Options.MODELS && key.equals("ModelLocationsAnchor") && ModelPatch.available())
@@ -82,6 +85,7 @@ public final class Plugin implements IMixinConfigPlugin {
         String hook = hooks.get(name);
         if (mixin.contains(".Json") || mixin.contains(".Support") || mixin.contains(".Criteria")
                 || mixin.endsWith(".JoinAnchor") || mixin.endsWith(".StationsAnchor")
+                || mixin.endsWith(".BootstrapAnchor")
                 || mixin.contains(".Merry") || mixin.endsWith(".IrisPathAnchor")
                 || mixin.contains(".Registry") || mixin.endsWith(".ModelLocationsAnchor")
                 || mixin.endsWith(".ModelSetAnchor") || mixin.endsWith(".MipColorsAnchor")
@@ -92,6 +96,7 @@ public final class Plugin implements IMixinConfigPlugin {
                 if (hook.startsWith("Json")) JsonPatch.apply(target);
                 else if (hook.startsWith("Support")) SupportPatch.apply(target);
                 else if (hook.equals("JoinAnchor")) JoinPatch.apply(target);
+                else if (hook.equals("BootstrapAnchor")) BootstrapPatch.apply(target);
                 else if (hook.equals("StationsAnchor")) RadioPatch.apply(target);
                 else if (hook.equals("IrisPathAnchor")) PathPatch.apply(target);
                 else if (hook.equals("ModelLocationsAnchor")) ModelPatch.apply(target);
@@ -165,6 +170,10 @@ public final class Plugin implements IMixinConfigPlugin {
             if (!Options.STRICT && "IrisPathAnchor".equals(hooks.get(target))) continue;
             // The method is supplied by Sodium itself. MipPatch checks its merged body.
             if (!Options.STRICT && "MipColorsAnchor".equals(hooks.get(target))) continue;
+            // ModernFix and CC:Tweaked target other methods. Require the full
+            // vanilla optimize(Set) body in postApply, even with those present.
+            if (!Options.STRICT && DATAFIXERS.equals(target)
+                    && "BootstrapAnchor".equals(hooks.get(target))) continue;
             // Known Lithium and FerriteCore accessors are harmless. JoinPatch checks the
             // exact live method bodies and captured lambda targets before adding its branch.
             if (!Options.STRICT && target.equals(BITSET) && "JoinAnchor".equals(hooks.get(target))) continue;

@@ -1,0 +1,10 @@
+NeoForge 1.21.1    0.1.7 => 0.1.8
+Checks compare SHA-256 of every uncompressed non-directory entry.
+added dev/fastdfu/mixin/BootstrapAnchor.class
+changed dev/fastdfu/Options.class
+added dev/fastdfu/transform/BootstrapPatch.class
+changed dev/fastdfu/transform/Plugin.class
+changed fastdfucodecs/targets.properties
+changed META-INF/neoforge.mods.toml
+original=153 new=155 identical_entries=88 identical_classes=80
+changed_existing_anchors=61 javap_verbose_mismatches=0 (excluding paths, timestamps, checksums and source line numbers)

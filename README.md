@@ -4,9 +4,11 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 
 **安装即启用，无需 JVM 参数。** 将与游戏版本和加载器匹配的一个 JAR 放入 `mods`，替换旧版并重启。排查兼容问题时可用 `-Dfastdfucodecs.enabled=false` 暂时关闭，或用 `-Dfastdfucodecs.diagnostics=true` 查看命中统计。
 
-**0.1.7 主要面向 1.21.1 NeoForge 大型整合包。** 减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 验证进度](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
+**0.1.8 针对 1.21.1 NeoForge 启动时的 DFU 等待。** 游戏会等待一条最低优先级的后台线程完成数据修复器预热。本版把该线程调到普通优先级，减少它在 CPU 繁忙时长期得不到调度的风险。预热提早完成时，主线程通常已无需等待。
 
-0.1.6 在 1.21.1 NeoForge 上减少注册时生成的 Lambda 类，并复用 ModernFix 动态模型变体字符串。 仅命中已核验的模组实现。见 [ATM10 首启与复启分析](docs/atm-loader.md)、[交互式对照](docs/atm-loader.html)和[兼容限制](docs/runtime.md)。
+0.1.7 主要面向 1.21.1 NeoForge 大型整合包。 减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 验证进度](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
+
+0.1.6 在 1.21.1 NeoForge 上减少注册时生成的 Lambda 类，并复用 ModernFix 动态模型变体字符串。仅命中已核验的模组实现。见 [ATM10 首启与复启分析](docs/atm-loader.md)、[交互式对照](docs/atm-loader.html)和[兼容限制](docs/runtime.md)。
 
 0.1.5 为 Merry Making 复用同一批方块状态的形状计算，并减少 Iris 检查资源路径时的临时对象。见 [ATM10 启动阶段分析](docs/atm-post.md)。
 
@@ -23,7 +25,7 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 .\gradlew.bat benchmark benchmarkFactories
 ```
 
-`build` 包括依赖指纹、调用点、分包内容、差分和预算边界检查。只需打包可运行 `matrix`。输出为 `build/libs/fastdfucodecs-0.1.7-experimental+<游戏版本>-<加载器>.jar`，加载器名小写。发布包见[校验和](docs/evidence/SHA256SUMS)。下表是适配基线，ATM10 另用 NeoForge 21.1.259 进行客户端测试。
+`build` 包括依赖指纹、调用点、分包内容、差分和预算边界检查。只需打包可运行 `matrix`。输出为 `build/libs/fastdfucodecs-0.1.8-experimental+<游戏版本>-<加载器>.jar`，加载器名小写。发布包见[校验和](docs/evidence/SHA256SUMS)。下表是适配基线，ATM10 另用 NeoForge 21.1.259 进行客户端测试。
 
 | Minecraft | 游戏 Java | DFU | NeoForge 验证版本 | Fabric Loader 验证版本 |
 | --- | --- | --- | --- | --- |
@@ -51,6 +53,7 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 | 键 | 默认值 | 用途 |
 | --- | --- | --- |
 | enabled | true | 总开关，设为 false 会跳过全部变换 |
+| bootstrapPriority | true | 1.21.1 NeoForge 的 DFU 预热线程使用普通优先级，保留任务和完成条件 |
 | join | true | 1.21.1 NeoForge 的规则体素并集优化 |
 | voxelCache | true | 在 join 开启时复用单次体素合并结果，设为 false 后停止该缓存的查表与读写 |
 | merryShapes | true | 在 join 开启时复用 Merry Making 的整批形状组合，与 voxelCache 分开控制 |
@@ -85,6 +88,6 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 
 模组 JAR 不含 DFU、ASM、测试探针、Java agent 或第三方模组。测试脚本将游戏副本和原始录制留在本机，发布材料仅包含源码、构建工具、实验产物与脱敏统计。
 
-另有可选的 Mixin 指令名称缓存，单独构建到 `build/optional/fastdfu-opcodes-0.1.7-experimental.jar`。只在需要测试这一项时为该游戏进程添加 `-javaagent:该文件的完整路径`，路径含空格时将整个参数括在双引号中。请勿把该文件放进 `mods`。普通模组仍然安装即启用，详见[兼容与关闭方式](docs/runtime.md)。
+另有可选的 Mixin 指令名称缓存，单独构建到 `build/optional/fastdfu-opcodes-0.1.8-experimental.jar`。只在需要测试这一项时为该游戏进程添加 `-javaagent:该文件的完整路径`，路径含空格时将整个参数括在双引号中。请勿把该文件放进 `mods`。普通模组仍然安装即启用，详见[兼容与关闭方式](docs/runtime.md)。
 
 完整交付压缩包保留以上目录结构。解压后从 `build/libs` 选择一个匹配的 JAR 安装。若要重新生成压缩包，先按[验证说明](docs/results.md)更新实测记录，再运行 `.\scripts\Pack-Release.ps1`。

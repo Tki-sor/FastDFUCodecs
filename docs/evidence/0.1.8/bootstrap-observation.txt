@@ -1,0 +1,20 @@
+Diagnostic only. Excluded from the uninstrumented comparison.
+Minecraft 1.21.1 NeoForge 21.1.259 ATM10. JDK 25.0.5.0.
+0.1.7 jar_sha256=426E18F26F403CB8979DA4B253C7F552F9CEBC9345FB9B0DB725CEF3BFA0C3D3
+Thread.print snapshot, main_cpu_ms, worker_elapsed_s, worker_cpu_ms, java_priority, OS_priority
+1,42093.75,230.70,109.38,1,-2
+2,42093.75,297.12,109.38,1,-2
+3,42093.75,350.91,125.00,1,-2
+All three show main waiting at net.minecraft.client.main.Main.main(Main.java:184).
+Datafixer Bootstrap was runnable in all three snapshots.
+Times below are relative to the vanilla bootstrap completion log.
++239809.1 ms     Windows thread Ready   Lowest  CPU 140.625 ms
++239874.7 ms     Windows thread Running Normal  CPU 140.625 ms
++240000.0 ms     DataFixerBuilder completed 229 optimizations in 351178 ms
+The operator changed only this thread's OS priority between the two readings.
+This is a single intervention without a simultaneous untreated control.
+Other diagnostic starts finished DFU before the vanilla completion marker.
+0.1.8 jar_sha256=B61D0EC0CE5B0E3D38D0F96F5B9D96AE219AA0A03F5B634DC90A9FB0866E64E0
+No manual intervention. The DataFixers patch was reported active.
+-9100.0 ms       DataFixerBuilder completed 229 optimizations in 457 ms
+Do not subtract the durations of these two runs to estimate the version effect.

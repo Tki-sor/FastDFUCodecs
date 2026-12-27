@@ -2,12 +2,13 @@
 param(
     [Parameter(Mandatory)][string]$JavaHome,
     [Parameter(Mandatory)][string]$GameDir,
-    [Parameter(Mandatory)][ValidateSet('none','0.1.6','0.1.7','opcodes')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('none','0.1.6','0.1.7','0.1.8','opcodes')][string]$Version,
     [Parameter(Mandatory)][ValidateRange(1,2)][int]$Round,
     [switch]$World,
     [switch]$Record,
     [switch]$VerifyModels,
-    [switch]$VerifyTooltips
+    [switch]$VerifyTooltips,
+    [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
 $game=Get-Item -LiteralPath $GameDir
@@ -19,9 +20,9 @@ $cache="$dir/config/fastdfucodecs/voxel-v1.bin"
 $worldFile="$dir/saves/benchmark/level.dat"
 $observer="$dir/mods/fastdfuatmprobe.jar"
 $agent=$Version -eq 'opcodes'
-$versionJar=if ($agent){'0.1.7'}else{$Version}
+$versionJar=if (!$agent){$Version}elseif($LegacyTrio){'0.1.7'}else{'0.1.8'}
 $mod=if ($Version -ne 'none') {Get-Item -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$versionJar-experimental+1.21.1-neoforge.jar"}
-$companion=if ($agent){Get-Item -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar"}
+$companion=if ($agent){Get-Item -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-$versionJar-experimental.jar"}
 function Get-AtmSurveyHash([string]$File) {
     if (!$File) {return 'none'}
     (Get-FileHash -LiteralPath $File).Hash
@@ -56,6 +57,7 @@ $hash=Get-AtmSurveyHash $mod.FullName
 $agentHash=Get-AtmSurveyHash $companion.FullName
 $probeHash=Get-AtmSurveyHash $timer.FullName
 $before=Get-AtmCacheLength
+$beforeHash=if($before){Get-AtmSurveyHash $cache}else{'none'}
 $level=if(Test-Path -LiteralPath $worldFile){Get-AtmSurveyHash $worldFile}else{'none'}
 $identity=@("version=$Version","java=$($java.VersionInfo.ProductVersion)","java_sha256=$(Get-AtmSurveyHash $java.FullName)",
     "mod_sha256=$hash","agent_sha256=$agentHash","probe_sha256=$probeHash","args_sha256=$(Get-AtmSurveyHash "$dir/launch.args")","level_sha256=$level")
@@ -71,7 +73,8 @@ if($Round -eq 1) {
     $old=Get-Content -LiteralPath "$dir/trials/1/manifest.txt"
     foreach($item in $identity){if($old -cnotcontains $item){throw "Different trial $item"}}
     if($old -cnotcontains 'exit_code=0' -or $old -cnotcontains 'world=False' -or $old -cnotcontains "cache_after_bytes=$before" -or
-            $old -cnotcontains "record=$Record" -or ($mod -and $before -eq 0)){throw 'Warmup failed or cache state changed'}
+            $old -cnotcontains "cache_after_sha256=$beforeHash" -or $old -cnotcontains "record=$Record" -or
+            ($mod -and $before -eq 0)){throw 'Warmup failed or cache state changed'}
 }
 function Test-AtmSurveyFiles {
     $installed=@(Get-ChildItem -LiteralPath "$dir/mods" -File -Filter 'fastdfucodecs*.jar')
@@ -92,7 +95,7 @@ if($Record){
         '-XX:StartFlightRecording=name=atm,filename=client.jfr,dumponexit=true,settings=profile,jdk.ClassLoad#enabled=true,maxsize=1800m'
 }
 $opts+='@launch.args','--width','960','--height','540'
-($identity+@("round=$Round","world=$World","record=$Record","verify=$VerifyTooltips","cache_before_bytes=$before",
+($identity+@("round=$Round","world=$World","record=$Record","verify=$VerifyTooltips","cache_before_bytes=$before","cache_before_sha256=$beforeHash",
     'reloads=1',"logical_processors=$([Environment]::ProcessorCount)","verify_models=$VerifyModels",
     "start=$([DateTimeOffset]::Now.ToString('o'))")) | Set-Content -LiteralPath "$out/manifest.txt" -Encoding ascii
 # System counters are read once per sample. Only aggregate machine load and the child process are observed.

@@ -2,28 +2,30 @@
 param(
     [Parameter(Mandatory)][string]$Root,
     [Parameter(Mandatory)][string]$JavaHome,
-    [ValidateRange(1,36)][int]$Blocks=6,
+    [ValidateRange(1,36)][int]$Blocks=4,
     [switch]$Companion,
     [switch]$MenuOnly,
     [switch]$ReusePackHashes,
-    [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs')
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs'),
+    [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
 $java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
-$base=Join-Path $OutputDirectory 'evidence/0.1.7'
+$survey=@{Root=$Root;Blocks=$Blocks;Companion=$Companion;MenuOnly=$MenuOnly;LegacyTrio=$LegacyTrio}
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" @survey
+$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes'} | Sort-Object -Unique)
+$candidate=$versions[-1]
+$base=Join-Path $OutputDirectory "evidence/$candidate"
 $out=if($Companion){Join-Path $base 'companion'}elseif($MenuOnly){Join-Path $base 'menu'}else{Join-Path $base 'direct'}
 New-Item -ItemType Directory -Path $out -Force|Out-Null
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
 $digests=@{none='none'}
-foreach($version in '0.1.6','0.1.7'){
-    if($plan.version -contains $version){
-        $mod="$PSScriptRoot/../build/libs/fastdfucodecs-$version-experimental+1.21.1-neoforge.jar"
-        $digests[$version]=(Get-FileHash -LiteralPath $mod).Hash
-    }
+foreach($version in $versions){
+    $mod="$PSScriptRoot/../build/libs/fastdfucodecs-$version-experimental+1.21.1-neoforge.jar"
+    $digests[$version]=(Get-FileHash -LiteralPath $mod).Hash
 }
-$digests['opcodes']=$digests['0.1.7']
 if($Companion){
-    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar").Hash
+    $digests['opcodes']=$digests[$candidate]
+    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-$candidate-experimental.jar").Hash
 }
 $probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/observe.jar").Hash
 $identity=@{}
@@ -47,7 +49,7 @@ foreach($t in $plan){
          (Get-FileHash -LiteralPath "$dir/opcodes.jar").Hash -cne $agent)){throw "Agent inactive in $trial"}
     if($m.args_sha256 -cne (Get-FileHash -LiteralPath "$dir/launch.args").Hash){throw 'Changed launch file'}
     if($t.round -eq 1){
-        if([long]$m.cache_before_bytes -ne 0){throw 'Prior cache'}
+        if([long]$m.cache_before_bytes -ne 0 -or ($m.cache_before_sha256 -and $m.cache_before_sha256 -cne 'none')){throw 'Prior cache'}
         $prefix=(Get-Item -LiteralPath $dir).FullName.Replace('\','/')
         $argsText=[IO.File]::ReadAllText("$dir/launch.args",$encoding)
         if(!$argsText.Contains($prefix)){throw 'Unexpected game directory'}
@@ -58,6 +60,7 @@ foreach($t in $plan){
     }else{
         $old=$identity[$t.game]
         if($old.cache_after_bytes -ne $m.cache_before_bytes -or $old.args_sha256 -cne $m.args_sha256 -or
+           ($m.cache_before_sha256 -and $m.cache_before_sha256 -cne $old.cache_after_sha256) -or
            $old.level_sha256 -cne $m.level_sha256){throw 'Game or save changed between first and second JVM'}
     }
     # The plan fixes order before launching. Reject time travel and silent reordering.
@@ -65,7 +68,7 @@ foreach($t in $plan){
     if($launch -and $launch -ge $stamp){throw 'Check process order'}
     $launch=$stamp
 }
-& "$PSScriptRoot/Read-AtmSurvey.ps1" -Root $Root -Output $out -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+& "$PSScriptRoot/Read-AtmSurvey.ps1" @survey -Output $out
 $models=Import-Csv -LiteralPath "$out/models.csv"
 foreach($key in 'blocks','items','blocksTypes','itemsTypes','generated','generatedKeys','states','overrides','overridesKeys'){
     if(!$models[0].$key -or @($models.$key|Sort-Object -Unique).Count -ne 1){throw "Model check failed for $key"}
@@ -83,7 +86,8 @@ $opts=@('-XX:ActiveProcessorCount=2','-Xmx540m')
 if($LASTEXITCODE){throw 'Summary calculation failed'}
 if(!$Companion -and !$MenuOnly){
     $inventory=@(Import-Csv -LiteralPath "$out/recipes.csv")
-    if($inventory.Count -ne 3*$Blocks){throw 'Missing post-reload JEI samples'}
+    $arms=@('none')+$versions
+    if($inventory.Count -ne $arms.Count*$Blocks){throw 'Missing post-reload JEI samples'}
     foreach($i in $inventory){
         if([long]$i.keys -le 0 -or [long]$i.links -le 0 -or [int]$i.smeltingLinks -le 0 -or
             [int]$i.smeltingRecipes -le 0){throw 'Empty JEI index'}
@@ -97,7 +101,7 @@ if(!$Companion -and !$MenuOnly){
             if($i.$ids -cnotmatch '^[0-9a-f]{64}$' -or $i.$index -cnotmatch '^[0-9a-f]{64}$' -or
                 $i.$n -notmatch '^\d+$' -or $i.$links -notmatch '^\d+$'){throw "Incomplete $type check"}
         }
-        foreach($v in 'all','none','0.1.6','0.1.7'){
+        foreach($v in @('all')+$arms){
             $group=if($v -eq 'all'){$inventory}else{@($inventory|Where-Object version -eq $v)}
             $counts=$group.$n|ForEach-Object {[long]$_}|Measure-Object -Minimum -Maximum
             $sizes=$group.$links|ForEach-Object {[long]$_}|Measure-Object -Minimum -Maximum
@@ -111,7 +115,7 @@ if(!$Companion -and !$MenuOnly){
         }
     }
     $indexes|Export-Csv -LiteralPath "$out/jei-checks.csv" -Encoding utf8NoBOM
-    $report=& $java @opts "$PSScriptRoot/AtmSurveyRecipes.java" $Root $out $Blocks
+    $report=& $java @opts "$PSScriptRoot/AtmSurveyRecipes.java" $Root $out $Blocks @arms
     if($LASTEXITCODE){throw 'Recipe comparison failed'}
     $report|Tee-Object -FilePath "$out/recipe-summary.txt"
 }

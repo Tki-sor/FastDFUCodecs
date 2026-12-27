@@ -1,14 +1,15 @@
-# Run the plan serially. Each trio sees the same save, JDK, probe and launcher settings.
+# Run the plan serially. Each block sees the same save, JDK, probe and launcher settings.
 param(
     [Parameter(Mandatory)][string]$Instance,
     [Parameter(Mandatory)][string]$Root,
     [Parameter(Mandatory)][string]$JavaHome,
-    [ValidateRange(1,36)][int]$Blocks=6,
+    [ValidateRange(1,36)][int]$Blocks=4,
     [string]$Save,
     [string]$Template,
     [switch]$Companion,
     [switch]$MenuOnly,
-    [switch]$Resume
+    [switch]$Resume,
+    [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
 # Use a never-launched source copy when benchmarking across several hours.
@@ -24,16 +25,16 @@ if($Template){
     }
     $Save='benchmark'
 }
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio
 $hash=@{'none'='none'}
-foreach($v in '0.1.6','0.1.7'){
-    if($plan.version -contains $v){
-        $hash[$v]=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
-    }
+$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes'} | Sort-Object -Unique)
+foreach($v in $versions){
+    $hash[$v]=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
 }
 if($Companion){
-    $hash['opcodes']=$hash['0.1.7']
-    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar").Hash
+    $candidate=$versions[0]
+    $hash['opcodes']=$hash[$candidate]
+    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-$candidate-experimental.jar").Hash
 }
 $probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/observe.jar").Hash
 $java=(Get-FileHash -LiteralPath "$JavaHome/bin/java.exe").Hash
@@ -52,7 +53,7 @@ foreach($t in $plan){
         }
     }
     if(!$Resume -or !(Test-Path -LiteralPath "$trial/complete")){
-        & "$PSScriptRoot/Run-AtmSurvey.ps1" -JavaHome $JavaHome -GameDir $dir -Version $t.version -Round $t.round -World:$t.world
+        & "$PSScriptRoot/Run-AtmSurvey.ps1" -JavaHome $JavaHome -GameDir $dir -Version $t.version -Round $t.round -World:$t.world -LegacyTrio:$LegacyTrio
     }
     $manifest=Get-Content -LiteralPath "$trial/manifest.txt"
     $agentHash=if($t.version -eq 'opcodes'){$agent}else{'none'}

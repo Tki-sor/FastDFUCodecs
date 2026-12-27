@@ -6,19 +6,19 @@ try {
     $root = (Get-Location).Path
     $out = Join-Path $root 'build/distributions'
     New-Item -ItemType Directory -Force $out | Out-Null
-    $archive = Join-Path $out 'FastDFUCodecs-0.1.7-experimental.zip'
-    $jars = @(Get-ChildItem -File -Path build/libs -Filter 'fastdfucodecs-0.1.7-experimental+*.jar')
+    $archive = Join-Path $out 'FastDFUCodecs-0.1.8-experimental.zip'
+    $jars = @(Get-ChildItem -File -Path build/libs -Filter 'fastdfucodecs-0.1.8-experimental+*.jar')
     if ($jars.Count -ne 8) { throw 'Run the build matrix first' }
     $hashes = Get-Content 'docs/evidence/SHA256SUMS'
     foreach ($file in $jars) {
         $digest = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
         if ($hashes -notcontains "$digest  $($file.Name)") { throw "Unverified artifact $file" }
     }
-    $optional = Get-Item -LiteralPath 'build/optional/fastdfu-opcodes-0.1.7-experimental.jar'
+    $optional = Get-Item -LiteralPath 'build/optional/fastdfu-opcodes-0.1.8-experimental.jar'
     $digest = (Get-FileHash $optional.FullName -Algorithm SHA256).Hash
-    if ((Get-Content 'docs/evidence/0.1.7/agent-sha256.txt' -Raw).Trim() -cne "$digest  $($optional.Name)") { throw 'Unverified opcode companion' }
+    if ((Get-Content 'docs/evidence/0.1.8/agent-sha256.txt' -Raw).Trim() -cne "$digest  $($optional.Name)") { throw 'Unverified opcode companion' }
     $files = @(
-        Get-Item -Force -LiteralPath 'README.md','.gitignore','settings.gradle','build.gradle','gradlew','gradlew.bat'
+        Get-Item -Force -LiteralPath 'README.md','.gitignore','.gitattributes','settings.gradle','build.gradle','gradlew','gradlew.bat'
         Get-ChildItem -Recurse -File -Path src,gradle/wrapper,docs,scripts
         Get-ChildItem -Recurse -File -Path game-tests/src,game-tests/evidence,fabric-tests/src,fabric-tests/packs,fabric-tests/packs-legacy
         Get-ChildItem -File -Path game-tests,fabric-tests | Where-Object { $_.Extension -in '.gradle','.md','.java','.ps1','.txt' }
@@ -48,6 +48,7 @@ try {
     $check = [IO.Compression.ZipFile]::OpenRead($archive)
     try {
         if (($check.Entries | Where-Object FullName -like 'build/libs/*.jar').Count -ne 8) { throw 'Missing game target' }
+        if (($check.Entries | Where-Object FullName -like 'build/optional/*.jar').Count -ne 1) { throw 'Missing companion' }
         foreach ($file in $files) {
             $key = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\','/')
             $item = $check.GetEntry($key)

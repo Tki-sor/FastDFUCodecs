@@ -1,7 +1,7 @@
 # JDK 21. Prepare game-tests 1.21.1 first. Only loads named classes, no game client or server.
 param(
     [string]$JavaHome=$env:JAVA_HOME_21,
-    [string]$ModJar='build/libs/fastdfucodecs-0.1.7-experimental+1.21.1-neoforge.jar',
+    [string]$ModJar='build/libs/fastdfucodecs-0.1.8-experimental+1.21.1-neoforge.jar',
     [switch]$BaselineOnly,
     [switch]$ConcurrentWriters
 )

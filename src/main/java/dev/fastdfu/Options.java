@@ -11,6 +11,7 @@ public final class Options {
     public static final boolean CRITERIA = ENABLED && flag("criteria", true);
     public static final boolean SUPPORT = ENABLED && flag("support", true);
     public static final boolean JOIN = ENABLED && flag("join", true);
+    public static final boolean BOOTSTRAP_PRIORITY = ENABLED && flag("bootstrapPriority", true);
     public static final boolean VOXEL_CACHE = JOIN && flag("voxelCache", true);
     public static final boolean MERRY = JOIN && flag("merryShapes", true);
     public static final boolean FACTORIES = ENABLED && flag("registryFactories", true);

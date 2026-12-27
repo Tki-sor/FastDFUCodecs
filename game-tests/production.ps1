@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $versions = @{'1.21.1'='21.1.238'; '26.1.2'='26.1.2.71'; '26.4.1'='26.4.1.0-beta'; '26.4'='26.4.0.31-beta'}
-$release = '0.1.7-experimental'
+$release = '0.1.8-experimental'
 if ($RecordEvidence) { New-Item -ItemType Directory -Force -Path "$PSScriptRoot/evidence" | Out-Null }
 foreach ($mc in $Minecraft) {
     $neo = $versions[$mc]

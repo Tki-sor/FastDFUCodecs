@@ -1,0 +1,5 @@
+mod_sha256=B61D0EC0CE5B0E3D38D0F96F5B9D96AE219AA0A03F5B634DC90A9FB0866E64E0
+jdk=21 input=neoforge-21.1.259-client.jar class_sha256=B943841A5BD6051EF8E252F1D181A3AEC82B87D796AFD177555B70F0FBACA60A readers=2 workers=4 priorities=1,5 daemon=true empty=ok null=ok identity=ok cancellation=ok exceptions=ok rejected=115 partial=0 mismatches=0
+jdk=21 input=neoforge-21.1.238-merged.jar class_sha256=B943841A5BD6051EF8E252F1D181A3AEC82B87D796AFD177555B70F0FBACA60A readers=2 workers=4 priorities=1,5 daemon=true empty=ok null=ok identity=ok cancellation=ok exceptions=ok rejected=115 partial=0 mismatches=0
+jdk=25 input=neoforge-21.1.259-client.jar class_sha256=B943841A5BD6051EF8E252F1D181A3AEC82B87D796AFD177555B70F0FBACA60A readers=2 workers=4 priorities=1,5 daemon=true empty=ok null=ok identity=ok cancellation=ok exceptions=ok rejected=115 partial=0 mismatches=0
+jdk=25 input=neoforge-21.1.238-merged.jar class_sha256=B943841A5BD6051EF8E252F1D181A3AEC82B87D796AFD177555B70F0FBACA60A readers=2 workers=4 priorities=1,5 daemon=true empty=ok null=ok identity=ok cancellation=ok exceptions=ok rejected=115 partial=0 mismatches=0

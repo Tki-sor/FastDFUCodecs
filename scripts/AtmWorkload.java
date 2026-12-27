@@ -15,10 +15,27 @@ final class AtmWorkload {
         final String name;
         final Map<String,Map<String,Totals>> counts=new TreeMap<>();
         Phase(String name){this.name=name;}
+        void merge(Phase part){
+            part.counts.forEach((axis,rows)->rows.forEach((symbol,source)->{
+                var target=counts.computeIfAbsent(axis,key->new HashMap<>()).computeIfAbsent(symbol,key->new Totals());
+                target.cpu+=source.cpu;
+                target.bytes+=source.bytes;
+            }));
+        }
         void add(String axis,String symbol,boolean exec,long cost) {
             counts.computeIfAbsent(axis,s->new HashMap<>()).computeIfAbsent(symbol,s->new Totals()).add(exec,cost);
         }
         static String clean(String x) {return x.replace(',','_').replace('\n','_').replace('\r','_');}
+        // Hidden-class addresses change on every JVM launch. Collapse these
+        // before aggregation so the same code is counted together across loaders.
+        static String owner(String type) {
+            int lambda=type.indexOf("$$Lambda");
+            if(lambda>=0)return type.substring(0,lambda)+"$$Lambda";
+            int at=type.indexOf("0x");
+            if(at>0 && (type.charAt(at-1)=='.' || type.charAt(at-1)=='+' || type.charAt(at-1)=='/'))
+                return type.substring(0,at-1);
+            return type;
+        }
         void dump(PrintWriter out) {
             for(var group:counts.entrySet()) {
                 var all=group.getValue();
@@ -41,7 +58,7 @@ final class AtmWorkload {
             var trace=e.getStackTrace();
             if(trace==null||trace.getFrames().isEmpty())return;
             long cost=exec?1:e.getLong("weight");
-            String object=exec?"":e.getClass("objectClass").getName().replaceFirst("\\+0x[0-9a-fA-F]+$","");
+            String object=exec?"":owner(e.getClass("objectClass").getName());
             var path=new ArrayList<String>(trace.getFrames().size());
             String nearest=null,firstJei=null;
             boolean transform=false, opcode=false, json=false, standard=false, channel=false, tooltip=false;
@@ -50,8 +67,7 @@ final class AtmWorkload {
             String initializerName=null;
             for(var frame:trace.getFrames()){
                 var m=frame.getMethod();if(m==null)continue;
-                String type=m.getType().getName();
-                int lambda=type.indexOf("$$Lambda");if(lambda>=0)type=type.substring(0,lambda)+"$$Lambda";
+                String type=owner(m.getType().getName());
                 String fn=type+"."+m.getName();path.add(fn);
                 if(nearest==null&&!jdk(fn))nearest=fn;
                 if(firstJei==null&&fn.startsWith("mezz.jei."))firstJei=fn;
@@ -160,7 +176,20 @@ final class AtmWorkload {
         var phases=new LinkedHashMap<Window,Phase>();
         phases.put(new Window("menu",start,Objects.requireNonNull(stamps.get("menu"))),new Phase("menu"));
         if(stamps.containsKey("ready"))phases.put(new Window("entry",stamps.get("open"),stamps.get("ready")),new Phase("entry"));
-        if(stamps.containsKey("reload_client"))phases.put(new Window("reload",stamps.get("reload_request"),stamps.get("reload_client")),new Phase("reload"));
+        var reload=new Phase("reload");
+        if(stamps.containsKey("reload_client")){
+            var request=stamps.get("reload_request");
+            var server=stamps.get("reload_server");
+            var client=stamps.get("reload_client");
+            if(server==null)phases.put(new Window("reload",request,client),reload);
+            else{
+                if(server.isBefore(request)||client.isBefore(server))throw new IOException("Reload markers out of order");
+                // Both windows cover all JVM threads. The first includes queueing,
+                // the second includes any work after server completion.
+                phases.put(new Window("request_to_server",request,server),new Phase("request_to_server"));
+                phases.put(new Window("after_server",server,client),new Phase("after_server"));
+            }
+        }
         try(var jfr=new RecordingFile(file)){
             while(jfr.hasMoreEvents()){
                 var e=jfr.readEvent();String t=e.getEventType().getName();
@@ -175,7 +204,11 @@ final class AtmWorkload {
         }
         try(var out=new PrintWriter(Files.newBufferedWriter(Path.of(args[1])))){
             out.println("phase,axis,symbol,cpu,alloc_bytes");
-            for(var p:phases.values())p.dump(out);
+            for(var p:phases.values()){
+                p.dump(out);
+                if(p.name.equals("request_to_server")||p.name.equals("after_server"))reload.merge(p);
+            }
+            if(!phases.containsValue(reload)&&!reload.counts.isEmpty())reload.dump(out);
             if(out.checkError())throw new IOException("Writing summary");
         }
     }

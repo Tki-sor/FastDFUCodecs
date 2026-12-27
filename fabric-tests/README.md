@@ -1,6 +1,6 @@
 # Fabric 正式服务端验证
 
-当前脚本使用 0.1.7-experimental。以下记录来自 0.1.2，新版在 Fabric 上完成的检查见[验证结果](../docs/results.md)。
+当前脚本使用 0.1.8-experimental。以下记录来自 0.1.2，新版在 Fabric 上完成的检查见[验证结果](../docs/results.md)。
 
 ## 0.1.2 历史记录
 

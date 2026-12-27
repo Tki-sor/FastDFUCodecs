@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * the isolated game. Only counts, digests and namespace-level changes leave it.
  */
 class AtmSurveyRecipes {
-    static final List<String> VERSIONS=List.of("none","0.1.6","0.1.7");
+    static final List<String> VERSIONS=List.of("none","0.1.6","0.1.7","0.1.8");
     static final Pattern ID=Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     static void require(boolean value,String why){if(!value)throw new IllegalArgumentException(why);}
     static String ns(String id){return id.substring(0,id.indexOf(':'));}
@@ -18,7 +18,8 @@ class AtmSurveyRecipes {
         digest.update(key.getBytes(StandardCharsets.UTF_8));digest.update((byte)0);
     }
     static String digest(MessageDigest md){return HexFormat.of().formatHex(md.digest());}
-    static Set<String> read(Path game,String version,int v,int block,Map<String,int[]> counts,PrintWriter ids)throws Exception{
+    static Set<String> read(Path game,int v,int width,int block,Map<String,int[]> counts,PrintWriter ids)throws Exception{
+        String version=VERSIONS.get(v);
         Path trial=game.resolve(block+"-"+version).resolve("trials/2");
         require(Files.isRegularFile(trial.resolve("complete")),"Missing completed client");
         var events=Files.readAllLines(trial.resolve("probe.txt"));
@@ -36,7 +37,7 @@ class AtmSurveyRecipes {
             put(full,id);
             if(id.startsWith("sawmill:"))sawmill++;
             else put(others,id);
-            counts.computeIfAbsent(id,x->new int[VERSIONS.size()])[v]++;
+            counts.computeIfAbsent(id,x->new int[width])[v]++;
         }
         require(keys.size()==expected && !keys.isEmpty(),"Client count changed before inventory");
         ids.println(block+","+version+","+keys.size()+","+sawmill+","+(keys.size()-sawmill)+","+digest(full)+","+digest(others));
@@ -56,25 +57,33 @@ class AtmSurveyRecipes {
     public static void main(String[] args)throws Exception{
         Path game=Path.of(args[0]),out=Path.of(args[1]);
         int n=Integer.parseInt(args[2]);
+        var arms=args.length==3?VERSIONS:List.of(args).subList(3,args.length);
+        int width=arms.size();
+        require(arms.equals(VERSIONS)||arms.equals(VERSIONS.subList(0,3)),"Expected direct survey versions");
         var frequencies=new HashMap<String,int[]>();
         try(var ids=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-ids.csv")));
             var pairs=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-differences.csv")));
             var variants=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-frequencies.csv")))){
             ids.println("block,version,count,sawmill,other,all_sha256,other_sha256");
             pairs.println("block,reference,candidate,namespace,reference_only,candidate_only");
-            variants.println("namespace,count_none,count_016,count_017,distinct_ids");
+            variants.print("namespace");
+            for(String version:arms)variants.print(",count_"+version.replace(".",""));
+            variants.println(",distinct_ids");
             for(int k=1;k<=n;k++){
                 var groups=new ArrayList<Set<String>>();
-                for(int i=0;i<VERSIONS.size();i++)groups.add(read(game,VERSIONS.get(i),i,k,frequencies,ids));
-                changes(k,0,1,groups,pairs);changes(k,0,2,groups,pairs);changes(k,1,2,groups,pairs);
+                for(int i=0;i<width;i++)groups.add(read(game,i,width,k,frequencies,ids));
+                for(int i=0;i<width;i++)for(int j=i+1;j<width;j++)changes(k,i,j,groups,pairs);
             }
             int common=0,systematic=0;
             var byFrequency=new TreeMap<String,Integer>();
             for(var e:frequencies.entrySet()){
                 var m=e.getValue();
-                if(m[0]==n && m[1]==n && m[2]==n){common++;continue;}
-                if((m[2]==n && (m[0]==0 || m[1]==0)) || (m[2]==0 && (m[0]==n || m[1]==n)))systematic++;
-                byFrequency.merge(ns(e.getKey())+","+m[0]+","+m[1]+","+m[2],1,Integer::sum);
+                if(Arrays.stream(m).allMatch(x->x==n)){common++;continue;}
+                int candidate=m[width-1];
+                if((candidate==n || candidate==0) && Arrays.stream(m).anyMatch(x->x==n-candidate))systematic++;
+                var key=new StringJoiner(",").add(ns(e.getKey()));
+                for(int count:m)key.add(Integer.toString(count));
+                byFrequency.merge(key.toString(),1,Integer::sum);
             }
             for(var e:byFrequency.entrySet())variants.println(e.getKey()+","+e.getValue());
             if(ids.checkError()||pairs.checkError()||variants.checkError())throw new IOException("Output failure");

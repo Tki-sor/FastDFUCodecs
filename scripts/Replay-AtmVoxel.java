@@ -196,6 +196,8 @@ class ReplayAtmVoxel {
 
     public static void main(String[] args) throws Exception {
         Locale.setDefault(Locale.ROOT);
+        int requested=args.length==0?0:Integer.parseInt(args[0]);
+        if(args.length>1||requested<0||requested>32)throw new IllegalArgumentException("Expected 0 to 32 pairs");
         if (!BEAN.isCurrentThreadCpuTimeSupported() || !BEAN.isThreadAllocatedMemorySupported())
             throw new UnsupportedOperationException("Thread CPU time and allocation measurements required");
         if (!BEAN.isThreadCpuTimeEnabled()) BEAN.setThreadCpuTimeEnabled(true);
@@ -212,7 +214,7 @@ class ReplayAtmVoxel {
         double[] cpu=new double[2], wall=new double[2], allocated=new double[2];
         try (var csv = Files.newBufferedWriter(Path.of("pairs.csv"), StandardOpenOption.CREATE_NEW)) {
             csv.write("pair,order,mode,passes,entries_per_pass,cells_per_pass,cpu_ns,wall_ns,allocated_B,cpu_ms_per_pass,wall_ms_per_pass,allocated_B_per_pass\n");
-            for (int pair=0; pair<4; pair++) {
+            for (int pair=0; pair<(requested==0?4:requested); pair++) {
                 long begin=System.nanoTime();
                 for (int order=0; order<2; order++) {
                     int kernel=(pair+order)&1;
@@ -227,7 +229,9 @@ class ReplayAtmVoxel {
                 }
                 pairs++;
                 long now=System.nanoTime();
-                if (now-start + 2*(now-begin) > 32_000_000_000L) break;
+                // Only the historical quick check has a time budget. When a
+                // sample count is requested, never stop based on observed speed.
+                if (requested==0 && now-start + 2*(now-begin) > 32_000_000_000L) break;
             }
         }
         String report=VoxelCache.report();

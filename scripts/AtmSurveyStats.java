@@ -82,12 +82,20 @@ class AtmSurveyStats {
             require(data.put(new Key(block,round,version),row)==null,"Duplicate run");
             blocks.add(block);versions.add(version);
         }
-        boolean agent=versions.contains("opcodes");
-        if(agent)require(versions.equals(Set.of("0.1.7","opcodes"))&&digest.get("opcodes").equals(digest.get("0.1.7")),"Companion versions");
-        else require(versions.equals(Set.of("none","0.1.6","0.1.7")) && digest.get("none").equals("none"),"Direct versions");
+        List<String> arms;
+        if(versions.contains("opcodes")){
+            String base=versions.contains("0.1.8")?"0.1.8":"0.1.7";
+            arms=List.of(base,"opcodes");
+            require(digest.get("opcodes").equals(digest.get(base)),"Companion mod changed");
+        }else{
+            arms=versions.contains("0.1.8")?List.of("none","0.1.6","0.1.7","0.1.8"):List.of("none","0.1.6","0.1.7");
+            require("none".equals(digest.get("none")),"Missing baseline");
+        }
+        require(versions.equals(Set.copyOf(arms)),"Unexpected survey versions");
         require(data.size()==blocks.size()*versions.size()*2,"Incomplete blocks");
-        var comparisons=agent?List.of(new Comparison("0.1.7","opcodes")):
-                List.of(new Comparison("none","0.1.6"),new Comparison("none","0.1.7"),new Comparison("0.1.6","0.1.7"));
+        var comparisons=new ArrayList<Comparison>();
+        for(int i=0;i<arms.size();i++)for(int j=i+1;j<arms.size();j++)
+            comparisons.add(new Comparison(arms.get(i),arms.get(j)));
         try(var stats=new PrintWriter(Files.newBufferedWriter(root.resolve("summary.csv")));
             var pairs=new PrintWriter(Files.newBufferedWriter(root.resolve("pairs.csv")))){
             stats.println("round,reference,candidate,metric,n,reference_mean,candidate_mean,ref_minus_candidate_mean,saved_pct,reference_median,candidate_median,paired_median,lower,higher,tied,bootstrap_mean_lo,bootstrap_mean_hi");

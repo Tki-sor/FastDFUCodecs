@@ -9,7 +9,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $gradle = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { "$HOME/.gradle" }
-$release = '0.1.7-experimental'
+$release = '0.1.8-experimental'
 $work = "$PSScriptRoot/build/$release"
 $cache = "$PSScriptRoot/build/cache"
 $mode = if ($DataPacks -and $Disabled) { 'packs-off' } elseif ($DataPacks) { 'packs' } elseif ($Disabled) { 'disabled' } else { 'dry' }

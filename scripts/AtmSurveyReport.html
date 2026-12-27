@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATM10 性能对照 · Fast DFU Codecs 0.1.7</title>
+<title>ATM10 性能对照 · Fast DFU Codecs</title>
 <style>
 :root{--bg:#f4f5f1;--ink:#152e35;--mute:#546a71;--line:#dce3de;--paper:#fff;--good:#006f66;--slower:#aa4617;--focus:#6056c1}
 *{box-sizing:border-box}
@@ -71,12 +71,12 @@ footer a{margin-right:14px}
 </head>
 <body>
 <header><div>
-<nav><b><i></i>Fast DFU Codecs · 0.1.7</b><span>ATM10　/　Minecraft 1.21.1</span></nav>
+<nav><b><i></i>Fast DFU Codecs · <span id="version"></span></b><span>ATM10　/　Minecraft 1.21.1</span></nav>
 <h1>启动、进档与数据包重载</h1>
 <p id="scope"></p>
 </div></header>
 <main>
-<div class="line"><h2>同组对照</h2><label>比较版本<select id="compare"><option value="none/0.1.7">未安装 → 0.1.7</option><option value="0.1.6/0.1.7">0.1.6 → 0.1.7</option><option value="none/0.1.6">未安装 → 0.1.6</option></select></label></div>
+<div class="line"><h2>同组对照</h2><label>比较版本<select id="compare"></select></label></div>
 <div id="tiles" class="tiles"></div>
 <section>
 <div class="line"><h2 id="title"></h2><div class="selects"><label>查看指标<select id="metric"></select></label></div></div>
@@ -84,41 +84,65 @@ footer a{margin-right:14px}
 <div id="pairs"></div>
 <p class="note">横条以零为中心，向右表示用时或占用减少。点击上方卡片或下方指标名可切换图表。</p>
 </section>
-<section><div class="line"><h2>三版本均值与组内变化</h2><span class="count">各阶段有重叠，不能相加</span></div>
-<div class="table"><table><thead><tr><th>指标</th><th>未安装</th><th>0.1.6</th><th>0.1.7</th><th id="column"></th><th>减少组数</th></tr></thead><tbody id="all"></tbody></table></div>
-<p class="note">工作集取事件前最近一次系统采样。堆使用量是当时的读数，未强制 GC。累计分配会包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
+<section><div class="line"><h2>各版本均值与组内变化</h2><span class="count">各阶段有重叠，不能相加</span></div>
+<div class="table"><table><thead><tr id="columns"></tr></thead><tbody id="all"></tbody></table></div>
+<p class="note">工作集取事件前最近一次系统采样。堆使用量是当时的读数，未强制 GC。最近一次 GC 可能只回收年轻代。阶段累计分配包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
 </section>
 <section><h2>逐次记录</h2>
 <p class="note" id="details"></p>
 <div class="table"><table><thead><tr><th>组 / 顺序</th><th>版本</th><th id="activeMetric"></th><th>其他负载</th><th>进程 CPU</th><th>累计分配</th><th>工作集</th><th>累计峰值</th></tr></thead><tbody id="raw"></tbody></table></div>
 <details><summary>计时方法与限制</summary>
-<p>首启在不同的全新游戏副本中进行，不清空操作系统的文件缓存。复启在对应目录启动第二个 JVM。进档和重载在复启时进行。三组都用相同探针，关闭录制和额外诊断，不带可选的 Mixin 缓存。</p>
+<p>首启在不同的全新游戏副本中进行，不清空操作系统的文件缓存。复启在对应目录启动第二个 JVM。进档和重载在复启时进行。各版本都用相同探针，计时期间关闭录制和额外诊断，不带可选的 Mixin 缓存。</p>
 <p>主菜单取 JVM 启动到游戏加载完成且标题画面无覆盖层。进档从发起打开到玩家已进入、配方包已到达且 JEI 已就绪。重载从服务端开始重读资源到客户端处理完新配方且 JEI 可用。请求到客户端的耗时还包括排队。</p>
+<p>DFU 预热与原版初始化并行。“DFU 晚于原版的时间”取两条完成日志相差的正值，提前完成计为零。它只描述潜在等待，只有查看主线程栈才能确认实际阻塞。其余细分以相邻日志为界，可能包含其他模组的工作。</p>
 <p>其他负载来自 Windows 的系统 CPU 时间扣除游戏进程的估算。该值用于观察同一组的环境差异，不据此扣减游戏耗时。不同版本按预设顺序交替启动，未按快慢剔除样本。区间按组重采样，小样本区间与获胜次数仅描述本轮波动。</p>
 </details></section>
-<footer><a href="atm-survey.md">方法与结果</a><a href="evidence/0.1.7/direct/trials.csv">逐次数据</a><a href="evidence/0.1.7/direct/metrics.csv">内存快照</a><a href="evidence/0.1.7/direct/summary.csv">配对摘要</a></footer>
+<footer><a href="atm-survey.md">方法与结果</a><span id="sources"></span></footer>
 </main>
 <script>
 'use strict';
 const trials=__TRIALS__,summary=__SUMMARY__;
-const el=id=>document.getElementById(id),fmt=(x,n=2)=>Number(x).toLocaleString('zh-CN',{maximumFractionDigits:n,minimumFractionDigits:n}),name=v=>v==='none'?'未安装':v;
+const formatters=[0,1,2].map(n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:n,minimumFractionDigits:n}));
+const el=id=>document.getElementById(id),fmt=(x,n=2)=>formatters[n].format(Number(x)),name=v=>v==='none'?'未安装':v;
+const versions=[...new Set(trials.map(t=>t.version))].sort((a,b)=>a==='none'?-1:b==='none'?1:a.localeCompare(b,'en',{numeric:true}));
+const release=versions.at(-1);
+el('version').textContent=release;
+el('sources').innerHTML=[['trials','逐次数据'],['metrics','内存快照'],['summary','配对摘要'],['pairs','逐组差值']].map(([file,label])=>'<a href="evidence/'+release+'/direct/'+file+'.csv">'+label+'</a>').join('');
+for(let j=versions.length-1;j>0;j--)for(const a of versions.slice(0,j)){
+ const b=versions[j];
+ el('compare').add(new Option(name(a)+' → '+name(b),a+'/'+b));
+}
 const metrics=[];
 function add(round,key,label,phase='menu',unit='秒'){
  const scale={'秒':1000,'GiB':1073741824,'MiB':1048576,'个':1,'次':1,'毫秒':1}[unit];
- if(summary.filter(s=>Number(s.round)===round&&s.metric===key).length===3)metrics.push({round,key,label,phase,unit,scale});
+ if(summary.filter(s=>Number(s.round)===round&&s.metric===key).length===versions.length*(versions.length-1)/2)metrics.push({round,key,label,phase,unit,scale});
 }
 add(1,'menu_ms','首次启动');add(2,'menu_ms','再次启动');add(2,'entered_ms','进档至可用','entry');add(2,'reload_client_ms','重载至可用','reload');
 add(2,'reload_server_ms','服务端重载','reload');add(2,'request_to_client_ms','发出请求至可用','reload');add(2,'world_present_ms','首次检测到世界','entry');
-for(const [r,t] of [[1,'首启'],[2,'复启']])for(const [k,l] of [['loader_ms','加载器'],['bootstrap_ms','原版初始化'],['post_bootstrap_ms','原版初始化后'],['modify_event_ms','模型修改事件'],['modify_modernfix_ms','ModernFix 事件计时']])add(r,k,t+' · '+l);
+add(2,'reload_after_server_ms','服务端完成到客户端可用','reload');add(2,'reload_packet_to_ready_ms','配方更新事件到可用','reload');
+for(const [r,t] of [[1,'首启'],[2,'复启']])for(const [k,l] of [
+ ['loader_ms','加载器'],['pre_bootstrap_ms','原版初始化前'],['bootstrap_ms','原版初始化'],['post_bootstrap_ms','原版初始化后'],
+ ['dfu_ms','DFU 预热全程'],['dfu_tail_ms','DFU 晚于原版的时间'],['boot_to_neo_ms','原版结束到 NeoForge'],
+ ['neo_to_sync_ms','NeoForge 到 MI 钩子'],['sync_to_client_ms','MI 钩子到材质包注册'],['client_to_reload_ms','材质包注册到资源重载'],
+ ['reload_to_models_ms','资源重载到模型'],['models_to_bake_ms','模型到烘焙'],['bake_to_blocks_ms','烘焙到方块图集'],
+ ['blocks_to_particles_ms','方块到粒子图集'],['particles_to_title_ms','粒子图集到标题'],['title_to_done_ms','标题到加载完成'],
+ ['modify_event_ms','模型修改事件'],['modify_modernfix_ms','ModernFix 事件计时']])add(r,k,t+' · '+l);
 for(const [p,t,j] of [['entry','进档','enter'],['reload','重载','reload']]){
  add(2,'jei_'+j+'_ms',t+' · JEI',p);
+ add(2,'jei_runtime_'+j+'_ms',t+' · JEI 注册运行时',p);
+ add(2,'jei_send_'+j+'_ms',t+' · JEI 分发运行时',p);
  for(const [k,l] of [['jei_filter','搜索过滤器'],['jei_registration','注册配方'],['kube_events','配方事件'],['ars_unification','配方统一']])add(2,k+'_'+j+'_ms',t+' · '+l,p);
 }
-for(const [r,p,t] of [[1,'menu','首启'],[2,'menu','复启'],[2,'entry','进档'],[2,'reload','重载']])for(const [k,l,u] of [['cpu_ms','进程 CPU','秒'],['heap_bytes','已用堆','GiB'],['last_gc_heap_bytes','上次 GC 后堆占用','GiB'],['metaspace_bytes','元空间','MiB'],['nonheap_bytes','非堆内存','MiB'],['committed_bytes','已提交堆','GiB'],['private_bytes','进程专用内存','GiB'],['rss_bytes','工作集','GiB'],['peak_rss_bytes','进程累计峰值','GiB'],['allocated_bytes','累计分配','GiB'],['gc_ms','GC 时间','毫秒'],['classes','加载类数','个']])add(r,p+'_'+k,t+' · '+l,p,u);
+for(const [r,p,t] of [[1,'menu','首启'],[2,'menu','复启'],[2,'entry','进档'],[2,'reload','重载']])for(const [k,l,u] of [['cpu_ms','进程 CPU','秒'],['heap_bytes','已用堆','GiB'],['last_gc_heap_bytes','上次 GC 后堆占用','GiB'],['metaspace_bytes','元空间','MiB'],['nonheap_bytes','非堆内存','MiB'],['committed_bytes','已提交堆','GiB'],['private_bytes','进程专用内存','GiB'],['rss_bytes','工作集','GiB'],['peak_rss_bytes','进程累计峰值','GiB'],['allocated_bytes','累计分配','GiB'],['gc_ms','GC 时间','毫秒'],['gc_count','GC 次数','次'],['classes','加载类数','个']])add(r,p+'_'+k,t+' · '+l,p,u);
 const pretty=(m,x)=>fmt(Number(x)/m.scale,m.unit==='个'?0:2),sign=n=>Number(n)>0?'positive':Number(n)<0?'negative':'',abs=(m,n)=>pretty(m,Math.abs(Number(n)));
 const delta=(m,x)=>(Number(x)>0?'+':Number(x)<0?'−':'')+abs(m,x);
-const measure=(m,a,b)=>summary.find(s=>Number(s.round)===m.round&&s.reference===a&&s.candidate===b&&s.metric===m.key);
+const results=new Map(summary.map(s=>[[s.round,s.metric,s.reference,s.candidate].join('/'),s]));
+const measure=(m,a,b)=>results.get([m.round,m.key,a,b].join('/'));
 const indices=[...new Set(trials.map(x=>Number(x.block)))].sort((a,b)=>a-b);
+const means=metrics.map(m=>versions.map(v=>{
+ const rows=trials.filter(t=>Number(t.round)===m.round&&t.version===v&&t[m.key]!=='');
+ return '<td>'+(rows.length===indices.length?pretty(m,rows.reduce((total,r)=>total+Number(r[m.key]),0)/rows.length):'—')+'</td>';
+}).join(''));
 el('scope').textContent=indices.length+' 组交替测试 · '+trials.length+' 次独立启动 · '+trials.filter(t=>t.entered_ms).length+' 次进档与重载 · NeoForge 21.1.259 · Java '+trials[0].java;
 metrics.forEach((m,i)=>el('metric').add(new Option(m.label,i)));
 function select(i){el('metric').value=String(i);draw()}
@@ -128,24 +152,21 @@ function draw(){
  const value=(v,i)=>Number(ts.find(t=>t.version===v&&Number(t.block)===i)[m.key]);
  el('tiles').innerHTML=metrics.slice(0,4).map((x,i)=>{
   const q=measure(x,a,b),d=Number(q.ref_minus_candidate_mean);
-  return '<button class="tile '+(i===index?'chosen':'')+'" data-i="'+i+'"><span>'+x.label+'</span><b class="'+sign(d)+'">'+(d>0?'快 ':d<0?'慢 ':'持平 ')+abs(x,d)+' 秒</b><small>'+pretty(x,q.reference_mean)+' → '+pretty(x,q.candidate_mean)+' 秒</small></button>';
+  return '<button aria-pressed="'+(i===index)+'" class="tile '+(i===index?'chosen':'')+'" data-i="'+i+'"><span>'+x.label+'</span><b class="'+sign(d)+'">'+(d>0?'快 ':d<0?'慢 ':'持平 ')+abs(x,d)+' 秒</b><small>'+pretty(x,q.reference_mean)+' → '+pretty(x,q.candidate_mean)+' 秒</small></button>';
  }).join('');
  el('title').textContent=m.label+' · 逐组差值（'+m.unit+'）';
  const diff=Number(s.ref_minus_candidate_mean);
  el('verdict').textContent=name(b)+' 比 '+name(a)+' 平均'+(diff>0?'减少 ':diff<0?'增加 ':'变化 ')+abs(m,diff)+' '+m.unit+'，'+s.lower+' / '+s.n+' 组更低。';
- el('interval').textContent='配对差值中位数 '+delta(m,s.paired_median)+' '+m.unit+(s.bootstrap_mean_lo?'　·　均值差的 95% 自助法区间 ['+delta(m,s.bootstrap_mean_lo)+', '+delta(m,s.bootstrap_mean_hi)+'] '+m.unit:'');
+ el('interval').textContent='两版中位数 '+pretty(m,s.reference_median)+' → '+pretty(m,s.candidate_median)+' '+m.unit+'　·　配对差值中位数 '+delta(m,s.paired_median)+' '+m.unit+(s.bootstrap_mean_lo?'　·　均值差的 95% 自助法区间 ['+delta(m,s.bootstrap_mean_lo)+', '+delta(m,s.bootstrap_mean_hi)+'] '+m.unit:'');
  const diffs=indices.map(i=>value(a,i)-value(b,i)),bound=Math.max(1e-6,...diffs.map(Math.abs));
  el('pairs').innerHTML='<div class="sides"><span>组</span><div><b>增加</b><b>0</b><b>减少</b></div><span>'+name(a)+'</span><span>'+name(b)+'</span><span>差值</span></div>'+indices.map((i,j)=>{
   const d=diffs[j],w=48*Math.abs(d)/bound;
   return '<div class="pair"><span>'+String(i).padStart(2,'0')+'</span><div class="track"><div class="'+sign(d)+'" style="width:'+w+'%;left:'+(d>=0?50:50-w)+'%"></div></div><span>'+pretty(m,value(a,i))+'</span><span>'+pretty(m,value(b,i))+'</span><strong class="'+sign(d)+'">'+delta(m,d)+'</strong></div>';
  }).join('');
- el('column').textContent=name(a)+' − '+name(b);
+ el('columns').innerHTML=['指标',...versions.map(name),name(a)+' − '+name(b),'减少组数'].map(x=>'<th>'+x+'</th>').join('');
  el('all').innerHTML=metrics.map((x,i)=>{
   const q=measure(x,a,b);if(!q)return '';
-  const vs=['none','0.1.6','0.1.7'].map(v=>{
-   const rows=trials.filter(t=>Number(t.round)===x.round&&t.version===v&&t[x.key]!=='');
-   return '<td>'+(rows.length===indices.length?pretty(x,rows.reduce((t,r)=>t+Number(r[x.key]),0)/rows.length):'—')+'</td>';
-  }).join('');
+  const vs=means[i];
   return '<tr class="'+(i===index?'current':'')+'"><td><button data-i="'+i+'">'+x.label+'（'+x.unit+'）</button></td>'+vs+'<td class="'+sign(q.ref_minus_candidate_mean)+'">'+delta(x,q.ref_minus_candidate_mean)+'</td><td>'+q.lower+' / '+q.n+'</td></tr>';
  }).join('');
  el('activeMetric').textContent=m.label+'（'+m.unit+'）';

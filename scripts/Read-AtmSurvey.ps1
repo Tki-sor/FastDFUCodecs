@@ -4,13 +4,14 @@
 param(
     [Parameter(Mandatory)][string]$Root,
     [Parameter(Mandatory)][string]$Output,
-    [ValidateRange(1,36)][int]$Blocks=6,
+    [ValidateRange(1,36)][int]$Blocks=4,
     [switch]$Companion,
     [switch]$MenuOnly,
-    [switch]$Partial
+    [switch]$Partial,
+    [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio
 $target=(New-Item -ItemType Directory -Force -Path $Output).FullName
 function Read-AtmSurveyValues([string]$Line){
     $v=@{}
@@ -175,6 +176,7 @@ $rows=@(foreach($t in $plan){
         if(!$m.ContainsKey($key)){throw "Missing $key"}
         $row[$key]=$m[$key]
     }
+    $row.cache_before_sha256=$m.cache_before_sha256
     $events=Get-Content -LiteralPath "$trial/probe.txt" -Encoding utf8
     $times=& "$PSScriptRoot/Read-AtmTrial.ps1" -GameDir $t.game -SurveyRound $t.round
     $stages=& "$PSScriptRoot/Atm-PostStages.ps1" -Log "$trial/latest.log" -UntilMenu -IncludeClock
@@ -236,4 +238,4 @@ $snapshots|Export-Csv -LiteralPath "$target/metrics.csv" -Encoding utf8NoBOM
 if($windows.Count){$windows|Export-Csv -LiteralPath "$target/startup-windows.csv" -Encoding utf8NoBOM}
 if($models.Count){$models|Export-Csv -LiteralPath "$target/models.csv" -Encoding utf8NoBOM}
 if($recipes.Count){$recipes|Export-Csv -LiteralPath "$target/recipes.csv" -Encoding utf8NoBOM}
-$rows|Select-Object block,round,position,version,menu_ms,entered_ms,reload_client_ms,menu_other_busy_pct
+$rows|Select-Object block,round,position,version,menu_ms,dfu_ms,dfu_tail_ms,entered_ms,reload_client_ms,menu_other_busy_pct

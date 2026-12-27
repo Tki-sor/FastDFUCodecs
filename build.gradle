@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'dev.fastdfu'
-version = '0.1.7-experimental'
+version = '0.1.8-experimental'
 
 repositories {
     maven { url = 'https://libraries.minecraft.net'; content { includeGroup 'com.mojang' } }
@@ -146,6 +146,7 @@ versions.each { v, d ->
     if (legacy) {
         targets.JsonRegistry = 'net.minecraft.resources.RegistryDataLoader'
         targets.Join = shapes+'BitSetDiscreteVoxelShape'
+        targets.Bootstrap = 'net.minecraft.util.datafix.DataFixers'
         targets.Stations = 'earth.terrarium.adastra.common.utils.radio.StationLoader'
         targets.IrisPath = 'net.minecraft.resources.ResourceLocation'
         targets.ModelLocations = 'org.embeddedt.modernfix.neoforge.dynresources.ModelLocationBuilder'
@@ -189,7 +190,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 @Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalFloat", remap=false) abstract class FloatAnchor {}
 """ + (targets + intermediary).collect { key, name ->
                 (key in ['Stations','ModelLocations','ModelSet','MipColors','JeiRecipe','JeiFilter','SlotTags','ComponentTooltips'] || key.startsWith('Merry') || key.startsWith('Registry') ? '@org.spongepowered.asm.mixin.Pseudo ' : '') +
-                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
+                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors','Bootstrap'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
             }.join()
             ['fabric','neoforge'].each { loader ->
                 def mappings = legacy && loader == 'fabric' ? intermediary : targets
@@ -240,7 +241,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                 reproducibleFileOrder = true
             }
             matrix.configure { dependsOn pack }
-            ['default', 'disabled'].each { profile ->
+            def profiles = ['default', 'disabled']
+            if (legacy && loader == 'neoforge') profiles += ['priorityOff', 'priorityStrict']
+            profiles.each { profile ->
                 def smoke = tasks.register("startup${suffix}${profile.capitalize()}", JavaExec) {
                     dependsOn tasks.testClasses, pack
                     classpath = files(sourceSets.test.output, pack, libs[v], asm, mixin)
@@ -248,6 +251,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                     javaLauncher = launcher
                     jvmArgs '-XX:ActiveProcessorCount=2', '-Xmx96m'
                     if (profile == 'disabled') systemProperty 'fastdfucodecs.enabled','false'
+                    if (profile == 'priorityOff') systemProperty 'fastdfucodecs.bootstrapPriority','false'
+                    if (profile == 'priorityStrict') systemProperty 'fastdfucodecs.strict','true'
                     args mc, loader, profile
                 }
                 tasks.test.dependsOn smoke

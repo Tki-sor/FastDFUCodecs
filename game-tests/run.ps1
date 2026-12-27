@@ -14,7 +14,7 @@ Push-Location $PSScriptRoot
 try {
     $gradle = Join-Path $PSScriptRoot '../gradlew.bat'
     $java = Join-Path $env:JAVA_HOME 'bin/java.exe'
-    $release = '0.1.7-experimental'
+    $release = '0.1.8-experimental'
     $flags = @('--console=plain', '--max-workers=1')
     if ($Offline) { $flags += '--offline' }
     if ($ReusePrepared) { $flags += @('-x','createMinecraftArtifacts','-x','downloadAssets') }
@@ -84,7 +84,7 @@ try {
                 }
                 $providers = @('ClampedNormalFloat', 'ClampedNormalInt', 'Resource', 'SimpleJsonResourceReloadListener',
                     'TagLoader', 'Criterion', 'SupportType$2', 'SupportType$3', 'CubeVoxelShape', 'SliceShape')
-                if ($mc -eq '1.21.1') { $providers += @('RegistryDataLoader','BitSetDiscreteVoxelShape') }
+                if ($mc -eq '1.21.1') { $providers += @('RegistryDataLoader','BitSetDiscreteVoxelShape','DataFixers') }
                 foreach ($provider in $providers) {
                     $pattern = "(?m)^\[fastdfucodecs\] transformed net\.minecraft\.[\w.]+\.$([regex]::Escape($provider))\r?$"
                     if ([regex]::Matches($log, $pattern).Count -ne 1) {

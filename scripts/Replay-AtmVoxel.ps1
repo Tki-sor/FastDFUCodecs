@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Image,
     [Parameter(Mandatory)][string]$ModJar,
     [Parameter(Mandatory)][string]$JavaHome,
-    [string]$OutputCsv
+    [string]$OutputCsv,
+    [ValidateRange(0,32)][int]$Pairs=0
 )
 $ErrorActionPreference='Stop'
 $source=Get-Item -LiteralPath $Image
@@ -28,10 +29,11 @@ Push-Location -LiteralPath $work
 try {
     & $javac -J-XX:ActiveProcessorCount=2 -J-Xmx192m -proc:none -cp $mod.FullName -d classes "$PSScriptRoot/Replay-AtmVoxel.java"
     if ($LASTEXITCODE) { throw 'Replay compilation failed' }
-    $results=& $java -XX:ActiveProcessorCount=2 -Xms128m -Xmx512m -cp "classes;$($mod.FullName)" ReplayAtmVoxel
+    $results=& $java -XX:ActiveProcessorCount=2 -Xms128m -Xmx512m -cp "classes;$($mod.FullName)" ReplayAtmVoxel $Pairs
     if ($LASTEXITCODE) { throw 'Replay or validation failed' }
     $rows=@(Import-Csv -LiteralPath 'pairs.csv')
-    if ($rows.Count -notin 2,4,6,8 -or !($results -match 'mismatches=0$')) { throw 'Incomplete replay' }
+    if (($Pairs -and $rows.Count -ne 2*$Pairs) -or (!$Pairs -and $rows.Count -notin 2,4,6,8) -or
+        !($results -match 'mismatches=0$')) { throw 'Incomplete replay' }
     if ((Get-FileHash -LiteralPath $source.FullName).Hash -cne $inputHash -or
         (Get-FileHash -LiteralPath $copy).Hash -cne $inputHash -or
         (Get-FileHash -LiteralPath $mod.FullName).Hash -cne $modHash) { throw 'Changed archive or image' }
