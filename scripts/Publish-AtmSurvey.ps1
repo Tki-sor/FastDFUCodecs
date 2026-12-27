@@ -130,8 +130,11 @@ if($packs.Count -ne $dirs.Count -or @($packs.sha256_of_sorted_sha256|Sort-Object
 if(!$Companion -and !$MenuOnly){
     $data=@(Import-Csv -LiteralPath "$out/trials.csv")|ConvertTo-Json -Compress -AsArray
     $summary=@(Import-Csv -LiteralPath "$out/summary.csv")|ConvertTo-Json -Compress -AsArray
+    $windows=@(Import-Csv -LiteralPath "$out/startup-windows.csv" | Select-Object block,round,version,window,wall_ms,cpu_ms)
+    if($windows.Count -ne $plan.Count*15){throw 'Missing startup windows'}
+    $timings=$windows|ConvertTo-Json -Compress -AsArray
     $template=Get-Content -LiteralPath "$PSScriptRoot/AtmSurveyReport.html" -Encoding utf8 -Raw
-    if($data.Contains('<') -or $summary.Contains('<')){throw 'Unexpected text in numerical survey'}
-    $template.Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary) |
+    if($data.Contains('<') -or $summary.Contains('<') -or $timings.Contains('<')){throw 'Unexpected text in numerical survey'}
+    $template.Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary).Replace('__WINDOWS__',$timings) |
         Set-Content -LiteralPath "$OutputDirectory/atm-survey.html" -Encoding utf8NoBOM
 }

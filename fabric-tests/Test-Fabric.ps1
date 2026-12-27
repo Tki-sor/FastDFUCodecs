@@ -69,9 +69,9 @@ foreach ($mc in $Versions) {
     $flags = @('-XX:ActiveProcessorCount=2', '-XX:TieredStopAtLevel=1', '-Xmx768m', '-Djava.awt.headless=true',
         "-Dprobe.mc=$mc", '-Dfastdfucodecs.diagnostics=true')
     if ($Disabled) { $flags += '-Dfastdfucodecs.enabled=false' }
-    # The uninstrumented 26.x smoke tests have no probe. Keep stderr available to
+    # The uninstrumented smoke tests have no probe. Keep stderr available to
     # the mod's stats shutdown hook even if Log4j would have closed it first.
-    if ($Disabled -and -not $DataPacks -and $mc -like '26.*') { $flags += '-Dlog4j.shutdownHookEnabled=false' }
+    if ($Disabled -and -not $DataPacks) { $flags += '-Dlog4j.shutdownHookEnabled=false' }
     Copy-Item -LiteralPath $mod -Destination "$dir/mods/" -Force
     Push-Location $dir
     try {

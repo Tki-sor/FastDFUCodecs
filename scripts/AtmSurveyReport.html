@@ -49,6 +49,13 @@ label select{margin-left:8px}
 .track div{position:absolute;top:4px;height:14px;background:var(--good);border-radius:2px}
 .track .negative{background:var(--slower)}
 .count{font-size:13px;color:var(--mute);font-weight:500}
+.phase-row{display:grid;grid-template-columns:64px 1fr 94px;gap:12px;align-items:center;margin:10px 0;font-size:14px}
+.phase-row strong{text-align:right}
+.stack{display:flex;border-radius:4px;overflow:hidden;background:#f2f4f3;height:24px}
+.stack span+span{box-shadow:inset 1px 0 0 #fff8}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+#phases{margin:22px 0 18px}
+#phaseTable tr:last-child{font-weight:650}
 .table{overflow:auto;margin:12px 0 7px}
 table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line)}
@@ -84,6 +91,15 @@ footer a{margin-right:14px}
 <div id="pairs"></div>
 <p class="note">横条以零为中心，向右表示用时或占用减少。点击上方卡片或下方指标名可切换图表。</p>
 </section>
+<section>
+<div class="line"><h2>启动时间花在哪里</h2><div class="selects">
+<label>轮次<select id="stageRound"><option value="1">首次启动</option><option value="2">再次启动</option></select></label>
+<label>口径<select id="clock"><option value="wall_ms">实际用时</option><option value="cpu_ms">进程 CPU 时间</option></select></label>
+</div></div>
+<div id="phases" aria-hidden="true"></div>
+<div class="table"><table><thead><tr id="phaseColumns"></tr></thead><tbody id="phaseTable"></tbody></table></div>
+<p class="note" id="stageNote"></p>
+</section>
 <section><div class="line"><h2>各版本均值与组内变化</h2><span class="count">各阶段有重叠，不能相加</span></div>
 <div class="table"><table><thead><tr id="columns"></tr></thead><tbody id="all"></tbody></table></div>
 <p class="note">工作集取事件前最近一次系统采样。堆使用量是当时的读数，未强制 GC。最近一次 GC 可能只回收年轻代。阶段累计分配包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
@@ -101,13 +117,13 @@ footer a{margin-right:14px}
 </main>
 <script>
 'use strict';
-const trials=__TRIALS__,summary=__SUMMARY__;
+const trials=__TRIALS__,summary=__SUMMARY__,windows=__WINDOWS__;
 const formatters=[0,1,2].map(n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:n,minimumFractionDigits:n}));
 const el=id=>document.getElementById(id),fmt=(x,n=2)=>formatters[n].format(Number(x)),name=v=>v==='none'?'未安装':v;
 const versions=[...new Set(trials.map(t=>t.version))].sort((a,b)=>a==='none'?-1:b==='none'?1:a.localeCompare(b,'en',{numeric:true}));
 const release=versions.at(-1);
 el('version').textContent=release;
-el('sources').innerHTML=[['trials','逐次数据'],['metrics','内存快照'],['summary','配对摘要'],['pairs','逐组差值']].map(([file,label])=>'<a href="evidence/'+release+'/direct/'+file+'.csv">'+label+'</a>').join('');
+el('sources').innerHTML=[['trials','逐次数据'],['startup-windows','启动阶段'],['metrics','内存快照'],['summary','配对摘要'],['pairs','逐组差值']].map(([file,label])=>'<a href="evidence/'+release+'/direct/'+file+'.csv">'+label+'</a>').join('');
 for(let j=versions.length-1;j>0;j--)for(const a of versions.slice(0,j)){
  const b=versions[j];
  el('compare').add(new Option(name(a)+' → '+name(b),a+'/'+b));
@@ -145,6 +161,35 @@ const means=metrics.map(m=>versions.map(v=>{
 }).join(''));
 el('scope').textContent=indices.length+' 组交替测试 · '+trials.length+' 次独立启动 · '+trials.filter(t=>t.entered_ms).length+' 次进档与重载 · NeoForge 21.1.259 · Java '+trials[0].java;
 metrics.forEach((m,i)=>el('metric').add(new Option(m.label,i)));
+const buckets=[
+ ['JVM 到原版初始化前','#245881',['jvm_to_launcher','loader','pre_bootstrap']],
+ ['原版初始化','#508ab3',['bootstrap']],
+ ['原版结束到 NeoForge 加载标记','#563a82',['boot_to_neo']],
+ ['到客户端资源重载开始','#9578bc',['neo_to_sync','sync_to_client','client_to_reload']],
+ ['到动态模型初次烘焙完成','#16756e',['reload_to_models','models_to_bake']],
+ ['图集、标题画面到菜单就绪','#58ae91',['bake_to_blocks','blocks_to_particles','particles_to_title','title_to_done','done_to_menu']]
+];
+function drawStages(){
+ const round=Number(el('stageRound').value),clock=el('clock').value;
+ const [a,b]=el('compare').value.split('/');
+ const stats=versions.map(v=>{
+  const runs=windows.filter(row=>Number(row.round)===round&&row.version===v);
+  const parts=buckets.map(([, ,keys])=>runs.filter(row=>keys.includes(row.window)).reduce((t,row)=>t+Number(row[clock]||0),0)/indices.length/1000);
+  return {v,parts,total:parts.reduce((x,y)=>x+y,0)};
+ });
+ const max=Math.max(0.001,...stats.map(s=>s.total));
+ el('phases').innerHTML=stats.map(s=>'<div class="phase-row"><b>'+name(s.v)+'</b><div class="stack">'+s.parts.map((x,i)=>
+  '<span style="width:'+Math.max(0,100*x/max)+'%;background:'+buckets[i][1]+'" title="'+buckets[i][0]+'　'+fmt(x)+' 秒"></span>'
+ ).join('')+'</div><strong>'+fmt(s.total)+' 秒</strong></div>').join('');
+ el('phaseColumns').innerHTML=['分段均值（秒）',...versions.map(name),name(a)+' − '+name(b)].map(x=>'<th>'+x+'</th>').join('');
+ el('phaseTable').innerHTML=[...buckets,['合计',null]].map(([label,color],i)=>{
+  const values=stats.map(s=>color?s.parts[i]:s.total),d=values[versions.indexOf(a)]-values[versions.indexOf(b)];
+  const icon=color?'<span class="swatch" style="background:'+color+'"></span>':'';
+  return '<tr><td>'+icon+label+'</td>'+values.map(x=>'<td>'+fmt(x)+'</td>').join('')+'<td class="'+sign(d)+'">'+(d>0?'+':'')+fmt(d)+'</td></tr>';
+ }).join('');
+ el('stageNote').textContent='分段按相邻日志划分。每段包含同期运行的所有任务，不能把整段用时归给标记中的某个模组。'+
+  (clock==='cpu_ms'?'CPU 时间按 Windows 采样近似划分，汇总多个线程。短于采样间隔的阶段可能与相邻阶段合并。':'首尾覆盖 JVM 启动到菜单可用。DFU 预热与其他工作重叠，已包含在这些分段里。');
+}
 function select(i){el('metric').value=String(i);draw()}
 function draw(){
  const [a,b]=el('compare').value.split('/'),index=Number(el('metric').value),m=metrics[index],s=measure(m,a,b);
@@ -177,7 +222,9 @@ function draw(){
  }).join('');
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-i]');if(!b)return;select(b.dataset.i);if(b.closest('tbody'))el('title').scrollIntoView({block:'center'})});
-el('compare').onchange=draw;el('metric').onchange=draw;select(0);
+el('compare').onchange=()=>{draw();drawStages()};
+el('stageRound').onchange=el('clock').onchange=drawStages;
+el('metric').onchange=draw;select(0);drawStages();
 </script>
 </body>
 </html>

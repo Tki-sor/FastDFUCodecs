@@ -1,0 +1,168 @@
+[1.21.1] fastdfucodecs-0.1.8-experimental+1.21.1-fabric.jar SHA256=8316055D4FFE5F1D8CA56E5865BFACD446F39BB9FB8F82D80BE2E1724F389157
+KnotServer --initSettings nogui / packs-1.21.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=1.21.1 -Dfastdfucodecs.diagnostics=true
+eula=false
+placed.zip SHA256=4EBA23FE331E176D6E8A84C49376D6D8B2A7CDCF88B31F6EE1B42F077F827C37
+[11:19:21] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.20.1
+[11:19:22] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.8-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 21
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.class_249
+[fastdfucodecs] transformed net.minecraft.class_263
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.class_5431$2
+[fastdfucodecs] transformed net.minecraft.class_5431$3
+[fastdfucodecs] recognized net.minecraft.class_5861
+[fastdfucodecs] recognized net.minecraft.class_6728
+[11:20:24] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:20:24] [main/INFO]: Initialized server.properties, eula.txt
+[11:20:25] [main/INFO]: [STDOUT]: [packs] before-load [fastdfucodecs] ap4 FACTORY=784 FOUR=82 UNSUPPORTED=80 RECOGNIZED=2 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=153984 SUPPORT_FALLBACK=164076 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:20:26] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:20:26] [main/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.class_7655
+[11:20:26] [main/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.class_3298
+[11:20:29] [main/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.class_6728
+[11:20:34] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.class_4309
+[11:20:38] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.class_3503
+[11:20:42] [main/INFO]: Loaded 1290 recipes
+[11:20:42] [main/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.class_175
+[11:20:45] [main/INFO]: Loaded 1399 advancements
+[11:20:54] [main/INFO]: [STDOUT]: [packs] after-load-before-lookup [fastdfucodecs] ap4 FACTORY=857 FOUR=98 UNSUPPORTED=96 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=732800 LINKED=1 EXECUTED=131 MERGED=9162 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=5933 JSON_COMPACT=0 CRI_HIT=2693 CRI_MISS=2 CRI_SKIP=369 SUPPORT_GRID=307968 SUPPORT_FALLBACK=328152 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:20:54] [main/INFO]: [STDOUT]: [packs] selected=[vanilla, file/placed.zip] worldgen-executions=131
+[11:20:54] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:20:59] [main/INFO]: Loaded 1290 recipes
+[11:21:00] [main/INFO]: Loaded 1399 advancements
+[11:21:07] [main/INFO]: [STDOUT]: [packs] resource-reload-1 [fastdfucodecs] ap4 FACTORY=857 FOUR=98 UNSUPPORTED=96 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=732800 LINKED=1 EXECUTED=131 MERGED=15137 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=10330 JSON_COMPACT=0 CRI_HIT=5384 CRI_MISS=6 CRI_SKIP=738 SUPPORT_GRID=461952 SUPPORT_FALLBACK=492228 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:21:07] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:21:09] [main/INFO]: Loaded 1290 recipes
+[11:21:10] [main/INFO]: Loaded 1399 advancements
+[11:21:17] [main/INFO]: [STDOUT]: [packs] resource-reload-2 [fastdfucodecs] ap4 FACTORY=857 FOUR=98 UNSUPPORTED=96 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=732800 LINKED=1 EXECUTED=131 MERGED=21112 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=14727 JSON_COMPACT=0 CRI_HIT=8077 CRI_MISS=8 CRI_SKIP=1107 SUPPORT_GRID=615936 SUPPORT_FALLBACK=656304 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:21:17] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=1.21.1 worldgen-ids=384 resource-reloads=2
+
+[26.1.2] fastdfucodecs-0.1.8-experimental+26.1.2-fabric.jar SHA256=82DA6BE84999C382880B2780F2F034F7A4F2943F7F2D8EA3EFF7EAEEDB64BDD6
+KnotServer --initSettings nogui / packs-26.1.2/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.1.2 -Dfastdfucodecs.diagnostics=true
+eula=false
+placed.zip SHA256=3BE04A3441894AA72F4976AD552119656E956A541BFD44BBDB3E532746913E20
+[11:21:24] [main/INFO]: Loading Minecraft 26.1.2 with Fabric Loader 0.20.1
+[11:21:24] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.8-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:22:25] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:22:25] [main/INFO]: Initialized server.properties, eula.txt
+[11:22:26] [main/INFO]: [STDOUT]: [packs] before-load [fastdfucodecs] ap4 FACTORY=990 FOUR=123 UNSUPPORTED=121 RECOGNIZED=2 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=226082 SUPPORT_FALLBACK=130246 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:22:27] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:22:27] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.tags.TagLoader
+[11:22:27] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.server.packs.resources.Resource
+[11:22:31] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:22:38] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+[11:22:46] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.advancements.Criterion
+[11:22:51] [main/INFO]: Loaded 1515 recipes
+[11:22:51] [main/INFO]: Loaded 1617 advancements
+[11:22:51] [main/INFO]: [STDOUT]: [packs] after-load-before-lookup [fastdfucodecs] ap4 FACTORY=1143 FOUR=144 UNSUPPORTED=142 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=9675300 LINKED=1 EXECUTED=131 MERGED=9319 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=5216 JSON_COMPACT=0 CRI_HIT=3155 CRI_MISS=4 CRI_SKIP=387 SUPPORT_GRID=226082 SUPPORT_FALLBACK=130246 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:22:52] [main/INFO]: [STDOUT]: [packs] selected=[vanilla, file/placed.zip] worldgen-executions=131
+[11:22:52] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:22:56] [main/INFO]: Loaded 1515 recipes
+[11:22:56] [main/INFO]: Loaded 1617 advancements
+[11:22:56] [main/INFO]: [STDOUT]: [packs] resource-reload-1 [fastdfucodecs] ap4 FACTORY=1143 FOUR=144 UNSUPPORTED=142 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=9675300 LINKED=1 EXECUTED=131 MERGED=15485 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=9674 JSON_COMPACT=0 CRI_HIT=6310 CRI_MISS=8 CRI_SKIP=774 SUPPORT_GRID=226082 SUPPORT_FALLBACK=130246 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:22:57] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:23:01] [main/INFO]: Loaded 1515 recipes
+[11:23:01] [main/INFO]: Loaded 1617 advancements
+[11:23:01] [main/INFO]: [STDOUT]: [packs] resource-reload-2 [fastdfucodecs] ap4 FACTORY=1143 FOUR=144 UNSUPPORTED=142 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=9675300 LINKED=1 EXECUTED=131 MERGED=21651 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=14132 JSON_COMPACT=0 CRI_HIT=9467 CRI_MISS=10 CRI_SKIP=1161 SUPPORT_GRID=226082 SUPPORT_FALLBACK=130246 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:23:01] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.1.2 worldgen-ids=384 resource-reloads=2
+
+[26.4.1] fastdfucodecs-0.1.8-experimental+26.4.1-fabric.jar SHA256=3FEFF4B1F36B7C097D1EE7A6F4E78E36C1556794DB0C4C519D72C8BB4B4CC092
+KnotServer --initSettings nogui / packs-26.4.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4.1 -Dfastdfucodecs.diagnostics=true
+eula=false
+placed.zip SHA256=3BE04A3441894AA72F4976AD552119656E956A541BFD44BBDB3E532746913E20
+[11:23:10] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1
+[11:23:10] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.8-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:23:41] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:23:41] [main/INFO]: Initialized server.properties, eula.txt
+[11:23:41] [main/INFO]: [STDOUT]: [packs] before-load [fastdfucodecs] ap4 FACTORY=887 FOUR=135 UNSUPPORTED=133 RECOGNIZED=2 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:23:42] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:23:42] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.tags.TagLoader
+[11:23:42] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.server.packs.resources.Resource
+[11:23:43] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.advancements.triggers.Criterion
+[11:23:44] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:23:52] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:23:52] [main/INFO]: [STDOUT]: [packs] after-load-before-lookup [fastdfucodecs] ap4 FACTORY=1065 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=422800 LINKED=1 EXECUTED=135 MERGED=8144 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=3753 CRI_MISS=4 CRI_SKIP=396 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:23:52] [main/INFO]: [STDOUT]: [packs] selected=[vanilla, file/placed.zip] worldgen-executions=135
+[11:23:52] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:23:59] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:23:59] [main/INFO]: [STDOUT]: [packs] resource-reload-1 [fastdfucodecs] ap4 FACTORY=1083 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=422800 LINKED=1 EXECUTED=135 MERGED=14233 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=7506 CRI_MISS=8 CRI_SKIP=792 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:23:59] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:24:01] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:24:01] [main/INFO]: [STDOUT]: [packs] resource-reload-2 [fastdfucodecs] ap4 FACTORY=1101 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=422800 LINKED=1 EXECUTED=135 MERGED=20322 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=11257 CRI_MISS=14 CRI_SKIP=1188 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:24:01] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.4.1 worldgen-ids=384 resource-reloads=2
+
+[26.4] fastdfucodecs-0.1.8-experimental+26.4-fabric.jar SHA256=E70016C3510C85EA96E6A5BE22CD09449F6916B28642ED408321854D9EC387A0
+KnotServer --initSettings nogui / packs-26.4/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4 -Dfastdfucodecs.diagnostics=true
+eula=false
+placed.zip SHA256=3BE04A3441894AA72F4976AD552119656E956A541BFD44BBDB3E532746913E20
+[11:24:05] [main/INFO]: Loading Minecraft 26.4 with Fabric Loader 0.20.1
+[11:24:05] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.8-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:24:39] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:24:39] [main/INFO]: Initialized server.properties, eula.txt
+[11:24:39] [main/INFO]: [STDOUT]: [packs] before-load [fastdfucodecs] ap4 FACTORY=887 FOUR=135 UNSUPPORTED=133 RECOGNIZED=2 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:24:40] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:24:40] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.tags.TagLoader
+[11:24:40] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.server.packs.resources.Resource
+[11:24:41] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] transformed net.minecraft.advancements.triggers.Criterion
+[11:24:42] [Worker-Main-1/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:24:50] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:24:50] [main/INFO]: [STDOUT]: [packs] after-load-before-lookup [fastdfucodecs] ap4 FACTORY=1065 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=515100 LINKED=1 EXECUTED=135 MERGED=8144 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=3753 CRI_MISS=4 CRI_SKIP=396 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:24:50] [main/INFO]: [STDOUT]: [packs] selected=[vanilla, file/placed.zip] worldgen-executions=135
+[11:24:50] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:24:54] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:24:54] [main/INFO]: [STDOUT]: [packs] resource-reload-1 [fastdfucodecs] ap4 FACTORY=1083 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=515100 LINKED=1 EXECUTED=135 MERGED=14233 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=7506 CRI_MISS=8 CRI_SKIP=792 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:24:54] [main/INFO]: Found new data pack file/placed.zip, loading it automatically
+[11:24:57] [Worker-Main-1/INFO]: Loaded 1919 advancements
+[11:24:57] [main/INFO]: [STDOUT]: [packs] resource-reload-2 [fastdfucodecs] ap4 FACTORY=1101 FOUR=151 UNSUPPORTED=149 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=515100 LINKED=1 EXECUTED=135 MERGED=20322 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=917 JSON_COMPACT=0 CRI_HIT=11257 CRI_MISS=14 CRI_SKIP=1188 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:24:57] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.4 worldgen-ids=384 resource-reloads=2

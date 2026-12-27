@@ -12,6 +12,7 @@ $java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
 $opts=@('-XX:ActiveProcessorCount=1','-Xmx780m','-XX:+UseSerialGC')
 $inputs=@()
 $stages=@()
+$windows=@()
 $metrics=@()
 $points=@()
 $versions=[ordered]@{'none'='profile0'; '0.1.6'='profile6'; '0.1.7'='profile-release'; '0.1.8'='profile8-release'; 'opcodes'=$VerificationDirectory}
@@ -24,6 +25,11 @@ foreach($key in $versions.Keys){
     $logs=Get-Content -LiteralPath "$dir/probe.txt"
     & "$PSScriptRoot/Read-AtmTrial.ps1" -GameDir $g -SurveyRound $n -Csv "$WorkDirectory/$key.csv"|Out-Null
     $row=Import-Csv -LiteralPath "$WorkDirectory/$key.csv"
+    $log="$dir/latest.log"
+    if(!(Test-Path -LiteralPath $log)){$log="$dir/logs/latest.log"}
+    $timing=& "$PSScriptRoot/Atm-PostStages.ps1" -Log $log -UntilMenu
+    if($timing.post_bootstrap_ms -ne [int]$row.post_bootstrap_ms){throw "Stage discrepancy for $key"}
+    $windows+=$timing|Select-Object @{n='version';e={$key}},*
     $expected=if($key -eq 'none'){'none'}else{
         $v=if($key -eq 'opcodes'){'0.1.8'}else{$key}
         (Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
@@ -108,5 +114,6 @@ foreach($file in 'classes.csv','profile-system.csv','waits.csv'){
 }
 $points|Set-Content -LiteralPath "$OutputDirectory/diagnostics.txt" -Encoding ascii
 $stages|Export-Csv -LiteralPath "$OutputDirectory/profile-stages.csv" -Encoding utf8NoBOM
+$windows|Export-Csv -LiteralPath "$OutputDirectory/profile-windows.csv" -Encoding utf8NoBOM
 $metrics|Export-Csv -LiteralPath "$OutputDirectory/profile.csv" -Encoding utf8NoBOM
 $stages|Select-Object version,menu_ms,entered_ms,reload_client_ms,hooks

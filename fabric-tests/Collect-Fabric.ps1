@@ -48,6 +48,6 @@ foreach ($mode in $Modes) {
         } | ForEach-Object { $_ -replace '(Initialized ).+$','$1server.properties, eula.txt' }
         ''
     }
-    $proof | Set-Content -LiteralPath "$OutputDirectory/$($files[$mode])" -Encoding utf8
+    ($proof -join "`n").TrimEnd() | Set-Content -LiteralPath "$OutputDirectory/$($files[$mode])" -Encoding utf8NoBOM
     Write-Output "Verified four Fabric $mode runs"
 }

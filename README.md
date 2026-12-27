@@ -6,7 +6,7 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 
 **0.1.8 针对 1.21.1 NeoForge 启动时的 DFU 等待。** 游戏会等待一条最低优先级的后台线程完成数据修复器预热。本版把该线程调到普通优先级，减少它在 CPU 繁忙时长期得不到调度的风险。预热提早完成时，主线程通常已无需等待。
 
-0.1.7 主要面向 1.21.1 NeoForge 大型整合包。 减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 验证进度](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
+0.1.7 主要面向 1.21.1 NeoForge 大型整合包。减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 验证进度](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
 
 0.1.6 在 1.21.1 NeoForge 上减少注册时生成的 Lambda 类，并复用 ModernFix 动态模型变体字符串。仅命中已核验的模组实现。见 [ATM10 首启与复启分析](docs/atm-loader.md)、[交互式对照](docs/atm-loader.html)和[兼容限制](docs/runtime.md)。
 
