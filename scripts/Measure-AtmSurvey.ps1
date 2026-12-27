@@ -1,0 +1,71 @@
+# Run the plan serially. Each trio sees the same save, JDK, probe and launcher settings.
+param(
+    [Parameter(Mandatory)][string]$Instance,
+    [Parameter(Mandatory)][string]$Root,
+    [Parameter(Mandatory)][string]$JavaHome,
+    [ValidateRange(1,36)][int]$Blocks=6,
+    [string]$Save,
+    [string]$Template,
+    [switch]$Companion,
+    [switch]$MenuOnly,
+    [switch]$Resume
+)
+$ErrorActionPreference='Stop'
+# Use a never-launched source copy when benchmarking across several hours.
+# The original merged version profile is still used to locate loader libraries.
+$source=$Instance
+if($Template){
+    $source=(Get-Item -LiteralPath $Template).FullName
+    if(!(Test-Path -LiteralPath "$source/.fastdfu-test") -or
+            (Get-Content -LiteralPath "$source/.fastdfu-test") -cne 'fastdfu benchmark' -or
+            (Test-Path -LiteralPath "$source/launch.args") -or (Test-Path -LiteralPath "$source/logs") -or
+            (Test-Path -LiteralPath "$source/trials") -or (Test-Path -LiteralPath "$source/config/fastdfucodecs/voxel-v1.bin")){
+        throw 'Use a fresh Copy-AtmTrial source for -Template'
+    }
+    $Save='benchmark'
+}
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+$hash=@{'none'='none'}
+foreach($v in '0.1.6','0.1.7'){
+    if($plan.version -contains $v){
+        $hash[$v]=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
+    }
+}
+if($Companion){
+    $hash['opcodes']=$hash['0.1.7']
+    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar").Hash
+}
+$probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/observe.jar").Hash
+$java=(Get-FileHash -LiteralPath "$JavaHome/bin/java.exe").Hash
+$level=$null
+foreach($t in $plan){
+    $dir=$t.game
+    $trial="$dir/trials/$($t.round)"
+    if($t.round -eq 1){
+        if(!(Test-Path -LiteralPath $dir)){
+            & "$PSScriptRoot/Copy-AtmTrial.ps1" -Instance $source -Destination $dir -Save $Save -MenuOnly:($MenuOnly -or $Companion)
+            & "$PSScriptRoot/Atm-Arguments.ps1" -Instance $Instance -GameDir $dir -OutputFile "$dir/launch.args"
+        }elseif(!$Resume){throw "Expected fresh directory at $dir"}
+        if(!$MenuOnly -and !$Companion -and !(Test-Path -LiteralPath "$trial/complete")){
+            $fileHash=(Get-FileHash -LiteralPath "$dir/saves/benchmark/level.dat").Hash
+            if($level -and $fileHash -cne $level){throw 'Different save file'}
+        }
+    }
+    if(!$Resume -or !(Test-Path -LiteralPath "$trial/complete")){
+        & "$PSScriptRoot/Run-AtmSurvey.ps1" -JavaHome $JavaHome -GameDir $dir -Version $t.version -Round $t.round -World:$t.world
+    }
+    $manifest=Get-Content -LiteralPath "$trial/manifest.txt"
+    $agentHash=if($t.version -eq 'opcodes'){$agent}else{'none'}
+    if(!$level){$level=($manifest -cmatch '^level_sha256=') -replace '^level_sha256=','' |Select-Object -First 1}
+    foreach($line in 'record=False','verify=False','verify_models=False','exit_code=0',"world=$($t.world)","round=$($t.round)",
+        "version=$($t.version)","probe_sha256=$probe","java_sha256=$java","mod_sha256=$($hash[$t.version])",
+        "agent_sha256=$agentHash","level_sha256=$level"){
+        if($manifest -cnotcontains $line){throw "Expected $line in $trial"}
+    }
+    if(!(Test-Path -LiteralPath "$trial/complete") -or !(Test-Path -LiteralPath "$trial/latest.log") -or
+         !(Test-Path -LiteralPath "$trial/process.csv")){throw 'Missing trial output'}
+    $events=Get-Content -LiteralPath "$trial/probe.txt"
+    if($t.world -and !($events -cmatch '^\d+ inventory ')){throw "Missing post-reload check in $trial"}
+    $menu=($events -cmatch '^\d+ menu$')[0]
+    "block=$($t.block) round=$($t.round) position=$($t.position) version=$($t.version) $menu"
+}

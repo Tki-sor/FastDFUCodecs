@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATM10 性能对照 · Fast DFU Codecs 0.1.7</title>
+<style>
+:root{--bg:#f4f5f1;--ink:#152e35;--mute:#546a71;--line:#dce3de;--paper:#fff;--good:#006f66;--slower:#aa4617;--focus:#6056c1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1180px;margin:auto;padding:0 30px}
+header{background:#102f35;color:white;padding:29px 0 38px}
+nav,.line,.selects,.sides{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+nav{font-weight:600;font-size:13px;color:#aad9cc;letter-spacing:.03em}
+nav b{color:#f7fffd;font-size:15px;letter-spacing:0}
+nav i{display:inline-block;background:#9bdfac;width:12px;height:12px;vertical-align:middle;margin-right:9px;box-shadow:5px -5px 0 #56a4a1}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.8rem,4vw,2.75rem);line-height:1.3;margin:29px 0 12px;letter-spacing:-.03em}
+h2{font-size:21px;line-height:1.5}
+h3{font-size:16px}
+header p{color:#c5dcd8}
+main{margin-top:23px;margin-bottom:56px}
+section,.tile{background:var(--paper);border:1px solid var(--line);border-radius:13px}
+section{padding:24px 26px;margin-top:18px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.tile{padding:18px 19px;text-align:left;transition:background .15s}
+.tile:hover,.tile.chosen{border-color:#007369;background:#f9fffc}
+.tile.chosen{box-shadow:inset 0 3px var(--good)}
+.tile span,.tile small{display:block}
+.tile span{font-weight:650}
+.tile b{font-size:26px;letter-spacing:-.035em;margin:3px 0;display:block}
+.tile small,small,.note,.sides,label,footer{color:var(--mute);font-size:13px}
+.positive{color:var(--good)}
+.negative{color:var(--slower)}
+select{background:#fff;border:1px solid #bfcac8;border-radius:7px;padding:7px 12px;font-weight:550;max-width:100%;font-size:14px;color:var(--ink)}
+label select{margin-left:8px}
+#verdict{margin:15px 0 4px;font-weight:600}
+.note{max-width:96ch}
+#pairs{margin:24px 0 4px}
+.sides,.pair{display:grid;grid-template-columns:62px 1fr 92px 96px 99px;gap:12px}
+.sides div{display:flex;justify-content:space-between;font-weight:500}
+.sides{margin-bottom:8px;text-align:right;font-weight:600}
+.sides span:first-child,.pair>span:first-child{text-align:left}
+.pair{font-size:14px;align-items:center;border-top:1px solid var(--line);text-align:right;padding:10px 0}
+.track{height:22px;position:relative;background:linear-gradient(90deg,#faf4ed 0 50%,#eff9f4 50% 100%);border-radius:3px}
+.track:before{content:"";width:1px;position:absolute;top:-4px;bottom:-4px;left:50%;background:#658289}
+.track div{position:absolute;top:4px;height:14px;background:var(--good);border-radius:2px}
+.track .negative{background:var(--slower)}
+.count{font-size:13px;color:var(--mute);font-weight:500}
+.table{overflow:auto;margin:12px 0 7px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:550;color:var(--mute)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f6f9f7}
+tbody tr.current{background:#eaf6ef}
+td button{padding:0;border:none;background:transparent;border-bottom:1px dotted #60847b;text-align:left}
+td button:hover,a{color:var(--good)}
+details{margin:18px 0 12px}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:14px;color:var(--mute);margin:9px 0}
+footer{margin:19px 2px}
+footer a{margin-right:14px}
+@media(max-width:820px){main,header>div{padding:0 16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{padding:12px}.tile b{font-size:22px}section{padding:18px 14px}.sides,.pair{grid-template-columns:37px 1fr 68px 68px 67px;gap:6px;font-size:12px}.sides div{justify-content:center}.sides div b{display:none}}
+@media(max-width:510px){.sides,.pair{grid-template-columns:28px 1fr 67px;gap:5px}.pair>span:nth-child(3),.pair>span:nth-child(4),.sides>span:nth-child(3),.sides>span:nth-child(4){display:none}label{display:flex;align-items:center;flex-wrap:wrap;gap:6px}label select{margin:0}.selects{gap:8px}.tile small{font-size:12px}.tile b{font-size:20px}}
+@media print{body{background:white}header{color:#102f35;padding:0}header p,nav b,nav{color:#102f35}.tile,section{break-inside:avoid}footer{display:none}.track,.tile{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div>
+<nav><b><i></i>Fast DFU Codecs · 0.1.7</b><span>ATM10　/　Minecraft 1.21.1</span></nav>
+<h1>启动、进档与数据包重载</h1>
+<p id="scope"></p>
+</div></header>
+<main>
+<div class="line"><h2>同组对照</h2><label>比较版本<select id="compare"><option value="none/0.1.7">未安装 → 0.1.7</option><option value="0.1.6/0.1.7">0.1.6 → 0.1.7</option><option value="none/0.1.6">未安装 → 0.1.6</option></select></label></div>
+<div id="tiles" class="tiles"></div>
+<section>
+<div class="line"><h2 id="title"></h2><div class="selects"><label>查看指标<select id="metric"></select></label></div></div>
+<div id="verdict" aria-live="polite"></div><p id="interval" class="note"></p>
+<div id="pairs"></div>
+<p class="note">横条以零为中心，向右表示用时或占用减少。点击上方卡片或下方指标名可切换图表。</p>
+</section>
+<section><div class="line"><h2>三版本均值与组内变化</h2><span class="count">各阶段有重叠，不能相加</span></div>
+<div class="table"><table><thead><tr><th>指标</th><th>未安装</th><th>0.1.6</th><th>0.1.7</th><th id="column"></th><th>减少组数</th></tr></thead><tbody id="all"></tbody></table></div>
+<p class="note">工作集取事件前最近一次系统采样。堆使用量是当时的读数，未强制 GC。累计分配会包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
+</section>
+<section><h2>逐次记录</h2>
+<p class="note" id="details"></p>
+<div class="table"><table><thead><tr><th>组 / 顺序</th><th>版本</th><th id="activeMetric"></th><th>其他负载</th><th>进程 CPU</th><th>累计分配</th><th>工作集</th><th>累计峰值</th></tr></thead><tbody id="raw"></tbody></table></div>
+<details><summary>计时方法与限制</summary>
+<p>首启在不同的全新游戏副本中进行，不清空操作系统的文件缓存。复启在对应目录启动第二个 JVM。进档和重载在复启时进行。三组都用相同探针，关闭录制和额外诊断，不带可选的 Mixin 缓存。</p>
+<p>主菜单取 JVM 启动到游戏加载完成且标题画面无覆盖层。进档从发起打开到玩家已进入、配方包已到达且 JEI 已就绪。重载从服务端开始重读资源到客户端处理完新配方且 JEI 可用。请求到客户端的耗时还包括排队。</p>
+<p>其他负载来自 Windows 的系统 CPU 时间扣除游戏进程的估算。该值用于观察同一组的环境差异，不据此扣减游戏耗时。不同版本按预设顺序交替启动，未按快慢剔除样本。区间按组重采样，小样本区间与获胜次数仅描述本轮波动。</p>
+</details></section>
+<footer><a href="atm-survey.md">方法与结果</a><a href="evidence/0.1.7/direct/trials.csv">逐次数据</a><a href="evidence/0.1.7/direct/metrics.csv">内存快照</a><a href="evidence/0.1.7/direct/summary.csv">配对摘要</a></footer>
+</main>
+<script>
+'use strict';
+const trials=__TRIALS__,summary=__SUMMARY__;
+const el=id=>document.getElementById(id),fmt=(x,n=2)=>Number(x).toLocaleString('zh-CN',{maximumFractionDigits:n,minimumFractionDigits:n}),name=v=>v==='none'?'未安装':v;
+const metrics=[];
+function add(round,key,label,phase='menu',unit='秒'){
+ const scale={'秒':1000,'GiB':1073741824,'MiB':1048576,'个':1,'次':1,'毫秒':1}[unit];
+ if(summary.filter(s=>Number(s.round)===round&&s.metric===key).length===3)metrics.push({round,key,label,phase,unit,scale});
+}
+add(1,'menu_ms','首次启动');add(2,'menu_ms','再次启动');add(2,'entered_ms','进档至可用','entry');add(2,'reload_client_ms','重载至可用','reload');
+add(2,'reload_server_ms','服务端重载','reload');add(2,'request_to_client_ms','发出请求至可用','reload');add(2,'world_present_ms','首次检测到世界','entry');
+for(const [r,t] of [[1,'首启'],[2,'复启']])for(const [k,l] of [['loader_ms','加载器'],['bootstrap_ms','原版初始化'],['post_bootstrap_ms','原版初始化后'],['modify_event_ms','模型修改事件'],['modify_modernfix_ms','ModernFix 事件计时']])add(r,k,t+' · '+l);
+for(const [p,t,j] of [['entry','进档','enter'],['reload','重载','reload']]){
+ add(2,'jei_'+j+'_ms',t+' · JEI',p);
+ for(const [k,l] of [['jei_filter','搜索过滤器'],['jei_registration','注册配方'],['kube_events','配方事件'],['ars_unification','配方统一']])add(2,k+'_'+j+'_ms',t+' · '+l,p);
+}
+for(const [r,p,t] of [[1,'menu','首启'],[2,'menu','复启'],[2,'entry','进档'],[2,'reload','重载']])for(const [k,l,u] of [['cpu_ms','进程 CPU','秒'],['heap_bytes','已用堆','GiB'],['last_gc_heap_bytes','上次 GC 后堆占用','GiB'],['metaspace_bytes','元空间','MiB'],['nonheap_bytes','非堆内存','MiB'],['committed_bytes','已提交堆','GiB'],['private_bytes','进程专用内存','GiB'],['rss_bytes','工作集','GiB'],['peak_rss_bytes','进程累计峰值','GiB'],['allocated_bytes','累计分配','GiB'],['gc_ms','GC 时间','毫秒'],['classes','加载类数','个']])add(r,p+'_'+k,t+' · '+l,p,u);
+const pretty=(m,x)=>fmt(Number(x)/m.scale,m.unit==='个'?0:2),sign=n=>Number(n)>0?'positive':Number(n)<0?'negative':'',abs=(m,n)=>pretty(m,Math.abs(Number(n)));
+const delta=(m,x)=>(Number(x)>0?'+':Number(x)<0?'−':'')+abs(m,x);
+const measure=(m,a,b)=>summary.find(s=>Number(s.round)===m.round&&s.reference===a&&s.candidate===b&&s.metric===m.key);
+const indices=[...new Set(trials.map(x=>Number(x.block)))].sort((a,b)=>a-b);
+el('scope').textContent=indices.length+' 组交替测试 · '+trials.length+' 次独立启动 · '+trials.filter(t=>t.entered_ms).length+' 次进档与重载 · NeoForge 21.1.259 · Java '+trials[0].java;
+metrics.forEach((m,i)=>el('metric').add(new Option(m.label,i)));
+function select(i){el('metric').value=String(i);draw()}
+function draw(){
+ const [a,b]=el('compare').value.split('/'),index=Number(el('metric').value),m=metrics[index],s=measure(m,a,b);
+ const ts=trials.filter(t=>Number(t.round)===m.round);
+ const value=(v,i)=>Number(ts.find(t=>t.version===v&&Number(t.block)===i)[m.key]);
+ el('tiles').innerHTML=metrics.slice(0,4).map((x,i)=>{
+  const q=measure(x,a,b),d=Number(q.ref_minus_candidate_mean);
+  return '<button class="tile '+(i===index?'chosen':'')+'" data-i="'+i+'"><span>'+x.label+'</span><b class="'+sign(d)+'">'+(d>0?'快 ':d<0?'慢 ':'持平 ')+abs(x,d)+' 秒</b><small>'+pretty(x,q.reference_mean)+' → '+pretty(x,q.candidate_mean)+' 秒</small></button>';
+ }).join('');
+ el('title').textContent=m.label+' · 逐组差值（'+m.unit+'）';
+ const diff=Number(s.ref_minus_candidate_mean);
+ el('verdict').textContent=name(b)+' 比 '+name(a)+' 平均'+(diff>0?'减少 ':diff<0?'增加 ':'变化 ')+abs(m,diff)+' '+m.unit+'，'+s.lower+' / '+s.n+' 组更低。';
+ el('interval').textContent='配对差值中位数 '+delta(m,s.paired_median)+' '+m.unit+(s.bootstrap_mean_lo?'　·　均值差的 95% 自助法区间 ['+delta(m,s.bootstrap_mean_lo)+', '+delta(m,s.bootstrap_mean_hi)+'] '+m.unit:'');
+ const diffs=indices.map(i=>value(a,i)-value(b,i)),bound=Math.max(1e-6,...diffs.map(Math.abs));
+ el('pairs').innerHTML='<div class="sides"><span>组</span><div><b>增加</b><b>0</b><b>减少</b></div><span>'+name(a)+'</span><span>'+name(b)+'</span><span>差值</span></div>'+indices.map((i,j)=>{
+  const d=diffs[j],w=48*Math.abs(d)/bound;
+  return '<div class="pair"><span>'+String(i).padStart(2,'0')+'</span><div class="track"><div class="'+sign(d)+'" style="width:'+w+'%;left:'+(d>=0?50:50-w)+'%"></div></div><span>'+pretty(m,value(a,i))+'</span><span>'+pretty(m,value(b,i))+'</span><strong class="'+sign(d)+'">'+delta(m,d)+'</strong></div>';
+ }).join('');
+ el('column').textContent=name(a)+' − '+name(b);
+ el('all').innerHTML=metrics.map((x,i)=>{
+  const q=measure(x,a,b);if(!q)return '';
+  const vs=['none','0.1.6','0.1.7'].map(v=>{
+   const rows=trials.filter(t=>Number(t.round)===x.round&&t.version===v&&t[x.key]!=='');
+   return '<td>'+(rows.length===indices.length?pretty(x,rows.reduce((t,r)=>t+Number(r[x.key]),0)/rows.length):'—')+'</td>';
+  }).join('');
+  return '<tr class="'+(i===index?'current':'')+'"><td><button data-i="'+i+'">'+x.label+'（'+x.unit+'）</button></td>'+vs+'<td class="'+sign(q.ref_minus_candidate_mean)+'">'+delta(x,q.ref_minus_candidate_mean)+'</td><td>'+q.lower+' / '+q.n+'</td></tr>';
+ }).join('');
+ el('activeMetric').textContent=m.label+'（'+m.unit+'）';
+ el('details').textContent='本表按每组实际启动顺序列出。CPU 和累计分配统计'+({menu:'启动到菜单',entry:'进档',reload:'重载请求到客户端就绪'})[m.phase]+'期间的增量，工作集和峰值取该阶段结束时。';
+ el('raw').innerHTML=ts.slice().sort((x,y)=>Number(x.block)-Number(y.block)||Number(x.position)-Number(y.position)).map(t=>{
+  const get=k=>Number(t[m.phase+'_'+k]);
+  return '<tr><td>'+t.block+' / '+t.position+'</td><td>'+name(t.version)+'</td><td>'+pretty(m,t[m.key])+'</td><td>'+fmt(get('other_busy_pct'),1)+'%</td><td>'+fmt(get('cpu_ms')/1000)+' 秒</td><td>'+fmt(get('allocated_bytes')/1073741824)+' GiB</td><td>'+fmt(get('rss_bytes')/1073741824)+' GiB</td><td>'+fmt(get('peak_rss_bytes')/1073741824)+' GiB</td></tr>';
+ }).join('');
+}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-i]');if(!b)return;select(b.dataset.i);if(b.closest('tbody'))el('title').scrollIntoView({block:'center'})});
+el('compare').onchange=draw;el('metric').onchange=draw;select(0);
+</script>
+</body>
+</html>

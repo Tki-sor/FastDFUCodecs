@@ -1,0 +1,13 @@
+ATM10 1.21.1, NeoForge 21.1.259, no Fast DFU Codecs, Java 25, probe 1, excluded from comparison
+54885 constructor
+158561 menu
+161596 open
+243222 world_present ms=81624.952
+264790 recipe_update packet=1
+384321 ready ms=222723.717 recipes=96394
+389349 reload_request round=1
+444402 failed java.util.concurrent.CompletionException
+java.util.ConcurrentModificationException
+	at TRANSFORMER/curios@9.5.1+1.21.1/top.theillusivec4.curios.common.network.server.sync.SPacketSyncCurios.<init>(SPacketSyncCurios.java:66)
+	at TRANSFORMER/curios@9.5.1+1.21.1/top.theillusivec4.curios.common.event.CuriosEventHandler.onDatapackSync(CuriosEventHandler.java:226)
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.server.players.PlayerList.reloadResources(PlayerList.java:902)

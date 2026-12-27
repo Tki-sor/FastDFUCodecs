@@ -1,0 +1,23 @@
+0.1.2 profile / Java 21
+bypass overlapping target net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+bypass overlapping target net.minecraft.world.phys.shapes.SliceShape
+bypass java.lang.IllegalStateException: Overlapping Mixin target com.mojang.serialization.codecs.RecordCodecBuilder
+428163 stats [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+736744 stats [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+1006125 stats [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+0.1.3 inventory / Java 25
+bypass overlapping target net.minecraft.world.phys.shapes.SliceShape
+bypass DFU and criteria java.lang.IllegalStateException: Overlapping Mixin target com.mojang.serialization.codecs.RecordCodecBuilder
+bypass overlapping target net.minecraft.world.phys.shapes.CubeVoxelShape
+transformed net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape
+transformed net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+transformed earth.terrarium.adastra.common.utils.radio.StationLoader
+stations async started
+transformed net.minecraft.server.packs.resources.Resource
+transformed net.minecraft.resources.RegistryDataLoader
+transformed net.minecraft.world.level.block.SupportType$2
+transformed net.minecraft.world.level.block.SupportType$3
+transformed net.minecraft.tags.TagLoader
+stations async completed ms=3885.191
+menu [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=5101 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=216 JOIN_OR=2549797
+server_started [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=319906 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=249096 SUPPORT_FALLBACK=205248 JOIN_OR=2553970

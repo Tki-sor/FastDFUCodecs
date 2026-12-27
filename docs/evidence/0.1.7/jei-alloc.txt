@@ -1,0 +1,16 @@
+pass=0 patched=false wall_us=991282 cpu_us=234375 bytes=24725056
+pass=0 patched=true wall_us=464773 cpu_us=125000 bytes=10428040
+pass=1 patched=true wall_us=204126 cpu_us=46875 bytes=10198000
+pass=1 patched=false wall_us=321831 cpu_us=93750 bytes=23169064
+pass=2 patched=false wall_us=248092 cpu_us=125000 bytes=23183888
+pass=2 patched=true wall_us=176090 cpu_us=78125 bytes=10197184
+pass=3 patched=true wall_us=71161 cpu_us=78125 bytes=10197184
+pass=3 patched=false wall_us=79171 cpu_us=78125 bytes=23168704
+pass=4 patched=false wall_us=81560 cpu_us=62500 bytes=23168704
+pass=4 patched=true wall_us=72600 cpu_us=78125 bytes=10197184
+pass=5 patched=true wall_us=74619 cpu_us=78125 bytes=10197184
+pass=5 patched=false wall_us=141793 cpu_us=78125 bytes=23168704
+pass=6 patched=false wall_us=98094 cpu_us=62500 bytes=23168704
+pass=6 patched=true wall_us=96643 cpu_us=78125 bytes=10197184
+pass=7 patched=true wall_us=83229 cpu_us=93750 bytes=10197184
+pass=7 patched=false wall_us=89766 cpu_us=78125 bytes=23168704

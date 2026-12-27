@@ -1,0 +1,124 @@
+[1.21.1] fastdfucodecs-0.1.7-experimental+1.21.1-fabric.jar SHA256=41B1D848466BC019F8A9ACD588AE747C1E4A43874088FCA88E8160199043E3EC
+KnotServer --initSettings nogui / dry-1.21.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=1.21.1 -Dfastdfucodecs.diagnostics=true
+eula=false
+[11:05:32] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.20.1
+[11:05:32] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.7-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 21
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.class_249
+[fastdfucodecs] transformed net.minecraft.class_263
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.class_5431$2
+[fastdfucodecs] transformed net.minecraft.class_5431$3
+[fastdfucodecs] recognized net.minecraft.class_5861
+[fastdfucodecs] recognized net.minecraft.class_6728
+[11:05:57] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:05:57] [main/INFO]: Initialized server.properties, eula.txt
+[11:05:58] [main/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.class_6728
+[11:05:58] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=com.mojang.serialization.JsonOps executed=257 merged=512
+[11:05:58] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.class_2509 executed=512 merged=512
+[11:05:59] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.class_6903 executed=512 merged=512
+[11:05:59] [main/INFO]: [STDERR]: [fastdfucodecs] recognized dev.fastdfuprobe.Probe
+[11:05:59] [main/INFO]: [STDERR]: [fastdfucodecs] hot dev.fastdfuprobe.Probe
+[11:05:59] [main/INFO]: [STDOUT]: [fastdfucodecs] ap4 FACTORY=782 FOUR=83 UNSUPPORTED=80 RECOGNIZED=3 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=857200 LINKED=2 EXECUTED=2051 MERGED=2561 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=153984 SUPPORT_FALLBACK=164076 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:05:59] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=1.21.1 loader=class net.fabricmc.loader.impl.launch.knot.KnotClassLoader module=null ClampedNormalInt=Json,Nbt,Registry,bounds row=Json,compressed holder=stone,missing
+
+[26.1.2] fastdfucodecs-0.1.7-experimental+26.1.2-fabric.jar SHA256=907117933C184F22149F8DBA0EF22DF8A88C05574419ABA18B829A98D9D25460
+KnotServer --initSettings nogui / dry-26.1.2/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.1.2 -Dfastdfucodecs.diagnostics=true
+eula=false
+[11:06:28] [main/INFO]: Loading Minecraft 26.1.2 with Fabric Loader 0.20.1
+[11:06:29] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.7-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:06:53] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:06:53] [main/INFO]: Initialized server.properties, eula.txt
+[11:06:53] [main/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:06:53] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=com.mojang.serialization.JsonOps executed=257 merged=512
+[11:06:53] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.nbt.NbtOps executed=512 merged=512
+[11:06:53] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.resources.RegistryOps executed=512 merged=512
+[11:06:53] [main/INFO]: [STDERR]: [fastdfucodecs] recognized dev.fastdfuprobe.Probe
+[11:06:53] [main/INFO]: [STDERR]: [fastdfucodecs] hot dev.fastdfuprobe.Probe
+[11:06:53] [main/INFO]: [STDOUT]: [fastdfucodecs] ap4 FACTORY=983 FOUR=123 UNSUPPORTED=120 RECOGNIZED=3 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=3303600 LINKED=2 EXECUTED=2051 MERGED=2561 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=226082 SUPPORT_FALLBACK=130246 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:06:53] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.1.2 loader=class net.fabricmc.loader.impl.launch.knot.KnotClassLoader module=null ClampedNormalInt=Json,Nbt,Registry,bounds row=Json,compressed holder=stone,missing
+
+[26.4.1] fastdfucodecs-0.1.7-experimental+26.4.1-fabric.jar SHA256=3D043155FF2E2DACCB2A17CAD69BDB77642A2BAF91A94835CF59F2373ACBE109
+KnotServer --initSettings nogui / dry-26.4.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4.1 -Dfastdfucodecs.diagnostics=true
+eula=false
+[11:07:09] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1
+[11:07:10] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.7-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:07:38] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:07:38] [main/INFO]: Initialized server.properties, eula.txt
+[11:07:39] [main/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:07:39] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=com.mojang.serialization.JsonOps executed=257 merged=512
+[11:07:39] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.nbt.NbtOps executed=512 merged=512
+[11:07:39] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.resources.RegistryOps executed=512 merged=512
+[11:07:39] [main/INFO]: [STDERR]: [fastdfucodecs] recognized dev.fastdfuprobe.Probe
+[11:07:39] [main/INFO]: [STDERR]: [fastdfucodecs] hot dev.fastdfuprobe.Probe
+[11:07:39] [main/INFO]: [STDOUT]: [fastdfucodecs] ap4 FACTORY=880 FOUR=135 UNSUPPORTED=132 RECOGNIZED=3 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=776200 LINKED=2 EXECUTED=2051 MERGED=2561 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:07:39] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.4.1 loader=class net.fabricmc.loader.impl.launch.knot.KnotClassLoader module=null ClampedNormalInt=Json,Nbt,Registry,bounds row=Json,compressed holder=stone,missing
+
+[26.4] fastdfucodecs-0.1.7-experimental+26.4-fabric.jar SHA256=946BA0E5AA6259701C16B9D857FD79BD8CC8018456A397EA1B73318CCF2253A4
+KnotServer --initSettings nogui / dry-26.4/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4 -Dfastdfucodecs.diagnostics=true
+eula=false
+[11:08:09] [main/INFO]: Loading Minecraft 26.4 with Fabric Loader 0.20.1
+[11:08:10] [main/INFO]: Loading 6 mods:
+	- fastdfucodecs 0.1.7-experimental
+	- fastdfucodecs_probe 1.0.0
+	- java 25
+[fastdfucodecs] adapter=DFU
+[fastdfucodecs] transformed com.mojang.serialization.Codec
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized net.minecraft.util.valueproviders.ClampedNormalInt
+[11:08:42] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[11:08:43] [main/INFO]: Initialized server.properties, eula.txt
+[11:08:43] [main/INFO]: [STDERR]: [fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[11:08:43] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=com.mojang.serialization.JsonOps executed=257 merged=512
+[11:08:43] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.nbt.NbtOps executed=512 merged=512
+[11:08:43] [main/INFO]: [STDOUT]: [fabric-probe] ClampedNormalInt ops=net.minecraft.resources.RegistryOps executed=512 merged=512
+[11:08:43] [main/INFO]: [STDERR]: [fastdfucodecs] recognized dev.fastdfuprobe.Probe
+[11:08:43] [main/INFO]: [STDERR]: [fastdfucodecs] hot dev.fastdfuprobe.Probe
+[11:08:43] [main/INFO]: [STDOUT]: [fastdfucodecs] ap4 FACTORY=880 FOUR=135 UNSUPPORTED=132 RECOGNIZED=3 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=600200 LINKED=2 EXECUTED=2051 MERGED=2561 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 JSON_COMPACT=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=285366 SUPPORT_FALLBACK=165846 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:08:43] [main/INFO]: [STDOUT]: [fabric-probe] PASS mc=26.4 loader=class net.fabricmc.loader.impl.launch.knot.KnotClassLoader module=null ClampedNormalInt=Json,Nbt,Registry,bounds row=Json,compressed holder=stone,missing
+

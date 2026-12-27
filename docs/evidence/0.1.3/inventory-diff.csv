@@ -1,0 +1,8 @@
+"only_in","id","source_pack","in_resource_diff","in_recipe_diff"
+"baseline","create_dragons_plus:sandpaper_polishing/create/cut_ochrum","create_dragons_plus:runtime","True","True"
+"baseline","create_dragons_plus:sandpaper_polishing/minecraft/blackstone_wall","create_dragons_plus:runtime","True","True"
+"baseline","modern_industrialization:kjs/95kpuxsthky093q0kwgamud98","","False","True"
+"baseline","modern_industrialization:kjs/99t4sp2ik4nrr5xez3cfqian0","","False","True"
+"candidate","create_dragons_plus:sandpaper_polishing/minecraft/granite","create_dragons_plus:runtime","True","True"
+"candidate","modern_industrialization:kjs/7rg55evqu14ql00je0p0nk5t7","","False","True"
+"candidate","modern_industrialization:kjs/8bf1icnkgb909q5smnvtdfro1","","False","True"

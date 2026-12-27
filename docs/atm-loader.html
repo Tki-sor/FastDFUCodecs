@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATM10 · 0.1.5 和 0.1.6 启动对照</title>
+<style>
+:root{--ink:#153641;--sub:#526873;--old:#617ba4;--new:#007867;--gain:#006859;--loss:#a44421;--line:#d8e4e9;--soft:#eaf5f1}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:32px 24px}
+.flex,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header .flex{font-weight:700;font-size:13px;color:var(--gain);letter-spacing:.07em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.25;margin:12px 0 8px;letter-spacing:-.015em}
+h2{font-size:20px}
+h3{font-size:16px}
+p,small,footer,.legend{font-size:14px;color:var(--sub)}
+p{margin-top:5px}
+nav{justify-content:flex-start;gap:6px;margin:18px 0 12px}
+button{font:inherit;font-weight:600;cursor:pointer;padding:7px 15px;border-radius:8px;background:white;border:1px solid #b6cad1;color:var(--ink)}
+button[aria-pressed=true]{color:white;background:#174d4d;border-color:#174d4d}
+button:hover{border-color:var(--new)}
+:focus-visible{outline:3px solid #d78315;outline-offset:3px}
+a,summary{color:var(--gain);text-underline-offset:3px}
+#scope{margin:0 0 0 6px}
+#summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+section,article{background:white;border:1px solid var(--line);border-radius:15px}
+article{padding:16px 18px}
+section{margin:16px 0;padding:20px 24px}
+article strong{font-size:clamp(21px,2.3vw,26px);letter-spacing:-.02em;line-height:1.5}
+.mean{justify-content:flex-start;margin:6px 0 9px}
+.mean span{font-size:14px;font-weight:600}
+.lane{display:grid;grid-template-columns:40px 1fr 82px;gap:7px;align-items:center;font-size:14px;margin:5px 0}
+.lane b{text-align:right}
+.track{background:#e9eff3;height:9px;border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%}
+.old{background:var(--old)}
+.new{background:var(--new)}
+.legend i,.chip{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.caption{font-size:13px;border-top:1px solid var(--line);padding-top:9px;margin-top:12px}
+.gain{color:var(--gain)}
+.loss{color:var(--loss)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;margin-top:10px;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line)}
+thead th{color:var(--sub);font-size:13px;font-weight:600}
+th:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+tbody th{font-weight:500}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+tr.selected{background:var(--soft)}
+tbody tr:hover{background:#eef4f6}
+td b{font-weight:600}
+.axis{width:25%;min-width:140px}
+.scale{display:flex;align-items:center;justify-content:space-between}
+.center{position:relative;background:#ebf0f4;height:11px;border-radius:3px}
+.center:after{content:"";position:absolute;left:50%;top:-4px;width:1px;height:19px;background:#85969d}
+.center i{position:absolute;height:100%;border-radius:2px;top:0}
+.center .faster{background:var(--new);left:50%}
+.center .slower{background:#c96139;right:50%}
+.track+.track{margin-top:3px}
+.index{display:inline-block;color:#657a85;width:2em;font-size:12px}
+#stages tr:nth-child(4)>*{border-top:2px solid #9aafb7}
+.note{padding:10px 13px;margin:12px 0 0;border-left:3px solid var(--new);background:var(--soft);color:#24564e}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+summary{font-weight:600;cursor:pointer}
+.extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:12px}
+footer{margin-top:20px}
+@media(max-width:920px){
+  .extra{grid-template-columns:minmax(0,1fr)}
+  main{padding:22px 14px}
+  section{padding:16px}
+  #summary{gap:8px}
+  article{padding:12px}
+  #scope{width:100%;margin:4px 0}
+}
+@media(max-width:730px){
+  #summary{grid-template-columns:1fr}
+  .mean{margin:2px 0 6px}
+  article{padding:12px 15px}
+  article .caption{margin-top:8px;padding-top:6px}
+  article h3{font-size:15px}
+  table{font-size:13px}
+  th,td{padding:8px 6px}
+  thead th{font-size:12px}
+  .axis{min-width:120px}
+  button{padding:7px 12px}
+}
+@media print{
+  *{print-color-adjust:exact}
+  body{background:white}
+  main{padding:0}
+  .scroll{overflow:visible}
+  .axis{width:12%;min-width:70px}
+  th,td,thead th{padding:6px 3px;font-size:11px}
+  tr,article{break-inside:avoid}
+  button[aria-pressed=false]{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="flex"><span>FAST DFU CODECS　/　ATM10</span><span>Minecraft 1.21.1 · NeoForge</span></div>
+<h1>0.1.5 和 0.1.6 启动耗时对照</h1>
+<p><span id="total"></span>各版本首次使用新副本，第二次沿用该副本。计时到主菜单出现且加载层关闭。</p>
+</header>
+<nav aria-label="选择启动轮次">
+<button type="button" aria-pressed="true">首次启动</button>
+<button type="button" aria-pressed="false">第二次启动</button>
+<p id="scope"></p>
+</nav>
+<div id="summary" aria-live="polite"></div>
+<section>
+<div class="flex"><h2>每组启动到主菜单的差异</h2><small>单位为秒</small></div>
+<p>每组用 0.1.5 的时间减去 0.1.6 的时间。右侧表示新版更快，左侧表示更慢。典型差值取各组差值的中位数。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="逐组对照，可横向滚动">
+<table>
+<thead><tr><th>组别</th><th>先测版本</th><th>0.1.5</th><th>0.1.6</th><th class="axis"><span class="scale"><span>慢</span><span>0</span><span>快</span></span></th><th>主菜单差值</th><th>加载器差值</th></tr></thead>
+<tbody id="pairs"></tbody>
+</table>
+</div>
+</section>
+<section>
+<div class="flex"><h2>各阶段耗时</h2><div class="legend"><i class="old"></i>上条 0.1.5　<i class="new"></i>下条 0.1.6</div></div>
+<p id="range"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="各阶段平均耗时及差值，可横向滚动">
+<table>
+<thead><tr><th>日志窗口</th><th class="axis">平均耗时</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th><th>典型差值</th><th>新版更快</th></tr></thead>
+<tbody id="stages"></tbody>
+</table>
+</div>
+<p class="note">第 04 到 13 段合计为原版初始化后的加载时间。各段以相邻日志标记为界，可能包含其他线程的工作。日志计时与主菜单探针的起止点略有不同。</p>
+<p id="modern"></p>
+<details>
+<summary>查看同步注册细分和模组计时</summary>
+<div class="extra">
+<div><h3>第 06 段内的四个窗口</h3>
+<div class="scroll"><table><thead><tr><th>相邻标记</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th></tr></thead><tbody id="sync"></tbody></table></div>
+</div>
+<div><h3>模组自行报告的耗时</h3>
+<div class="scroll"><table><thead><tr><th>项目</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th></tr></thead><tbody id="timers"></tbody></table></div>
+</div>
+</div>
+<p>单位为秒。模组计时可能彼此重叠，也与上表重叠，不能相加。模型修改事件包含下列四个模组及其他处理器。JourneyMap 仅累计触发慢任务警告的耗时。任一组缺测时，该项均值显示为横线。</p>
+</details>
+</section>
+<section>
+<div class="flex"><h2>实际启动顺序</h2><small>单位为秒</small></div>
+<p>按时间排列，当前轮次高亮。每组两个版本的测试先后顺序可在这里核对。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="实际运行顺序，可横向滚动">
+<table>
+<thead><tr><th>顺序</th><th>组别</th><th>轮次</th><th>版本</th><th>加载器</th><th>原版初始化前</th><th>原版初始化</th><th>后续加载</th><th>主菜单</th></tr></thead>
+<tbody id="sequence"></tbody>
+</table>
+</div>
+<p>结果只代表本机与本次整合包。首次启动指首次使用对应的游戏副本，系统负载和文件缓存仍会影响计时。</p>
+</section>
+<footer><a href="atm-loader.md">测试方法与结论</a><a href="evidence/0.1.6/trials.csv">逐次原始计时</a></footer>
+<noscript>请启用 JavaScript 查看交互图表，或打开原始计时文件。</noscript>
+</main>
+<script id="raw" type="application/json">[{"pair":1,"round":1,"version":"0.1.5","start":"2026-12-24T01:11:48.5851379+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":102232,"loader_ms":10140,"pre_bootstrap_ms":6153,"bootstrap_ms":5048,"probe_constructor_ms":26001,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":79541,"boot_to_neo_ms":1171,"neo_to_sync_ms":7770,"sync_to_client_ms":26388,"client_to_reload_ms":8177,"reload_to_models_ms":8690,"models_to_bake_ms":3902,"bake_to_blocks_ms":15930,"blocks_to_particles_ms":3504,"particles_to_title_ms":2496,"title_to_done_ms":1513,"done_to_menu_ms":5,"sync_to_cake_ms":8203,"cake_to_blocksets_ms":9072,"blocksets_to_config_ms":7367,"config_to_client_ms":1746,"modify_event_ms":8705.0,"modify_modernfix_ms":2339.0,"modify_framedblocks_ms":1813.0,"modify_sfm_ms":993.1,"modify_create_ms":449.2,"journeymap_warned_ms":3427.0,"embeddings_ms":7648.0},{"pair":1,"round":1,"version":"0.1.6","start":"2026-12-24T01:13:37.5486691+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":80518,"loader_ms":10316,"pre_bootstrap_ms":6722,"bootstrap_ms":5702,"probe_constructor_ms":27869,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":56517,"boot_to_neo_ms":1280,"neo_to_sync_ms":7976,"sync_to_client_ms":13104,"client_to_reload_ms":4364,"reload_to_models_ms":7707,"models_to_bake_ms":2320,"bake_to_blocks_ms":12809,"blocks_to_particles_ms":2767,"particles_to_title_ms":2572,"title_to_done_ms":1618,"done_to_menu_ms":5,"sync_to_cake_ms":4258,"cake_to_blocksets_ms":4355,"blocksets_to_config_ms":3444,"config_to_client_ms":1047,"modify_event_ms":7383.0,"modify_modernfix_ms":1410.0,"modify_framedblocks_ms":1753.0,"modify_sfm_ms":637.7,"modify_create_ms":413.6,"journeymap_warned_ms":3167.0,"embeddings_ms":3350.0},{"pair":1,"round":2,"version":"0.1.6","start":"2026-12-24T01:15:04.2774147+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":104386,"loader_ms":9262,"pre_bootstrap_ms":6145,"bootstrap_ms":6280,"probe_constructor_ms":30403,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":613638,"post_bootstrap_ms":81397,"boot_to_neo_ms":2871,"neo_to_sync_ms":12565,"sync_to_client_ms":26670,"client_to_reload_ms":7263,"reload_to_models_ms":8720,"models_to_bake_ms":916,"bake_to_blocks_ms":14966,"blocks_to_particles_ms":3523,"particles_to_title_ms":2260,"title_to_done_ms":1643,"done_to_menu_ms":12,"sync_to_cake_ms":8577,"cake_to_blocksets_ms":9468,"blocksets_to_config_ms":6749,"config_to_client_ms":1876,"modify_event_ms":7914.0,"modify_modernfix_ms":1504.0,"modify_framedblocks_ms":1932.0,"modify_sfm_ms":719.7,"modify_create_ms":415.2,"journeymap_warned_ms":1385.0,"embeddings_ms":8337.0},{"pair":1,"round":2,"version":"0.1.5","start":"2026-12-24T01:16:54.2609512+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":114700,"loader_ms":9151,"pre_bootstrap_ms":10959,"bootstrap_ms":9341,"probe_constructor_ms":37779,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":601804,"post_bootstrap_ms":84055,"boot_to_neo_ms":2727,"neo_to_sync_ms":12750,"sync_to_client_ms":27272,"client_to_reload_ms":8640,"reload_to_models_ms":8653,"models_to_bake_ms":1279,"bake_to_blocks_ms":15116,"blocks_to_particles_ms":3667,"particles_to_title_ms":2365,"title_to_done_ms":1586,"done_to_menu_ms":3,"sync_to_cake_ms":8382,"cake_to_blocksets_ms":9307,"blocksets_to_config_ms":7871,"config_to_client_ms":1712,"modify_event_ms":8338.0,"modify_modernfix_ms":1976.0,"modify_framedblocks_ms":1813.0,"modify_sfm_ms":630.8,"modify_create_ms":458.4,"journeymap_warned_ms":1455.0,"embeddings_ms":8159.0},{"pair":2,"round":1,"version":"0.1.6","start":"2026-12-24T01:18:54.7577105+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":79504,"loader_ms":14988,"pre_bootstrap_ms":6016,"bootstrap_ms":5179,"probe_constructor_ms":30997,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":52142,"boot_to_neo_ms":1319,"neo_to_sync_ms":7544,"sync_to_client_ms":13669,"client_to_reload_ms":4448,"reload_to_models_ms":6603,"models_to_bake_ms":509,"bake_to_blocks_ms":10815,"blocks_to_particles_ms":2912,"particles_to_title_ms":2722,"title_to_done_ms":1601,"done_to_menu_ms":4,"sync_to_cake_ms":4051,"cake_to_blocksets_ms":5057,"blocksets_to_config_ms":3530,"config_to_client_ms":1031,"modify_event_ms":5418.0,"modify_modernfix_ms":1218.0,"modify_framedblocks_ms":1004.0,"modify_sfm_ms":473.8,"modify_create_ms":256.4,"journeymap_warned_ms":2569.0,"embeddings_ms":3314.0},{"pair":2,"round":1,"version":"0.1.5","start":"2026-12-24T01:20:20.5025363+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":77304,"loader_ms":10235,"pre_bootstrap_ms":6827,"bootstrap_ms":5698,"probe_constructor_ms":27876,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":53250,"boot_to_neo_ms":1440,"neo_to_sync_ms":7619,"sync_to_client_ms":13926,"client_to_reload_ms":5306,"reload_to_models_ms":6677,"models_to_bake_ms":437,"bake_to_blocks_ms":10890,"blocks_to_particles_ms":3014,"particles_to_title_ms":2340,"title_to_done_ms":1601,"done_to_menu_ms":13,"sync_to_cake_ms":4363,"cake_to_blocksets_ms":4670,"blocksets_to_config_ms":3821,"config_to_client_ms":1072,"modify_event_ms":5092.0,"modify_modernfix_ms":1269.0,"modify_framedblocks_ms":939.4,"modify_sfm_ms":422.6,"modify_create_ms":269.2,"journeymap_warned_ms":2544.0,"embeddings_ms":3873.0},{"pair":2,"round":2,"version":"0.1.5","start":"2026-12-24T01:21:44.6333649+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":78534,"loader_ms":9965,"pre_bootstrap_ms":7045,"bootstrap_ms":5366,"probe_constructor_ms":27576,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":439376,"post_bootstrap_ms":54816,"boot_to_neo_ms":1511,"neo_to_sync_ms":7361,"sync_to_client_ms":13470,"client_to_reload_ms":4990,"reload_to_models_ms":5980,"models_to_bake_ms":423,"bake_to_blocks_ms":14371,"blocks_to_particles_ms":2848,"particles_to_title_ms":2308,"title_to_done_ms":1554,"done_to_menu_ms":13,"sync_to_cake_ms":3919,"cake_to_blocksets_ms":4577,"blocksets_to_config_ms":3910,"config_to_client_ms":1064,"modify_event_ms":7981.0,"modify_modernfix_ms":1644.0,"modify_framedblocks_ms":1793.0,"modify_sfm_ms":883.1,"modify_create_ms":472.6,"journeymap_warned_ms":1317.0,"embeddings_ms":4106.0},{"pair":2,"round":2,"version":"0.1.6","start":"2026-12-24T01:23:08.8773212+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":107511,"loader_ms":15625,"pre_bootstrap_ms":10287,"bootstrap_ms":8390,"probe_constructor_ms":42183,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":548273,"post_bootstrap_ms":71963,"boot_to_neo_ms":2380,"neo_to_sync_ms":12335,"sync_to_client_ms":24672,"client_to_reload_ms":7962,"reload_to_models_ms":6445,"models_to_bake_ms":509,"bake_to_blocks_ms":10776,"blocks_to_particles_ms":2763,"particles_to_title_ms":2519,"title_to_done_ms":1602,"done_to_menu_ms":13,"sync_to_cake_ms":7260,"cake_to_blocksets_ms":8544,"blocksets_to_config_ms":7195,"config_to_client_ms":1673,"modify_event_ms":5473.0,"modify_modernfix_ms":1153.0,"modify_framedblocks_ms":1219.0,"modify_sfm_ms":492.8,"modify_create_ms":191.1,"journeymap_warned_ms":1238.0,"embeddings_ms":3244.0},{"pair":3,"round":1,"version":"0.1.5","start":"2026-12-24T01:25:02.0314805+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":75739,"loader_ms":10674,"pre_bootstrap_ms":6764,"bootstrap_ms":5025,"probe_constructor_ms":27438,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":51993,"boot_to_neo_ms":1402,"neo_to_sync_ms":7603,"sync_to_client_ms":14134,"client_to_reload_ms":3923,"reload_to_models_ms":6771,"models_to_bake_ms":380,"bake_to_blocks_ms":10662,"blocks_to_particles_ms":2896,"particles_to_title_ms":2624,"title_to_done_ms":1598,"done_to_menu_ms":13,"sync_to_cake_ms":4123,"cake_to_blocksets_ms":4996,"blocksets_to_config_ms":3790,"config_to_client_ms":1225,"modify_event_ms":4850.0,"modify_modernfix_ms":1115.0,"modify_framedblocks_ms":747.0,"modify_sfm_ms":496.0,"modify_create_ms":350.7,"journeymap_warned_ms":2284.0,"embeddings_ms":4032.0},{"pair":3,"round":1,"version":"0.1.6","start":"2026-12-24T01:26:23.9803796+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":72463,"loader_ms":10767,"pre_bootstrap_ms":5810,"bootstrap_ms":4588,"probe_constructor_ms":26125,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":50001,"boot_to_neo_ms":1352,"neo_to_sync_ms":7496,"sync_to_client_ms":13070,"client_to_reload_ms":4049,"reload_to_models_ms":6635,"models_to_bake_ms":408,"bake_to_blocks_ms":10398,"blocks_to_particles_ms":2739,"particles_to_title_ms":2312,"title_to_done_ms":1542,"done_to_menu_ms":13,"sync_to_cake_ms":3976,"cake_to_blocksets_ms":4118,"blocksets_to_config_ms":3955,"config_to_client_ms":1021,"modify_event_ms":4408.0,"modify_modernfix_ms":922.5,"modify_framedblocks_ms":927.9,"modify_sfm_ms":340.3,"modify_create_ms":228.0,"journeymap_warned_ms":2268.0,"embeddings_ms":3969.0},{"pair":3,"round":2,"version":"0.1.6","start":"2026-12-24T01:27:42.5308909+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":72473,"loader_ms":9630,"pre_bootstrap_ms":6092,"bootstrap_ms":5393,"probe_constructor_ms":26356,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":420297,"post_bootstrap_ms":50085,"boot_to_neo_ms":1541,"neo_to_sync_ms":7909,"sync_to_client_ms":12843,"client_to_reload_ms":4931,"reload_to_models_ms":5562,"models_to_bake_ms":460,"bake_to_blocks_ms":10129,"blocks_to_particles_ms":2750,"particles_to_title_ms":2487,"title_to_done_ms":1473,"done_to_menu_ms":14,"sync_to_cake_ms":3729,"cake_to_blocksets_ms":4336,"blocksets_to_config_ms":3663,"config_to_client_ms":1115,"modify_event_ms":5113.0,"modify_modernfix_ms":1478.0,"modify_framedblocks_ms":850.7,"modify_sfm_ms":553.4,"modify_create_ms":299.8,"journeymap_warned_ms":1223.0,"embeddings_ms":3043.0},{"pair":3,"round":2,"version":"0.1.5","start":"2026-12-24T01:29:00.6271593+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":72662,"loader_ms":9993,"pre_bootstrap_ms":6361,"bootstrap_ms":4810,"probe_constructor_ms":25880,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":469737,"post_bootstrap_ms":50249,"boot_to_neo_ms":1348,"neo_to_sync_ms":7020,"sync_to_client_ms":14160,"client_to_reload_ms":4297,"reload_to_models_ms":5463,"models_to_bake_ms":398,"bake_to_blocks_ms":10418,"blocks_to_particles_ms":2823,"particles_to_title_ms":2915,"title_to_done_ms":1407,"done_to_menu_ms":13,"sync_to_cake_ms":3868,"cake_to_blocksets_ms":5056,"blocksets_to_config_ms":3950,"config_to_client_ms":1286,"modify_event_ms":4792.0,"modify_modernfix_ms":1148.0,"modify_framedblocks_ms":981.3,"modify_sfm_ms":434.7,"modify_create_ms":285.1,"journeymap_warned_ms":1173.0,"embeddings_ms":3866.0},{"pair":4,"round":1,"version":"0.1.6","start":"2026-12-24T01:30:18.8766401+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":100190,"loader_ms":9913,"pre_bootstrap_ms":6353,"bootstrap_ms":4867,"probe_constructor_ms":26154,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":77803,"boot_to_neo_ms":1528,"neo_to_sync_ms":7744,"sync_to_client_ms":22666,"client_to_reload_ms":9033,"reload_to_models_ms":8787,"models_to_bake_ms":4122,"bake_to_blocks_ms":16642,"blocks_to_particles_ms":3386,"particles_to_title_ms":2400,"title_to_done_ms":1495,"done_to_menu_ms":13,"sync_to_cake_ms":5258,"cake_to_blocksets_ms":7463,"blocksets_to_config_ms":8122,"config_to_client_ms":1823,"modify_event_ms":8162.0,"modify_modernfix_ms":1379.0,"modify_framedblocks_ms":1860.0,"modify_sfm_ms":918.7,"modify_create_ms":432.6,"journeymap_warned_ms":3332.0,"embeddings_ms":9031.0},{"pair":4,"round":1,"version":"0.1.5","start":"2026-12-24T01:32:05.1969330+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":128027,"loader_ms":16523,"pre_bootstrap_ms":11010,"bootstrap_ms":9366,"probe_constructor_ms":45717,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":89648,"boot_to_neo_ms":2714,"neo_to_sync_ms":13705,"sync_to_client_ms":28658,"client_to_reload_ms":8778,"reload_to_models_ms":9174,"models_to_bake_ms":1729,"bake_to_blocks_ms":17604,"blocks_to_particles_ms":3473,"particles_to_title_ms":2331,"title_to_done_ms":1482,"done_to_menu_ms":4,"sync_to_cake_ms":9590,"cake_to_blocksets_ms":9036,"blocksets_to_config_ms":7915,"config_to_client_ms":2117,"modify_event_ms":9092.0,"modify_modernfix_ms":1847.0,"modify_framedblocks_ms":2201.0,"modify_sfm_ms":690.8,"modify_create_ms":553.4,"journeymap_warned_ms":3404.0,"embeddings_ms":9250.0},{"pair":4,"round":2,"version":"0.1.5","start":"2026-12-24T01:34:19.6613686+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":116127,"loader_ms":16736,"pre_bootstrap_ms":10389,"bootstrap_ms":8844,"probe_constructor_ms":44156,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":598513,"post_bootstrap_ms":78866,"boot_to_neo_ms":2348,"neo_to_sync_ms":12919,"sync_to_client_ms":24234,"client_to_reload_ms":7450,"reload_to_models_ms":7857,"models_to_bake_ms":937,"bake_to_blocks_ms":15287,"blocks_to_particles_ms":3904,"particles_to_title_ms":2479,"title_to_done_ms":1451,"done_to_menu_ms":4,"sync_to_cake_ms":7056,"cake_to_blocksets_ms":8559,"blocksets_to_config_ms":6925,"config_to_client_ms":1694,"modify_event_ms":8124.0,"modify_modernfix_ms":1824.0,"modify_framedblocks_ms":1869.0,"modify_sfm_ms":771.7,"modify_create_ms":393.9,"journeymap_warned_ms":1486.0,"embeddings_ms":8730.0},{"pair":4,"round":2,"version":"0.1.6","start":"2026-12-24T01:36:21.5833678+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":118012,"loader_ms":15874,"pre_bootstrap_ms":10048,"bootstrap_ms":8766,"probe_constructor_ms":42690,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":611333,"post_bootstrap_ms":81965,"boot_to_neo_ms":2476,"neo_to_sync_ms":12636,"sync_to_client_ms":26041,"client_to_reload_ms":8081,"reload_to_models_ms":8656,"models_to_bake_ms":883,"bake_to_blocks_ms":15761,"blocks_to_particles_ms":3575,"particles_to_title_ms":2301,"title_to_done_ms":1555,"done_to_menu_ms":3,"sync_to_cake_ms":7680,"cake_to_blocksets_ms":9028,"blocksets_to_config_ms":7497,"config_to_client_ms":1836,"modify_event_ms":8791.0,"modify_modernfix_ms":1549.0,"modify_framedblocks_ms":2051.0,"modify_sfm_ms":927.5,"modify_create_ms":488.1,"journeymap_warned_ms":1478.0,"embeddings_ms":7733.0},{"pair":5,"round":1,"version":"0.1.5","start":"2026-12-24T01:38:25.2757251+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":118569,"loader_ms":15520,"pre_bootstrap_ms":10107,"bootstrap_ms":9044,"probe_constructor_ms":42665,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":82515,"boot_to_neo_ms":2596,"neo_to_sync_ms":12913,"sync_to_client_ms":26271,"client_to_reload_ms":7298,"reload_to_models_ms":10491,"models_to_bake_ms":1012,"bake_to_blocks_ms":14642,"blocks_to_particles_ms":3522,"particles_to_title_ms":2222,"title_to_done_ms":1548,"done_to_menu_ms":13,"sync_to_cake_ms":7905,"cake_to_blocksets_ms":9306,"blocksets_to_config_ms":7121,"config_to_client_ms":1939,"modify_event_ms":7549.0,"modify_modernfix_ms":1528.0,"modify_framedblocks_ms":1896.0,"modify_sfm_ms":573.3,"modify_create_ms":383.1,"journeymap_warned_ms":3183.0,"embeddings_ms":8003.0},{"pair":5,"round":1,"version":"0.1.6","start":"2026-12-24T01:40:30.2665602+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":123468,"loader_ms":16383,"pre_bootstrap_ms":10298,"bootstrap_ms":9054,"probe_constructor_ms":43845,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":86357,"boot_to_neo_ms":2573,"neo_to_sync_ms":12934,"sync_to_client_ms":26680,"client_to_reload_ms":7163,"reload_to_models_ms":7824,"models_to_bake_ms":7152,"bake_to_blocks_ms":14561,"blocks_to_particles_ms":3423,"particles_to_title_ms":2605,"title_to_done_ms":1442,"done_to_menu_ms":4,"sync_to_cake_ms":8556,"cake_to_blocksets_ms":9607,"blocksets_to_config_ms":6606,"config_to_client_ms":1911,"modify_event_ms":7286.0,"modify_modernfix_ms":1339.0,"modify_framedblocks_ms":1740.0,"modify_sfm_ms":746.9,"modify_create_ms":401.4,"journeymap_warned_ms":3549.0,"embeddings_ms":8207.0},{"pair":5,"round":2,"version":"0.1.6","start":"2026-12-24T01:42:39.9244550+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":70266,"loader_ms":9237,"pre_bootstrap_ms":6369,"bootstrap_ms":5394,"probe_constructor_ms":26189,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":486634,"post_bootstrap_ms":47829,"boot_to_neo_ms":1248,"neo_to_sync_ms":7965,"sync_to_client_ms":12393,"client_to_reload_ms":3684,"reload_to_models_ms":4996,"models_to_bake_ms":516,"bake_to_blocks_ms":10308,"blocks_to_particles_ms":2886,"particles_to_title_ms":2331,"title_to_done_ms":1502,"done_to_menu_ms":2,"sync_to_cake_ms":3688,"cake_to_blocksets_ms":3972,"blocksets_to_config_ms":3776,"config_to_client_ms":957,"modify_event_ms":4778.0,"modify_modernfix_ms":1075.0,"modify_framedblocks_ms":883.5,"modify_sfm_ms":420.2,"modify_create_ms":218.7,"journeymap_warned_ms":1379.0,"embeddings_ms":3586.0},{"pair":5,"round":2,"version":"0.1.5","start":"2026-12-24T01:43:55.8173159+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":84445,"loader_ms":8384,"pre_bootstrap_ms":4964,"bootstrap_ms":4501,"probe_constructor_ms":22860,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":495029,"post_bootstrap_ms":65398,"boot_to_neo_ms":1336,"neo_to_sync_ms":7386,"sync_to_client_ms":14607,"client_to_reload_ms":8433,"reload_to_models_ms":8773,"models_to_bake_ms":764,"bake_to_blocks_ms":16759,"blocks_to_particles_ms":3537,"particles_to_title_ms":2332,"title_to_done_ms":1471,"done_to_menu_ms":3,"sync_to_cake_ms":4236,"cake_to_blocksets_ms":4145,"blocksets_to_config_ms":4369,"config_to_client_ms":1857,"modify_event_ms":9377.0,"modify_modernfix_ms":1883.0,"modify_framedblocks_ms":1773.0,"modify_sfm_ms":1317.0,"modify_create_ms":443.4,"journeymap_warned_ms":1447.0,"embeddings_ms":7786.0},{"pair":6,"round":1,"version":"0.1.6","start":"2026-12-24T01:45:25.9577355+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":71286,"loader_ms":9642,"pre_bootstrap_ms":6099,"bootstrap_ms":4765,"probe_constructor_ms":25392,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":49420,"boot_to_neo_ms":1269,"neo_to_sync_ms":7327,"sync_to_client_ms":13191,"client_to_reload_ms":3974,"reload_to_models_ms":6436,"models_to_bake_ms":462,"bake_to_blocks_ms":10057,"blocks_to_particles_ms":2863,"particles_to_title_ms":2212,"title_to_done_ms":1629,"done_to_menu_ms":13,"sync_to_cake_ms":4465,"cake_to_blocksets_ms":4287,"blocksets_to_config_ms":3310,"config_to_client_ms":1129,"modify_event_ms":4664.0,"modify_modernfix_ms":1065.0,"modify_framedblocks_ms":873.8,"modify_sfm_ms":461.1,"modify_create_ms":230.1,"journeymap_warned_ms":2631.0,"embeddings_ms":3161.0},{"pair":6,"round":1,"version":"0.1.5","start":"2026-12-24T01:46:43.4478146+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":81608,"loader_ms":9357,"pre_bootstrap_ms":5625,"bootstrap_ms":4855,"probe_constructor_ms":24802,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":60462,"boot_to_neo_ms":1295,"neo_to_sync_ms":7284,"sync_to_client_ms":12752,"client_to_reload_ms":5460,"reload_to_models_ms":9920,"models_to_bake_ms":1632,"bake_to_blocks_ms":14914,"blocks_to_particles_ms":3330,"particles_to_title_ms":2362,"title_to_done_ms":1513,"done_to_menu_ms":13,"sync_to_cake_ms":3972,"cake_to_blocksets_ms":4243,"blocksets_to_config_ms":3349,"config_to_client_ms":1188,"modify_event_ms":7932.0,"modify_modernfix_ms":1688.0,"modify_framedblocks_ms":1776.0,"modify_sfm_ms":906.0,"modify_create_ms":471.5,"journeymap_warned_ms":3319.0,"embeddings_ms":7573.0},{"pair":6,"round":2,"version":"0.1.5","start":"2026-12-24T01:48:11.2461700+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":91514,"loader_ms":9281,"pre_bootstrap_ms":5951,"bootstrap_ms":4737,"probe_constructor_ms":24891,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":439792,"post_bootstrap_ms":70364,"boot_to_neo_ms":1283,"neo_to_sync_ms":7276,"sync_to_client_ms":21005,"client_to_reload_ms":7753,"reload_to_models_ms":9798,"models_to_bake_ms":583,"bake_to_blocks_ms":15350,"blocks_to_particles_ms":3380,"particles_to_title_ms":2464,"title_to_done_ms":1472,"done_to_menu_ms":4,"sync_to_cake_ms":4500,"cake_to_blocksets_ms":8053,"blocksets_to_config_ms":6821,"config_to_client_ms":1631,"modify_event_ms":8172.0,"modify_modernfix_ms":1964.0,"modify_framedblocks_ms":1873.0,"modify_sfm_ms":631.6,"modify_create_ms":552.9,"journeymap_warned_ms":1458.0,"embeddings_ms":7553.0},{"pair":6,"round":2,"version":"0.1.6","start":"2026-12-24T01:49:48.4624455+08:00","java":"25.0.5.0","mod_sha256":"50B14DD64184CAA4F523B0385655EF7C27FA1F8968A6D1E286B7B745E35B99AE","probe_sha256":"43A7B2841559B535C53C8775E592895A7EDA5F507B56F1839A632C4DA9B700B5","menu_ms":72545,"loader_ms":9265,"pre_bootstrap_ms":6875,"bootstrap_ms":5522,"probe_constructor_ms":26464,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":506514,"post_bootstrap_ms":49526,"boot_to_neo_ms":1279,"neo_to_sync_ms":7204,"sync_to_client_ms":13483,"client_to_reload_ms":4453,"reload_to_models_ms":4791,"models_to_bake_ms":600,"bake_to_blocks_ms":10776,"blocks_to_particles_ms":2827,"particles_to_title_ms":2726,"title_to_done_ms":1387,"done_to_menu_ms":4,"sync_to_cake_ms":3930,"cake_to_blocksets_ms":4406,"blocksets_to_config_ms":4090,"config_to_client_ms":1057,"modify_event_ms":4828.0,"modify_modernfix_ms":943.8,"modify_framedblocks_ms":920.8,"modify_sfm_ms":407.9,"modify_create_ms":272.2,"journeymap_warned_ms":1377.0,"embeddings_ms":4419.0}]</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const raw=el('raw').textContent.trim();
+const runs=raw.startsWith('[')?JSON.parse(raw):[];
+const versions=['0.1.5','0.1.6'];
+const groups=Array.from({length:runs.length/4},(_,i)=>i+1);
+const rounds=[1,2];
+const stages=[
+ ['loader_ms','加载器'],
+ ['pre_bootstrap_ms','客户端启动 → 原版初始化'],
+ ['bootstrap_ms','原版初始化'],
+ ['boot_to_neo_ms','原版初始化结束 → NeoForge 加载'],
+ ['neo_to_sync_ms','NeoForge 加载 → 同步注册'],
+ ['sync_to_client_ms','同步注册 → 客户端资源包注册'],
+ ['client_to_reload_ms','资源包注册 → 资源重载开始'],
+ ['reload_to_models_ms','资源重载 → 模型加载完成'],
+ ['models_to_bake_ms','模型加载完成 → 初次烘焙结束'],
+ ['bake_to_blocks_ms','初次烘焙结束 → 方块图集创建'],
+ ['blocks_to_particles_ms','方块图集创建 → 粒子图集创建'],
+ ['particles_to_title_ms','粒子图集创建 → 标题画面'],
+ ['title_to_done_ms','标题画面 → 启动完成']
+];
+const sync=[
+ ['sync_to_cake_ms','同步注册 → 蛋糕方块构造'],
+ ['cake_to_blocksets_ms','蛋糕方块构造 → 方块集初始化'],
+ ['blocksets_to_config_ms','方块集初始化 → 配置载入'],
+ ['config_to_client_ms','配置载入 → 资源包注册']
+];
+const timers=[
+ ['modify_event_ms','模型修改事件'],
+ ['modify_modernfix_ms','　ModernFix'],
+ ['modify_framedblocks_ms','　FramedBlocks'],
+ ['modify_sfm_ms','　SFM'],
+ ['modify_create_ms','　Create'],
+ ['journeymap_warned_ms','JourneyMap 慢任务'],
+ ['embeddings_ms','Oracle 后台索引']
+];
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const median=values=>{
+ const a=[...values].sort((x,y)=>x-y);
+ return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;
+};
+const present=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(+x);
+const fmt=x=>present(x)?(Math.round(Math.abs(x)/10)/100).toFixed(2):'—';
+const tone=x=>x>0?'gain':x<0?'loss':'';
+function difference(d){
+ if(!present(d)) return '—';
+ if(Math.abs(d)<1e-9) return '持平';
+ return (d>0?'快 ':'慢 ')+(Math.abs(d)<5?'不足 0.01':fmt(d))+' 秒';
+}
+const delta=d=>'<b class="'+tone(d)+'">'+difference(d)+'</b>';
+const record=(p,r,v)=>runs.find(x=>+x.pair===p&&+x.round===r&&x.version===versions[v]);
+const maxOf=key=>Math.max(1,...runs.map(row=>+row[key]));
+const width=(value,max)=>(100*Math.abs(value)/max).toFixed(3)+'%';
+const track=(value,max,c)=>'<div class="track" aria-hidden="true"><i class="'+c+'" style="width:'+width(value,max)+'"></i></div>';
+function stats(key,r){
+ const values=versions.map((_,v)=>groups.map(p=>record(p,r,v)[key]));
+ const [a,b]=values.map(list=>list.every(present)?avg(list.map(Number)):null);
+ if(a===null||b===null) return {a,b,d:null};
+ const ds=values[0].map((x,i)=>+x-values[1][i]);
+ return {a,b,d:avg(ds),typical:median(ds),wins:ds.filter(x=>x>0).length,ds};
+}
+const stageMax=5000*Math.ceil(Math.max(...stages.map(([k])=>maxOf(k)))/5000);
+function card(key,title,r){
+ const {a,b,d,typical,wins}=stats(key,r);
+ const pct=d===0||a===0?'':(d>0?'耗时减少 ':'耗时增加 ')+(100*Math.abs(d)/a).toFixed(1)+'%';
+ return '<article><h3>'+title+'</h3><div class="flex mean"><strong class="'+tone(d)+'">'+difference(d)+'</strong><span>'+pct+'</span></div>'+
+ [a,b].map((ms,i)=>'<div class="lane"><span>'+versions[i]+'</span>'+track(ms,maxOf(key),i?'new':'old')+'<b>'+fmt(ms)+' 秒</b></div>').join('')+
+ '<p class="caption">典型差值'+difference(typical)+'　新版更快 '+wins+' / '+groups.length+' 组</p></article>';
+}
+function pairRows(r){
+ const max=Math.max(1,...rounds.flatMap(n=>stats('menu_ms',n).ds.map(Math.abs)));
+ return groups.map(p=>{
+  const [a,b]=versions.map((_,i)=>record(p,r,i));
+  const d=a.menu_ms-b.menu_ms;
+  const first=runs.indexOf(a)<runs.indexOf(b)?versions[0]:versions[1];
+  const bar='<div class="center" aria-hidden="true"><i class="'+(d<0?'slower':'faster')+'" style="width:'+width(d,2*max)+'"></i></div>';
+  return '<tr><th scope="row">第 '+p+' 组</th><td>'+first+'</td><td>'+fmt(a.menu_ms)+'</td><td>'+fmt(b.menu_ms)+'</td><td class="axis">'+bar+'</td><td>'+
+    delta(d)+'</td><td>'+delta(a.loader_ms-b.loader_ms)+'</td></tr>';
+ }).join('');
+}
+function rows(fields,r,full=false){
+ return fields.map(([key,title],i)=>{
+  const {a,b,d,typical,wins}=stats(key,r);
+  const index=full?'<span class="index">'+String(i+1).padStart(2,'0')+'</span>':'';
+  const axis=full?'<td class="axis">'+track(a,stageMax,'old')+track(b,stageMax,'new')+'</td>':'';
+  const extra=full?'<td>'+delta(typical)+'</td><td>'+wins+' / '+groups.length+'</td>':'';
+  return '<tr><th scope="row">'+index+title+'</th>'+axis+'<td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+delta(d)+'</td>'+extra+'</tr>';
+ }).join('');
+}
+function draw(r){
+ const title=r===1?'首次启动':'第二次启动';
+ el('scope').textContent='当前展示 '+groups.length+' 组'+title+'的均值，变化以 0.1.5 为基准。';
+ el('summary').innerHTML=card('menu_ms','启动到主菜单',r)+card('loader_ms','加载器',r)+card('post_bootstrap_ms','原版初始化后的加载',r);
+ el('pairs').innerHTML=pairRows(r);
+ el('range').textContent=title+'，单位为秒。各段共用从零到 '+stageMax/1000+' 秒的刻度，切换轮次时保持不变。';
+ el('stages').innerHTML=rows(stages,r,true);
+ const model=stats('modify_modernfix_ms',r);
+ el('modern').textContent=model.d==null?'':('模型修改事件中，ModernFix 自身的处理时间从平均 '+fmt(model.a)+' 秒变为 '+fmt(model.b)+' 秒，新版在 '+model.wins+' / '+groups.length+' 组更快。此项与阶段计时有重叠。');
+ el('sync').innerHTML=rows(sync,r);
+ el('timers').innerHTML=rows(timers,r);
+ const cols=['loader_ms','pre_bootstrap_ms','bootstrap_ms','post_bootstrap_ms','menu_ms'];
+ el('sequence').innerHTML=runs.map((x,i)=>{
+  const active=+x.round===r, id=versions.indexOf(x.version);
+  return '<tr'+(active?' class="selected"':'')+'><th scope="row">'+(i+1)+'</th><td>'+(+x.pair)+'</td><td>'+(+x.round===1?'首启':'复启')+'</td>'+
+    '<td><i class="chip '+(id?'new':'old')+'"></i>'+versions[id]+'</td>'+cols.map(k=>'<td>'+fmt(x[k])+'</td>').join('')+'</tr>';
+ }).join('');
+ document.querySelectorAll('nav button').forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',String(r===i+1));
+  btn.onclick=()=>draw(i+1);
+ });
+}
+const required=['menu_ms','post_bootstrap_ms',...stages.map(([key])=>key)];
+if(groups.length&&runs.length===groups.length*4&&groups.every(p=>rounds.every(r=>versions.every((_,i)=>record(p,r,i))))&&runs.every(row=>required.every(k=>present(row[k])&&+row[k]>=0))){
+ el('total').textContent=groups.length+' 组测试，每组两个版本各启动两次，共 '+runs.length+' 个独立进程。';
+ draw(1);
+}else{
+ el('scope').textContent='请打开包含完整计时的报告。';
+}
+</script>
+</body>
+</html>
+

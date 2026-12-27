@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATM10 · Fast DFU Codecs 0.1.3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162d37;background:#f3f5f3;font:16px/1.6 system-ui,"Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:28px auto;padding:12px 24px}.eyebrow{color:#23645b;font-size:13px;font-weight:750;letter-spacing:.075em}
+h1{font-size:clamp(26px,4.2vw,42px);line-height:1.25;margin:8px 0 13px}h2{font-size:20px;margin:0 0 8px}
+p{margin:5px 0 10px;color:#47606b}section{margin:20px 0;padding:21px;background:white;border:1px solid #d5dfdc;border-radius:14px}
+header,.key,nav,.label{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}nav,.key{justify-content:flex-start}
+button{border:1px solid #aabdb8;background:white;padding:9px 17px;font:inherit;color:#294c50;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#155e56;color:white;border-color:#155e56}
+.mark{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.a{background:#7686a1}.b{background:#167365}
+.key,small,.caption{font-size:13px;color:#506670}.key{gap:18px}.row{margin:16px 0 8px}.label{font-weight:650}.faster{color:#087360}.slower{color:#ad4d27}
+.bar{margin-top:4px;display:grid;grid-template-columns:minmax(60px,1fr) 82px;gap:10px;align-items:center;text-align:right;font-size:14px}
+.track{background:#f0f4f3;border-radius:4px;overflow:hidden}.track div{height:14px;min-width:1px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}th,td{text-align:right;border-bottom:1px solid #dce4e1;padding:8px}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}
+.note{background:#f3f7f5;border-left:3px solid #447a6f;font-size:14px;padding:12px 16px;margin:16px 0}a{color:#155e56}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:8px;margin-top:14px}
+.pair{padding:10px 12px;border-radius:6px;background:#f6f7f8}.pair b,.pair small{display:block}.pair b{font-size:18px}
+@media(max-width:600px){main{padding:8px 12px}section{padding:16px}button{padding:7px 12px;font-size:14px}.label{font-size:14px}}
+</style>
+<main>
+<header><span class="eyebrow">FAST DFU CODECS · 0.1.3</span><small>Minecraft 1.21.1 / NeoForge 21.1.259</small></header>
+<h1>ATM10 客户端的等待时间</h1>
+<p>相同的整合包、存档副本和计时探针。Java 25，497 个原有模组 JAR，关闭 JFR 和诊断。</p>
+<section>
+<nav aria-label="选择测试阶段"><button aria-pressed="true">启动到主菜单</button><button aria-pressed="false">进入世界</button><button aria-pressed="false">数据包重载</button></nav>
+<div class="note" id="note"></div>
+<div class="key"><span><i class="mark a"></i>未安装</span><span><i class="mark b"></i>0.1.3 默认开启</span><span>单位为秒</span></div>
+<div id="plot" aria-live="polite"></div>
+<p class="caption">条长按当前视图中的最大耗时统一缩放。时间差按未安装时的均值减去新版均值计算。子阶段可能重叠。</p>
+<div id="paired"></div>
+</section>
+<section>
+<h2>逐次测量</h2>
+<p class="caption">顺序按实际启动时间排列。仅测主菜单的轮次没有进档或重载数据。</p>
+<div class="scroll"><table><thead><tr><th>轮次</th><th>主菜单</th><th>世界出现</th><th>进档可用</th><th>服务端重载</th><th>客户端同步完成</th></tr></thead><tbody id="trials"></tbody></table></div>
+<p class="note">同一台电脑上的少量运行，启动时仍有其他进程活动，不能据此断言长期平均提速。世界出现与进档可用从打开存档起算。服务端完成与客户端同步完成从同一次重载起算。</p>
+</section>
+<section><h2>启动热点来自哪些调用</h2>
+<p class="caption">独立的 Java 21 诊断轮录制了 13,011 个启动执行样本。每行是调用栈出现比例，分类重叠，无法相加。</p>
+<div id="samples"></div></section>
+<p class="caption"><a href="atm10.md">测量方法和局限</a>　<a href="evidence/0.1.3/trials.csv">原始计时</a>　<a href="evidence/0.1.3/startup/markers.csv">JFR 采样表</a></p>
+</main>
+<script id="results" type="application/json">__TRIALS__</script>
+<script>
+const byId=id=>document.getElementById(id), rows=JSON.parse(byId('results').textContent), sec=ms=>(Math.round(+ms/10)/100).toFixed(2);
+const sets=[
+ [['menu_ms','检测到主菜单且加载层关闭'],['loader_ms','加载器首行到启动客户端目标'],['pre_bootstrap_ms','启动目标到原版初始化开始'],['bootstrap_ms','原版初始化窗口'],['post_bootstrap_ms','后续模组与资源加载等']],
+ [['entered_ms','进入可操作世界'],['world_present_ms','首次检测到世界和玩家'],['jei_enter_ms','JEI 初始化'],['jei_registration_enter_ms','JEI 注册配方'],['jei_filter_enter_ms','JEI 构建物品过滤器']],
+ [['request_to_client_ms','请求发出至客户端再次可用'],['reload_client_ms','服务端开始至客户端再次可用'],['reload_server_ms','服务端完成重载'],['kube_find_reload_ms','KubeJS 查找配方'],['kube_events_reload_ms','KubeJS 发布配方事件'],['ars_unification_reload_ms','Ars Unification 处理配方'],['jei_reload_ms','JEI 再初始化'],['jei_registration_reload_ms','JEI 注册配方'],['jei_filter_reload_ms','JEI 构建物品过滤器']]
+];
+const mean=xs=>xs.reduce((a,x)=>a+Number(x),0)/xs.length;
+const median=xs=>{const copy=xs.map(Number).sort((x,y)=>x-y);return (copy[Math.floor((copy.length-1)/2)]+copy[Math.floor(copy.length/2)])/2};
+function pairs(use){
+ const paired=[];
+ for(let i=0;i<use.length;i+=2){
+   const g=use.slice(i,i+2), a=g.find(r=>r.mode==='baseline'), b=g.find(r=>r.mode==='mod');
+   if(!a||!b)return '';
+   paired.push({first:g[0]===a?'未安装先测':'新版先测',a:+a.menu_ms,b:+b.menu_ms,delta:a.menu_ms-b.menu_ms});
+ }
+ const faster=paired.filter(p=>p.delta>0).length;
+ return '<div class="note">两组主菜单耗时中位数分别为 '+sec(median(paired.map(p=>p.a)))+' 秒和 '+sec(median(paired.map(p=>p.b)))+' 秒。新版在 '+paired.length+' 对中有 '+faster+' 对更快。</div><div class="pairs">'+
+ paired.map((p,i)=>'<div class="pair"><small>第 '+(i+1)+' 对 · '+p.first+'</small><b class="'+(p.delta>=0?'faster':'slower')+'">'+(p.delta>=0?'少用 ':'多用 ')+sec(Math.abs(p.delta))+' s</b><small>未安装 '+sec(p.a)+' / 新版 '+sec(p.b)+'</small></div>').join('')+'</div>';
+}
+function bar(x,limit,style,unit=' s'){return '<div class="bar"><div class="track"><div class="'+style+'" style="width:'+(100*x/limit)+'%"></div></div><span>'+(unit==='%'?x.toFixed(1):sec(x))+unit+'</span></div>'}
+function draw(index){
+ const fields=sets[index], use=rows.filter(r=>r[fields[0][0]]), a=use.filter(r=>r.mode==='baseline'), b=use.filter(r=>r.mode==='mod');
+ const parts=fields.filter(([key])=>use.every(r=>r[key])).map(([key,label])=>[label,mean(a.map(r=>r[key])),mean(b.map(r=>r[key]))]);
+ const max=Math.max(...parts.flatMap(r=>r.slice(1)));
+ byId('paired').innerHTML=index===0?pairs(use):'';
+ byId('note').textContent='未安装 '+a.length+' 次，安装新版 '+b.length+' 次。'+['总时间从游戏 JVM 启动起算。各段按日志划分，首末时间点与探针略有不同。','从打开存档起算，等待玩家与世界可用、加载界面关闭且 JEI 就绪。','第一行包含服务端排队和探针开销，表格中两项重载时间从服务端刷新数据包列表起算。'][index];
+ byId('plot').innerHTML=parts.map(([name,x,y])=>'<div class="row"><div class="label">'+name+'<span class="'+(x>=y?'faster':'slower')+'">'+(x>=y?'少用 ':'多用 ')+sec(Math.abs(x-y))+' s</span></div>'+bar(x,max,'a')+bar(y,max,'b')+'</div>').join('');
+ document.querySelectorAll('button').forEach((el,i)=>{el.setAttribute('aria-pressed',i===index);el.onclick=()=>draw(i)});
+}
+byId('trials').innerHTML=rows.map((r,i)=>'<tr><td>'+(i+1)+' · '+(r.mode==='mod'?'新版':'未安装')+'</td>'+['menu_ms','world_present_ms','entered_ms','reload_server_ms','reload_client_ms'].map(k=>'<td>'+(r[k]?sec(r[k]):'—')+'</td>').join('')+'</tr>').join('');
+byId('samples').innerHTML=[['字节码变换、ASM 与 Mixin',2884],['类加载器',2854],['Java 模块层构建',2411],['类静态初始化',1953],['模型处理',1935],['体素形状合并',1479],['Mojang 序列化',641]].map(([name,x])=>'<div class="row">'+name+bar(x*100/13011,100,'b','%')+'</div>').join('');
+draw(0);
+</script>
+</html>

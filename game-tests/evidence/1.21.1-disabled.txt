@@ -1,0 +1,21 @@
+Minecraft 1.21.1 NeoForge disabled
+C5055A98314F7716D25D690022F043333A7AA29311CF26F4770B9D57E0ABB500 fastdfucodecs-0.1.2-experimental+1.21.1-neoforge.jar
+[3.006s][info][class,load] org.spongepowered.asm.launch.MixinBootstrap
+[5.189s][info][class,load] dev.fastdfu.transform.Plugin
+[5.528s][info][class,load] com.mojang.serialization.codecs.RecordCodecBuilder
+[13.290s][info][class,load] probe.NeoProbe
+[fastdfucodecs] enabled=false merge=false plan=false threshold=256
+[probe] profile=disabled enabledProperty=false mergeProperty=null planProperty=null thresholdProperty=null
+[probe] builder=com.mojang.serialization.codecs.RecordCodecBuilder loader=cpw.mods.cl.ModuleClassLoader@29215f06 module=module datafixerupper fixture=module fastdfuprobe canReadFixture=false sameLoader=false sameLayer=false
+[probe] ready_ms=17384
+[probe] before explicit decodes [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+[probe] checked 384 placed feature references
+[probe] support passed states=26505 dynamic_skipped=179 faces=159030 cube=15630 empty=27438 other=115962 checks=477090 full=28207 center=72408 rigid=28234 digest=ed3a5ef3c62f0858
+[probe] round trips passed vanilla=ClampedNormalFloat,ClampedNormalInt row=4 ops=Json,NBT,Registry,compressed ms=666.005
+[probe] reload=1 ms=753.243
+[probe] after reload 1 [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+[probe] reload=2 ms=606.592
+[probe] after reload 2 [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+[20:49:08] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+[fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+BUILD SUCCESSFUL in 23s

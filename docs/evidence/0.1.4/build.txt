@@ -1,0 +1,62 @@
+Verified fastdfucodecs-0.1.4-experimental+1.21.1-fabric.jar
+Verified fastdfucodecs-0.1.4-experimental+1.21.1-neoforge.jar
+Verified fastdfucodecs-0.1.4-experimental+26.1.2-fabric.jar
+Verified fastdfucodecs-0.1.4-experimental+26.1.2-neoforge.jar
+Verified fastdfucodecs-0.1.4-experimental+26.4.1-fabric.jar
+Verified fastdfucodecs-0.1.4-experimental+26.4.1-neoforge.jar
+Verified fastdfucodecs-0.1.4-experimental+26.4-fabric.jar
+Verified fastdfucodecs-0.1.4-experimental+26.4-neoforge.jar
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] unsupported ops com.mojang.serialization.JavaOps factory=dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] hot dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+Boundary checks passed [fastdfucodecs] ap4 FACTORY=4 FOUR=6 UNSUPPORTED=0 RECOGNIZED=4 NOT_ROOT=2 COLD=12 OTHER_OPS=4 BUDGET=1 LINK_FAILED=0 LINK_NANOS=579200 LINKED=1 EXECUTED=2 MERGED=16 NON_PLAIN=1 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=5 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] unsupported ops com.mojang.serialization.JavaOps factory=dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] hot dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+Boundary checks passed [fastdfucodecs] ap4 FACTORY=4 FOUR=6 UNSUPPORTED=0 RECOGNIZED=4 NOT_ROOT=2 COLD=12 OTHER_OPS=4 BUDGET=1 LINK_FAILED=0 LINK_NANOS=723900 LINKED=1 EXECUTED=2 MERGED=16 NON_PLAIN=1 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=5 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] unsupported ops com.mojang.serialization.JavaOps factory=dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] hot dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+[fastdfucodecs] recognized dev.fastdfu.test.BoundaryCheck
+Boundary checks passed [fastdfucodecs] ap4 FACTORY=4 FOUR=6 UNSUPPORTED=0 RECOGNIZED=4 NOT_ROOT=2 COLD=12 OTHER_OPS=4 BUDGET=1 LINK_FAILED=0 LINK_NANOS=752900 LINKED=1 EXECUTED=2 MERGED=16 NON_PLAIN=1 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=5 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0 JOIN_OR=0 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0
+DFU=11.0.22 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=11.0.22 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=11.0.22 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=11.0.22 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=11.0.22 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=8.0.16 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=8.0.16 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=8.0.16 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=8.0.16 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=8.0.16 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=9.0.19 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=9.0.19 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=9.0.19 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=9.0.19 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+DFU=9.0.19 seed=3741589542 samples=10000 observations=10014 sha256=31134f67692013c08af0da7a717a55aee219b84c5d30cb56a9600dae16c84fd5
+Startup passed 1.21.1 fabric default anchors=13
+Startup passed 1.21.1 fabric disabled anchors=0
+Startup passed 1.21.1 neoforge default anchors=12
+Startup passed 1.21.1 neoforge disabled anchors=0
+Startup passed 26.1.2 fabric default anchors=12
+Startup passed 26.1.2 fabric disabled anchors=0
+Startup passed 26.1.2 neoforge default anchors=10
+Startup passed 26.1.2 neoforge disabled anchors=0
+Startup passed 26.4 fabric default anchors=12
+Startup passed 26.4 fabric disabled anchors=0
+Startup passed 26.4 neoforge default anchors=10
+Startup passed 26.4 neoforge disabled anchors=0
+Startup passed 26.4.1 fabric default anchors=12
+Startup passed 26.4.1 fabric disabled anchors=0
+Startup passed 26.4.1 neoforge default anchors=10
+Startup passed 26.4.1 neoforge disabled anchors=0
+BUILD SUCCESSFUL in 25s
+71 actionable tasks: 57 executed, 14 up-to-date

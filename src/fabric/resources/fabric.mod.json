@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "fastdfucodecs",
+  "version": "${modVersion}",
+  "name": "Fast DFU Codecs",
+  "description": "Experimental transparent DFU record decoding optimizations.",
+  "environment": "*",
+  "entrypoints": {"main": ["dev.fastdfu.FabricEntry"]},
+  "mixins": ["fastdfucodecs.mixins.json"],
+  "depends": {"minecraft": "=${minecraft}", "fabricloader": ">=0.19.3", "java": ">=${jdk}"}
+}

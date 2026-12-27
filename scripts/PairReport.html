@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast DFU Codecs · 启动和重载对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f5;color:#1a2b35;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1070px;margin:auto;padding:38px 28px}header{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{font-weight:750;letter-spacing:.04em;color:#116955}.version{font-size:13px;color:#52636b}
+h1{letter-spacing:-.03em;font-size:clamp(25px,4vw,38px);line-height:1.28;margin:26px 0 8px}
+h2{font-size:19px;margin:0 0 8px}p{margin:0 0 12px;color:#4e5e67}
+.controls,.metrics,.summary{display:flex;gap:14px;flex-wrap:wrap}
+.controls{margin:20px 0}.controls label{font-size:13px;flex:1;min-width:220px;font-weight:650}
+select{display:block;width:100%;margin-top:5px;font:inherit;font-size:15px;color:#183845;background:white;padding:12px;border-radius:7px;border:1px solid #b8c7c8}
+.panel,.metrics section{border:1px solid #d9e2df;background:white;border-radius:12px;padding:20px}
+.metrics section{flex:1;min-width:180px}.metrics b{display:block;font-size:clamp(21px,3vw,30px);line-height:1.7;white-space:nowrap;letter-spacing:-.02em}
+small,.axis{font-size:13px;color:#52636b}.pos{color:#08735e}.neg{color:#ad451e}
+.panel{margin-top:14px}.summary{align-items:center;justify-content:space-between}
+.axis,.row{display:grid;grid-template-columns:134px minmax(100px,1fr) 90px;gap:14px;align-items:center}
+.row{min-height:37px;border-top:1px solid #eff2f2}.row:last-child{border-bottom:1px solid #eff2f2}
+.row>span:last-child,.axis>span:last-child{text-align:right}
+.track{position:relative;height:36px;background:linear-gradient(90deg,#fbf1eb 0%,#fdfbf9 50%,#f7fcfa 50%,#edf8f4 100%)}
+.track:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid #75848d}
+.track i{position:absolute;top:11px;height:14px;border-radius:3px}.track .pos{background:#13836b}.track .neg{background:#c65d33}
+.axis{margin:13px 0 5px}.axis div{display:flex;justify-content:space-between}
+details{margin-top:20px}summary{cursor:pointer;font-weight:650;color:#185b64}.table{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;margin-top:12px}
+th,td{padding:7px 10px;border-bottom:1px solid #e7edeb;text-align:right}
+th:first-child,td:first-child{text-align:left}th{background:#f3f7f6}
+.reading{padding:17px 19px;border-left:4px solid #617c89;margin:17px 0 0;background:#ecf2f5;color:#314b57}
+footer{margin-top:20px;color:#53626b;font-size:13px}a{color:#086e60}
+@media(max-width:630px){main{padding:22px 13px}.metrics{gap:8px}.metrics section{min-width:145px;padding:12px}.panel{padding:14px}.axis,.row{grid-template-columns:64px minmax(80px,1fr) 70px;gap:6px;font-size:12px}.row small{display:none}.axis{font-size:11px}.axis div span:nth-child(2){display:none}.brand{font-size:14px}}
+</style>
+<main>
+<header><span class="brand">FAST DFU CODECS</span><span class="version">0.1.6-experimental</span></header>
+<h1>同一批数据，启动和重载各花了多久？</h1>
+<p>Minecraft 1.21.1 · NeoForge 21.1.238 · GameTest 服务端 · JVM 独立启动</p>
+<div class="controls">
+<label>数据包规模<select id="load"><option value="ordinary">常规组 · 1,400 条进度</option><option value="expanded">扩展组 · 加载额外进度包</option></select></label>
+<label>计时阶段<select id="metric"><option value="reload1_6">每次重载平均耗时 · 全部六次</option><option value="startup">启动至测试世界就绪</option><option value="reload1">首次重载</option><option value="reload2_6">后续重载平均耗时 · 第二至第六次</option></select></label>
+</div>
+<div id="stats" class="metrics" aria-live="polite"></div>
+<article class="panel">
+<div class="summary"><h2>每对 JVM 的时间差</h2><small id="wins"></small></div>
+<p><span class="neg">← 新版更慢</span>　<span class="pos">新版更快 →</span>　每行比较相邻两次启动，正值表示节省时间。</p>
+<div id="plot"></div>
+<p class="reading" id="reading"></p>
+<details><summary>查看启动顺序、单对影响和逐对耗时</summary><p id="order"></p><div class="table" id="raw"></div></details>
+</article>
+<footer>
+<p>“基线”指同一 NeoForge 环境只装测试夹具。“新版”增加默认配置的 Fast DFU Codecs。两组都使用相同世界种子、384 个放置特征和 1,291 条配方。相邻两对交换启动顺序。计时期间关闭 JFR 和模组诊断。</p>
+<p>每个 JVM 的重载先求均值，再按 JVM 配对。95% 区间用整对重采样 100,000 次计算。双侧 p 值采用配对符号翻转检验，未针对多个指标调整。结果仅适用于本机的这一测试环境。</p>
+<a href="performance.md">测量方法</a>　<a id="csv">逐次原始数据</a>　<a href="evidence/hotspots/README.md">JFR 热点</a>
+</footer>
+</main>
+<script type="application/json" id="payload">__PAIR_DATA__</script>
+<script>
+const $=id=>document.getElementById(id);
+const data=JSON.parse($("payload").textContent);
+$("load").options[1].textContent="扩展组 · "+(1400+data.expanded.extra).toLocaleString("en-US")+" 条进度";
+function draw(){
+  const key=$("load").value, metric=$("metric").value, group=data[key], startup=metric==="startup";
+  const v=group.stats.find(t=>t.metric===metric);
+  const fmt=x=>(+x/(startup?1000:1)).toFixed(startup?3:1);
+  const unit=startup?"秒":"毫秒", sign=x=>(x>0?"+":"")+fmt(x);
+  const diff=+v.mean_saved_ms, shade=x=>x>=0?"pos":"neg";
+  const value=row=>{
+    if(startup)return +row.ready_ms;
+    const start=metric==="reload2_6"?2:1, end=metric==="reload1"?1:6;
+    let s=0;
+    for(let i=start;i<=end;i++)s+=+row["reload"+i+"_ms"];
+    return s/(end-start+1);
+  };
+  const pairs=group.trials.filter(t=>t.mode==="baseline").map(b=>{
+     const p=group.trials.find(t=>t.trial===b.trial&&t.mode==="plan");
+     return {n:+b.trial+1, first:+b.order===1?"基线":"新版", b:value(b), p:value(p), d:value(b)-value(p)};
+  });
+  const card=(title,num,detail,cl="")=>'<section><small>'+title+'</small><b class="'+cl+'">'+num+'</b><small>'+detail+'</small></section>';
+  $("stats").innerHTML=card("基线平均",fmt(v.baseline_mean_ms)+" "+unit,"中位数 "+fmt(v.baseline_median_ms)+" "+unit)
+     +card("新版平均",fmt(v.plan_mean_ms)+" "+unit,"中位数 "+fmt(v.plan_median_ms)+" "+unit)
+     +card(diff>=0?"平均节省":"平均多用",Math.abs(+v.saved_pct).toFixed(1)+"%",fmt(Math.abs(diff))+" "+unit,shade(diff));
+  $("wins").textContent=v.plan_faster_pairs+" / "+v.pairs+" 对新版更快";
+  const top=Math.max(1,...pairs.map(t=>Math.abs(t.d)));
+  const axis='<div class="axis"><span>序号 · 先启动</span><div><span>−'+fmt(top)+'</span><span>0</span><span>+'+fmt(top)+'</span></div><span>'+unit+'</span></div>';
+  $("plot").innerHTML=axis+pairs.map(t=>{
+      const w=Math.abs(t.d)/top*50;
+      return '<div class="row"><span>'+String(t.n).padStart(2,"0")+' <small>· '+t.first+'先</small></span><div class="track" title="基线 '+fmt(t.b)+' → 新版 '+fmt(t.p)+' '+unit+'"><i class="'+shade(t.d)+'" style="left:'+(t.d<0?50-w:50)+'%;width:'+w+'%"></i></div><span class="'+shade(t.d)+'">'+sign(t.d)+'</span></div>';
+  }).join("");
+  const lo=+v.ci95_saved_ms_low, hi=+v.ci95_saved_ms_high;
+  $("reading").textContent="平均节省量的 95% 区间为 "+sign(lo)+" 至 "+sign(hi)+" "+unit+"，双侧 p = "+(+v.p_two_sided).toFixed(4)+"。"+(lo<=0&&hi>=0?"区间包含零，这批数据还不能确定变化方向。":"这是本批样本的区间估计。");
+  const percent=rows=>100*rows.reduce((a,t)=>a+t.d,0)/rows.reduce((a,t)=>a+t.b,0);
+  if(pairs.length>1){
+     const withoutOne=pairs.map(r=>percent(pairs.filter(t=>t!==r)));
+     const byOrder=["基线","新版"].map(first=>first+"先启动时节省 "+percent(pairs.filter(t=>t.first===first)).toFixed(1)+"%");
+     $("order").textContent=byOrder.join("，")+"。轮流去掉任意一对后，节省率范围为 "+Math.min(...withoutOne).toFixed(1)+"% 至 "+Math.max(...withoutOne).toFixed(1)+"%。负值代表耗时增加。";
+  }else $("order").textContent="仅有一对，无法按顺序分组。";
+  $("raw").innerHTML='<table><thead><tr><th>配对</th><th>先启动</th><th>基线（'+unit+'）</th><th>新版（'+unit+'）</th><th>节省（'+unit+'）</th></tr></thead><tbody>'+pairs.map(t=>'<tr><td>'+t.n+'</td><td>'+t.first+'</td><td>'+fmt(t.b)+'</td><td>'+fmt(t.p)+'</td><td>'+sign(t.d)+'</td></tr>').join("")+'</tbody></table>';
+  $("csv").href="evidence/timing/"+key+".csv";
+}
+$("load").onchange=$("metric").onchange=draw;
+draw();
+</script>
+</html>

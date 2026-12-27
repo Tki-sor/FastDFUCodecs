@@ -1,0 +1,4 @@
+"trial","mode","jvm_wall_ms","server_thread_ms","probe_enter_ms","server_to_probe_ms","jfr_observation_ms","reload1_ms","reload2_ms","gc_pause_ms","allocation_weight_B","peak_observed_metaspace_B","class_load_events","class_unload_events","linked","link_ms","early_plans","early_merges","total_plans","total_merges","budget"
+"0","baseline","25174","18993","20972","1978","24924","1463.017","1172.997","990.4165","5707977448","103071240","22949","0","0","0","0","0","0","0","0"
+"0","merge","26965","20654","22817","2163","26637","1292.214","1174.029","1020.9552","5749315168","103257624","22995","0","0","0","0","387","0","3467","0"
+"0","plan","27347","20331","22854","2523","26988","1406.058","1328.771","1121.5061","5708683280","103344344","23034","0","2","16.253","131","131","2957","2957","0"

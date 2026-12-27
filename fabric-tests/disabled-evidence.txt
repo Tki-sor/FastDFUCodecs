@@ -1,0 +1,48 @@
+[1.21.1] fastdfucodecs-0.1.2-experimental+1.21.1-fabric.jar SHA256=C31FA5F7C1184E416CA4EEAB00AB6C1D9C585864869B10B1002C6DEEEF18DD15
+KnotServer --initSettings nogui / disabled-1.21.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=1.21.1 -Dfastdfucodecs.diagnostics=true -Dfastdfucodecs.enabled=false
+eula=false
+[20:44:01] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.20.1
+[20:44:02] [main/INFO]: Loading 5 mods:
+	- fastdfucodecs 0.1.2-experimental
+	- java 21
+[20:44:39] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=false merge=false plan=false threshold=256
+[20:44:39] [main/INFO]: Initialized server.properties, eula.txt
+[20:44:39] [fastdfucodecs-stats/INFO]: [STDERR]: [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+
+[26.1.2] fastdfucodecs-0.1.2-experimental+26.1.2-fabric.jar SHA256=97C1A5A97CB1121A5CDEB79D1861C1247B681FC1C83AD600626E2F9CC88E3D49
+KnotServer --initSettings nogui / disabled-26.1.2/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.1.2 -Dfastdfucodecs.diagnostics=true -Dfastdfucodecs.enabled=false -Dlog4j.shutdownHookEnabled=false
+eula=false
+[20:46:52] [main/INFO]: Loading Minecraft 26.1.2 with Fabric Loader 0.20.1
+[20:46:52] [main/INFO]: Loading 5 mods:
+	- fastdfucodecs 0.1.2-experimental
+	- java 25
+[20:47:27] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=false merge=false plan=false threshold=256
+[20:47:27] [main/INFO]: Initialized server.properties, eula.txt
+[20:47:27] [fastdfucodecs-stats/INFO]: [STDERR]: [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+
+[26.4.1] fastdfucodecs-0.1.2-experimental+26.4.1-fabric.jar SHA256=2141CBA9271C5C61197EFF5CD02BB51CE68E162E418D98F8C272092186108BC9
+KnotServer --initSettings nogui / disabled-26.4.1/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4.1 -Dfastdfucodecs.diagnostics=true -Dfastdfucodecs.enabled=false -Dlog4j.shutdownHookEnabled=false
+eula=false
+[20:48:47] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1
+[20:48:47] [main/INFO]: Loading 5 mods:
+	- fastdfucodecs 0.1.2-experimental
+	- java 25
+[20:48:56] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=false merge=false plan=false threshold=256
+[20:48:56] [main/INFO]: Initialized server.properties, eula.txt
+[20:48:56] [fastdfucodecs-stats/INFO]: [STDERR]: [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+
+[26.4] fastdfucodecs-0.1.2-experimental+26.4-fabric.jar SHA256=E163731BBA2438B366F01C794E9BEEE92F1346C12F454DA0CF3586C79B3C0A95
+KnotServer --initSettings nogui / disabled-26.4/verify.log
+JVM -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -Xmx768m -Djava.awt.headless=true -Dprobe.mc=26.4 -Dfastdfucodecs.diagnostics=true -Dfastdfucodecs.enabled=false -Dlog4j.shutdownHookEnabled=false
+eula=false
+[20:48:17] [main/INFO]: Loading Minecraft 26.4 with Fabric Loader 0.20.1
+[20:48:17] [main/INFO]: Loading 5 mods:
+	- fastdfucodecs 0.1.2-experimental
+	- java 25
+[20:48:43] [main/INFO]: [STDERR]: [fastdfucodecs] enabled=false merge=false plan=false threshold=256
+[20:48:43] [main/INFO]: Initialized server.properties, eula.txt
+[20:48:43] [fastdfucodecs-stats/INFO]: [STDERR]: [fastdfucodecs] ap4 FACTORY=0 FOUR=0 UNSUPPORTED=0 RECOGNIZED=0 NOT_ROOT=0 COLD=0 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=0 LINKED=0 EXECUTED=0 MERGED=0 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=0 CRI_HIT=0 CRI_MISS=0 CRI_SKIP=0 SUPPORT_GRID=0 SUPPORT_FALLBACK=0
+

@@ -1,0 +1,133 @@
+# Run after finishing all measurements. Outputs anonymous counts, checksums and times only.
+param(
+    [Parameter(Mandatory)][string]$Root,
+    [Parameter(Mandatory)][string]$JavaHome,
+    [ValidateRange(1,36)][int]$Blocks=6,
+    [switch]$Companion,
+    [switch]$MenuOnly,
+    [switch]$ReusePackHashes,
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs')
+)
+$ErrorActionPreference='Stop'
+$java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
+$base=Join-Path $OutputDirectory 'evidence/0.1.7'
+$out=if($Companion){Join-Path $base 'companion'}elseif($MenuOnly){Join-Path $base 'menu'}else{Join-Path $base 'direct'}
+New-Item -ItemType Directory -Path $out -Force|Out-Null
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+$digests=@{none='none'}
+foreach($version in '0.1.6','0.1.7'){
+    if($plan.version -contains $version){
+        $mod="$PSScriptRoot/../build/libs/fastdfucodecs-$version-experimental+1.21.1-neoforge.jar"
+        $digests[$version]=(Get-FileHash -LiteralPath $mod).Hash
+    }
+}
+$digests['opcodes']=$digests['0.1.7']
+if($Companion){
+    $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar").Hash
+}
+$probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/observe.jar").Hash
+$identity=@{}
+$launch=$null
+$sameArguments=$null
+$codePage=[int](Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -Name ACP)
+$encoding=[Text.Encoding]::GetEncoding($codePage)
+foreach($t in $plan){
+    $dir=$t.game
+    $trial="$dir/trials/$($t.round)"
+    $m=ConvertFrom-StringData -StringData (Get-Content -LiteralPath "$trial/manifest.txt" -Raw)
+    $log=Get-Content -LiteralPath "$trial/probe.txt"
+    $expected=if($t.version -eq 'opcodes'){$agent}else{'none'}
+    if($m.probe_sha256 -cne $probe -or $m.mod_sha256 -cne $digests[$t.version] -or $m.agent_sha256 -cne $expected -or
+        $m.java_sha256 -cne (Get-FileHash -LiteralPath $java).Hash -or $m.exit_code -ne '0' -or
+        $m.record -ne 'False' -or $m.verify -ne 'False' -or $m.verify_models -ne 'False' -or
+        ($log -cmatch '^\d+ (stats|diagnostics|failed|inventory_error|model_set) ') -or
+        (Test-Path -LiteralPath "$trial/client.jfr")){throw "Unverified run $trial"}
+    if($t.version -eq 'opcodes' -and
+       (!(Select-String -LiteralPath "$trial/stderr.log","$trial/console.log" -SimpleMatch '[fastdfu-opcodes] cached opcode names' -Quiet) -or
+         (Get-FileHash -LiteralPath "$dir/opcodes.jar").Hash -cne $agent)){throw "Agent inactive in $trial"}
+    if($m.args_sha256 -cne (Get-FileHash -LiteralPath "$dir/launch.args").Hash){throw 'Changed launch file'}
+    if($t.round -eq 1){
+        if([long]$m.cache_before_bytes -ne 0){throw 'Prior cache'}
+        $prefix=(Get-Item -LiteralPath $dir).FullName.Replace('\','/')
+        $argsText=[IO.File]::ReadAllText("$dir/launch.args",$encoding)
+        if(!$argsText.Contains($prefix)){throw 'Unexpected game directory'}
+        $normalized=$argsText.Replace($prefix,'<isolated-directory>')
+        if($null -eq $sameArguments){$sameArguments=$normalized}
+        if($sameArguments -cne $normalized){throw "Inconsistent launch settings in $dir"}
+        $identity[$t.game]=$m
+    }else{
+        $old=$identity[$t.game]
+        if($old.cache_after_bytes -ne $m.cache_before_bytes -or $old.args_sha256 -cne $m.args_sha256 -or
+           $old.level_sha256 -cne $m.level_sha256){throw 'Game or save changed between first and second JVM'}
+    }
+    # The plan fixes order before launching. Reject time travel and silent reordering.
+    $stamp=[DateTimeOffset]::Parse($m.start)
+    if($launch -and $launch -ge $stamp){throw 'Check process order'}
+    $launch=$stamp
+}
+& "$PSScriptRoot/Read-AtmSurvey.ps1" -Root $Root -Output $out -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly
+$models=Import-Csv -LiteralPath "$out/models.csv"
+foreach($key in 'blocks','items','blocksTypes','itemsTypes','generated','generatedKeys','states','overrides','overridesKeys'){
+    if(!$models[0].$key -or @($models.$key|Sort-Object -Unique).Count -ne 1){throw "Model check failed for $key"}
+}
+if(@($models|Where-Object {[int]$_.stateCountDifferences -ne 0}).Count){throw 'Model generation dropped states'}
+foreach($s in Import-Csv -LiteralPath "$out/trials.csv"){
+    $hooks=if($s.version -eq 'none'){0}else{8}
+    if([int]$s.hooks -ne $hooks){throw 'Unexpected number of active game hooks'}
+    if($s.entered_ms -and (!$s.jei_enter_ms -or !$s.jei_reload_ms -or $s.recipes_client -ne $s.recipes_server)){
+        throw 'Missing JEI marker or check client/server recipe counts'
+    }
+}
+$opts=@('-XX:ActiveProcessorCount=2','-Xmx540m')
+& $java @opts "$PSScriptRoot/AtmSurveyStats.java" $out
+if($LASTEXITCODE){throw 'Summary calculation failed'}
+if(!$Companion -and !$MenuOnly){
+    $inventory=@(Import-Csv -LiteralPath "$out/recipes.csv")
+    if($inventory.Count -ne 3*$Blocks){throw 'Missing post-reload JEI samples'}
+    foreach($i in $inventory){
+        if([long]$i.keys -le 0 -or [long]$i.links -le 0 -or [int]$i.smeltingLinks -le 0 -or
+            [int]$i.smeltingRecipes -le 0){throw 'Empty JEI index'}
+    }
+    $indexes=foreach($type in 'smelting','blasting','smoking','stonecutting','crafting','cutting','cooking','crushing'){
+        $ids=$type+'Ids'
+        $index=$type+'Index'
+        $n=$type+'Recipes'
+        $links=$type+'Links'
+        foreach($i in $inventory){
+            if($i.$ids -cnotmatch '^[0-9a-f]{64}$' -or $i.$index -cnotmatch '^[0-9a-f]{64}$' -or
+                $i.$n -notmatch '^\d+$' -or $i.$links -notmatch '^\d+$'){throw "Incomplete $type check"}
+        }
+        foreach($v in 'all','none','0.1.6','0.1.7'){
+            $group=if($v -eq 'all'){$inventory}else{@($inventory|Where-Object version -eq $v)}
+            $counts=$group.$n|ForEach-Object {[long]$_}|Measure-Object -Minimum -Maximum
+            $sizes=$group.$links|ForEach-Object {[long]$_}|Measure-Object -Minimum -Maximum
+            [pscustomobject]@{
+                type=$type; version=$v; runs=@($group).Count
+                recipes_min=$counts.Minimum; recipes_max=$counts.Maximum
+                links_min=$sizes.Minimum; links_max=$sizes.Maximum
+                id_digests=@($group.$ids|Sort-Object -Unique).Count
+                index_digests=@($group.$index|Sort-Object -Unique).Count
+            }
+        }
+    }
+    $indexes|Export-Csv -LiteralPath "$out/jei-checks.csv" -Encoding utf8NoBOM
+    $report=& $java @opts "$PSScriptRoot/AtmSurveyRecipes.java" $Root $out $Blocks
+    if($LASTEXITCODE){throw 'Recipe comparison failed'}
+    $report|Tee-Object -FilePath "$out/recipe-summary.txt"
+}
+$dirs=@($plan|Where-Object round -eq 1|ForEach-Object game)
+if(!$ReusePackHashes){
+    & "$PSScriptRoot/Check-AtmPack.ps1" -GameDir $dirs -Csv "$out/packs.csv"
+}
+$packs=Import-Csv -LiteralPath "$out/packs.csv"
+if($packs.Count -ne $dirs.Count -or @($packs.sha256_of_sorted_sha256|Sort-Object -Unique).Count -ne 1){
+    throw 'Missing or inconsistent game hashes'
+}
+if(!$Companion -and !$MenuOnly){
+    $data=@(Import-Csv -LiteralPath "$out/trials.csv")|ConvertTo-Json -Compress -AsArray
+    $summary=@(Import-Csv -LiteralPath "$out/summary.csv")|ConvertTo-Json -Compress -AsArray
+    $template=Get-Content -LiteralPath "$PSScriptRoot/AtmSurveyReport.html" -Encoding utf8 -Raw
+    if($data.Contains('<') -or $summary.Contains('<')){throw 'Unexpected text in numerical survey'}
+    $template.Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary) |
+        Set-Content -LiteralPath "$OutputDirectory/atm-survey.html" -Encoding utf8NoBOM
+}

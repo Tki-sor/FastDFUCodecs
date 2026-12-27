@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="fastdfucodecs"
+version="${modVersion}"
+displayName="Fast DFU Codecs"
+description="Experimental transparent DFU record decoding optimizations."
+
+[[mixins]]
+config="fastdfucodecs.mixins.json"
+
+[[dependencies.fastdfucodecs]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.fastdfucodecs]]
+modId="neoforge"
+type="required"
+versionRange="[${neo},)"
+ordering="NONE"
+side="BOTH"

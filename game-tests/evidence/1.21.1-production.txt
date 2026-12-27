@@ -1,0 +1,17 @@
+NeoForge 21.1.238 installer SHA256 36668DB4592E5E518EDEA477DB9FA209A57F3BFAAD3C2D29D78F043D9017D143
+C5055A98314F7716D25D690022F043333A7AA29311CF26F4770B9D57E0ABB500 fastdfucodecs-0.1.2-experimental+1.21.1-neoforge.jar
+No enabled/threshold override, --initSettings exit=0
+		Fast DFU Codecs 0.1.2-experimental (fastdfucodecs)
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.238 (neoforge) 
+[20:43:01.595] [main/INFO] [LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserver' with arguments [--initSettings, nogui] 
+[fastdfucodecs] adapter=game
+[20:43:02] [main/INFO] [minecraft/Main]: You need to agree to the EULA in order to run the server. Go to eula.txt for more info.
+eula=false
+worldExists=false
+server-1.21.1-20240808.144430-srg.jar net/minecraft/util/valueproviders/ClampedNormalFloat redirects=6 duplicate=rejected
+server-1.21.1-20240808.144430-srg.jar net/minecraft/util/valueproviders/ClampedNormalInt redirects=6 duplicate=rejected
+server-1.21.1-20240808.144430-srg.jar net/minecraft/advancements/Criterion codec=1 redirects=1 triggers=2 duplicate/changed=rejected
+server-1.21.1-20240808.144430-srg.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+server-1.21.1-20240808.144430-srg.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+server-1.21.1-20240808.144430-srg.jar net/minecraft/resources/RegistryDataLoader JSON reader verified sites=1

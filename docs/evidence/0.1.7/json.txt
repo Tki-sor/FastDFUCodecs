@@ -1,0 +1,8 @@
+jsonInput=false
+neoforge-21.1.238.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/resources/RegistryDataLoader JSON reader verified sites=1
+jsonInput=true
+neoforge-21.1.238.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/resources/RegistryDataLoader JSON reader verified sites=1

@@ -1,0 +1,8 @@
+{"case":"clean, new","elapsed_ns":198560550,"allocated_B":3497004,"classes":262,"anchors":12,"link_ns":0}
+{"case":"clean, old","elapsed_ns":184361950,"allocated_B":4321488,"classes":265,"anchors":11,"link_ns":0}
+{"case":"link, new","elapsed_ns":2109800,"allocated_B":29840,"classes":2,"anchors":0,"link_ns":1461200}
+{"case":"link, old","elapsed_ns":17982700,"allocated_B":668752,"classes":26,"anchors":0,"link_ns":17431350}
+{"case":"overlap, new","elapsed_ns":72446450,"allocated_B":2848556,"classes":181,"anchors":9,"link_ns":0}
+{"case":"overlap, old","elapsed_ns":172871300,"allocated_B":4190608,"classes":263,"anchors":0,"link_ns":0}
+old=5D37356BABB47E9DD314C59C6D94CB58970D2DF71D25AC5132918BCA3C2B0D86
+new=9F10728E5C7CD205455D56F92C80B3B8BF1B57FA0A93D67C7074B685FF94CB73

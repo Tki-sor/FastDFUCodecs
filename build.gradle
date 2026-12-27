@@ -1,0 +1,342 @@
+plugins { id 'java' }
+
+group = 'dev.fastdfu'
+version = '0.1.7-experimental'
+
+repositories {
+    maven { url = 'https://libraries.minecraft.net'; content { includeGroup 'com.mojang' } }
+    maven { url = 'https://maven.fabricmc.net'; content { includeGroup 'net.fabricmc' } }
+    maven { url = 'https://maven.neoforged.net/releases'; content {
+        includeGroup 'net.neoforged.fancymodloader'
+        includeGroup 'net.neoforged'
+    } }
+    mavenCentral()
+}
+
+def versions = [
+  '8.0.16': [java:21, gson:'2.10.1', guava:'32.1.2-jre', fast:'8.5.12', slf:'2.0.9'],
+  '9.0.19': [java:25, gson:'2.13.2', guava:'33.5.0-jre', fast:'8.5.18', slf:'2.0.17'],
+  '11.0.22':[java:25, gson:'2.15.0', guava:'33.8.0-jre', fast:'8.5.19', slf:'2.0.20']
+]
+def games = [
+  '1.21.1':['8.0.16','21.1.238'],
+  '26.1.2':['9.0.19','26.1.2.71'],
+  '26.4.1':['11.0.22','26.4.1.0-beta'],
+  '26.4':['11.0.22','26.4.0.31-beta']
+]
+// Only use exact single artifacts. Reuse Gradle's existing local files across Maven mirrors offline.
+def artifact = { String id ->
+    def (groupId, module, v, classifier) = id.tokenize(':')
+    if (gradle.startParameter.offline) {
+        def cached = fileTree(new File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/$groupId/$module/$v")) {
+            include "*/${module}-${v}${classifier ? '-' + classifier : ''}.jar"
+        }.files
+        if (cached.size() == 1) return files(cached)
+    }
+    def config = configurations.detachedConfiguration(dependencies.create(id))
+    config.transitive = false
+    return config
+}
+def asm = files(artifact('org.ow2.asm:asm:9.8'),artifact('org.ow2.asm:asm-tree:9.8'))
+def mixin = artifact('net.fabricmc:sponge-mixin:0.15.2+mixin.0.8.7')
+def dfu = versions.collectEntries { v, d -> [(v): artifact("com.mojang:datafixerupper:$v")] }
+def libs = versions.collectEntries { v, d ->
+    [(v):files(dfu[v], artifact("com.google.code.gson:gson:$d.gson"), artifact("com.google.guava:guava:$d.guava"),
+      artifact("it.unimi.dsi:fastutil:$d.fast"), artifact("org.slf4j:slf4j-api:$d.slf"),
+      artifact('com.google.guava:failureaccess:1.0.1'))]
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+    options.release = 21
+}
+sourceSets {
+    main { compileClasspath = files(libs['8.0.16'], asm, mixin) }
+    opcodeAgent { compileClasspath = asm }
+    voxelTemplate { compileClasspath = files(sourceSets.main.output, libs['8.0.16']) }
+    verify { compileClasspath = asm; runtimeClasspath = files(output, asm) }
+    test { compileClasspath = files(sourceSets.main.output, libs['8.0.16'], asm, mixin) }
+    neoforge { compileClasspath = files(sourceSets.main.output, artifact('net.neoforged.fancymodloader:loader:4.0.43'),
+        artifact('net.neoforged:mergetool:2.0.0:api')) }
+    fabric { compileClasspath = files(sourceSets.main.output, artifact('net.fabricmc:fabric-loader:0.19.3')) }
+}
+def bench = tasks.register('benchmark')
+def factories = tasks.register('benchmarkFactories')
+def matrix = tasks.register('matrix')
+// An opt-in premain for Mixin itself. Never include this entry point in a mods/ JAR.
+def opcodes = tasks.register('opcodeAgentJar', Jar) {
+    archiveFileName = "fastdfu-opcodes-${project.version}.jar"
+    destinationDirectory = layout.buildDirectory.dir("optional")
+    from sourceSets.opcodeAgent.output.classesDirs
+    manifest { attributes 'Premain-Class': 'dev.fastdfu.opcodes.OpcodeAgent' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.assemble { dependsOn opcodes }
+tasks.jar { enabled = false; dependsOn matrix }
+// Main-based test harnesses run each game runtime and mode in a separate process.
+tasks.test { enabled = false }
+def audit = tasks.register('auditArtifacts') {
+    dependsOn matrix
+    doLast {
+        games.each { mc, pair ->
+            ['fabric','neoforge'].each { loader ->
+                def name = "fastdfucodecs-${project.version}+${mc}-${loader}.jar"
+                def archive = layout.buildDirectory.file("libs/$name").get().asFile
+                new java.util.zip.ZipFile(archive).withCloseable { zip ->
+                    def entries = zip.entries().collect { it.name }
+                    if (entries.size() != entries.toSet().size() || entries.any {
+                        it.startsWith('com/mojang/') || it.endsWith('.jar') || it.endsWith('.bin') || it.startsWith('dev/fastdfu/test/') ||
+                        it.startsWith('dev/fastdfu/verify/') || it.startsWith('probe/')
+                    }) throw new GradleException("Unexpected content of $name")
+                    boolean game = loader == 'neoforge'
+                    if (game != entries.contains('fastdfucodecs/game-side')) throw new GradleException("Wrong adapter for $name")
+                    def read = { String path ->
+                        if (!entries.contains(path)) throw new GradleException("Missing $path in $name")
+                        zip.getInputStream(zip.getEntry(path)).getText('UTF-8')
+                    }
+                    def meta = read(game ? 'META-INF/neoforge.mods.toml' : 'fabric.mod.json')
+                    def range = game ? "[${mc}]" : "=${mc}"
+                    if (!meta.contains(range) || !meta.contains('fastdfucodecs.mixins.json') ||
+                        !read('fastdfucodecs/evidence.txt').startsWith("com.mojang:datafixerupper:${pair[0]}"))
+                        throw new GradleException("Invalid metadata for $name")
+                    def conf = new groovy.json.JsonSlurper().parseText(read('fastdfucodecs.mixins.json'))
+                    if (!entries.contains(conf.plugin.replace('.','/')+'.class')) throw new GradleException("Missing plugin $name")
+                    def anchors = game ? ['Int','Float'] : ['Decode','Field','Apply','Factory']
+                    anchors.each { anchor ->
+                        def className = 'dev/fastdfu/mixin/' + anchor + 'Anchor.class'
+                        if (!entries.contains(className)) throw new GradleException("Missing $className in $name")
+                    }
+                    println "Verified $name"
+                }
+            }
+        }
+    }
+}
+tasks.check.dependsOn audit
+tasks.register('scanFactories', JavaExec) {
+    classpath = sourceSets.verify.runtimeClasspath
+    mainClass = 'dev.fastdfu.verify.ScanFactories'
+    doFirst { args providers.gradleProperty('mcJar').get() }
+}
+versions.each { v, d ->
+    def tag = v.tokenize('.')[0]
+    def out = layout.buildDirectory.dir("verified/$v").get().asFile
+    def verify = tasks.register("verifyDfu$tag", JavaExec) {
+        inputs.files(dfu[v])
+        outputs.dir(out)
+        classpath = sourceSets.verify.runtimeClasspath
+        mainClass = 'dev.fastdfu.verify.Verify'
+        doFirst { args v, dfu[v].singleFile, out }
+    }
+    def gen = layout.buildDirectory.dir("anchors/$v").get().asFile
+    def legacy = v == '8.0.16'
+    def block = 'net.minecraft.world.level.block.SupportType$'
+    def shapes = 'net.minecraft.world.phys.shapes.'
+    def targets = [
+        JsonResource:'net.minecraft.server.packs.resources.Resource',
+        JsonScan:'net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener',
+        JsonTag:'net.minecraft.tags.TagLoader',
+        Criteria:v == '11.0.22' ? 'net.minecraft.advancements.triggers.Criterion' : 'net.minecraft.advancements.Criterion',
+        SupportCenter:block+'2', SupportRigid:block+'3', SupportCube:shapes+'CubeVoxelShape', SupportSlice:shapes+'SliceShape'
+    ]
+    def intermediary = [:]
+    if (legacy) {
+        targets.JsonRegistry = 'net.minecraft.resources.RegistryDataLoader'
+        targets.Join = shapes+'BitSetDiscreteVoxelShape'
+        targets.Stations = 'earth.terrarium.adastra.common.utils.radio.StationLoader'
+        targets.IrisPath = 'net.minecraft.resources.ResourceLocation'
+        targets.ModelLocations = 'org.embeddedt.modernfix.neoforge.dynresources.ModelLocationBuilder'
+        targets.ModelSet = 'org.embeddedt.modernfix.neoforge.dynresources.ModelBakeEventHelper'
+        targets.MipColors = 'net.minecraft.client.renderer.texture.MipmapGenerator'
+        targets.JeiRecipe = 'mezz.jei.library.recipes.collect.RecipeMap'
+        targets.JeiFilter = 'net.mezzdev.config.sorting.SortingConfig'
+        targets.SlotTags = 'top.theillusivec4.curios.mixin.CuriosImplMixinHooks'
+        targets.ComponentTooltips = 'hellfirepvp.astralsorcery.common.event.handler.TooltipEventHandler'
+        def registryPins = new Properties()
+        file('src/main/resources/fastdfucodecs/factory-targets.properties').withInputStream { registryPins.load(it) }
+        registryPins.stringPropertyNames().sort().eachWithIndex { name, i -> targets["Registry${i}".toString()] = name }
+        def merry = 'com.mamailes.merrymaking.block.'
+        targets.MerryMantel = merry+'mantel.MantelBlock'
+        targets.MerryMenorah = merry+'deco.hanukkah.MenorahBlock'
+        targets.MerryKinara = merry+'deco.kwanzaa.KinaraBlock'
+        targets.MerryMkeka = merry+'deco.kwanzaa.MkekaWithKinaraBlock'
+        [JsonResource:'3298',JsonScan:'4309',JsonTag:'3503',JsonRegistry:'7655',Criteria:'175',
+         SupportCenter:'5431$2',SupportRigid:'5431$3',SupportCube:'249',SupportSlice:'263'].each { key,id ->
+            intermediary[key+'Inter'] = 'net.minecraft.class_' + id
+        }
+    }
+    def generate = tasks.register("generateAnchors$tag") {
+        dependsOn verify
+        inputs.dir(out)
+        inputs.properties(targets + intermediary)
+        outputs.dir(gen)
+        doLast {
+            gen.mkdirs()
+            def decoder = new File(out,'decoder.txt').text.trim().replace('/', '.')
+            new File(gen, 'Anchors.java').text = """
+package dev.fastdfu.mixin;
+import org.spongepowered.asm.mixin.Mixin;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+@Mixin(value=Codec.class, remap=false) interface FieldAnchor {}
+@Mixin(value=RecordCodecBuilder.class, remap=false) abstract class FactoryAnchor {}
+@Mixin(value=RecordCodecBuilder.Instance.class, remap=false) abstract class ApplyAnchor {}
+@Mixin(targets="$decoder", remap=false) abstract class DecodeAnchor {}
+@Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalInt", remap=false) abstract class IntAnchor {}
+@Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalFloat", remap=false) abstract class FloatAnchor {}
+""" + (targets + intermediary).collect { key, name ->
+                (key in ['Stations','ModelLocations','ModelSet','MipColors','JeiRecipe','JeiFilter','SlotTags','ComponentTooltips'] || key.startsWith('Merry') || key.startsWith('Registry') ? '@org.spongepowered.asm.mixin.Pseudo ' : '') +
+                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
+            }.join()
+            ['fabric','neoforge'].each { loader ->
+                def mappings = legacy && loader == 'fabric' ? intermediary : targets
+                new File(gen, "${loader}.properties").text = mappings.collect { key, name ->
+                    "${key}Anchor=$name\n"
+                }.join()
+            }
+        }
+    }
+    def anchors = tasks.register("compileAnchors$tag", JavaCompile) {
+        dependsOn generate
+        source gen
+        classpath = files(libs[v],mixin)
+        destinationDirectory = layout.buildDirectory.dir("anchorClasses/$v")
+        javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(d.java) }
+    }
+    def launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(d.java) }
+    games.findAll { k, pair -> pair[0] == v }.each { mc, pair ->
+        ['neoforge','fabric'].each { loader ->
+            def suffix = mc.replace('.','_') + loader.capitalize()
+            def pack = tasks.register("jar$suffix", Jar) {
+                dependsOn verify, anchors
+                archiveFileName = "fastdfucodecs-${project.version}+${mc}-${loader}.jar"
+                from(sourceSets.main.output) {
+                    if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/VoxelCache*.class','fastdfucodecs/factory-targets.properties'
+                }
+                if (legacy && loader == 'neoforge') {
+                    from(sourceSets.voxelTemplate.output.classesDirs) {
+                        include 'net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape.class'
+                        eachFile { it.path = 'fastdfucodecs/join.template' }
+                        includeEmptyDirs = false
+                    }
+                }
+                from(anchors) { include 'dev/fastdfu/mixin/*.class' }
+                from(new File(gen, "${loader}.properties")) {
+                    into 'fastdfucodecs'
+                    rename { 'targets.properties' }
+                }
+                from(out) { into 'fastdfucodecs' }
+                if (loader == 'neoforge') {
+                    from('src/adapters/game-side') { into 'fastdfucodecs' }
+                }
+                from sourceSets[loader].output.classesDirs
+                from("src/$loader/resources") {
+                    expand(modVersion:project.version, minecraft:mc, jdk:d.java, neo:pair[1])
+                }
+                preserveFileTimestamps = false
+                reproducibleFileOrder = true
+            }
+            matrix.configure { dependsOn pack }
+            ['default', 'disabled'].each { profile ->
+                def smoke = tasks.register("startup${suffix}${profile.capitalize()}", JavaExec) {
+                    dependsOn tasks.testClasses, pack
+                    classpath = files(sourceSets.test.output, pack, libs[v], asm, mixin)
+                    mainClass = 'dev.fastdfu.test.StartupCheck'
+                    javaLauncher = launcher
+                    jvmArgs '-XX:ActiveProcessorCount=2', '-Xmx96m'
+                    if (profile == 'disabled') systemProperty 'fastdfucodecs.enabled','false'
+                    args mc, loader, profile
+                }
+                tasks.test.dependsOn smoke
+            }
+        }
+    }
+
+    def metadata = tasks.register("testMetadata$tag", Sync) {
+        dependsOn verify
+        from(out) { into 'fastdfucodecs' }
+        into layout.buildDirectory.dir("testMetadata/$v")
+    }
+    def patches = [:]
+    ['merge','plan','planOnly'].each { mode ->
+        def patched = layout.buildDirectory.dir("patched/$v/$mode").get().asFile
+        def task = tasks.register("patchDfu${tag}${mode.capitalize()}", JavaExec) {
+            dependsOn tasks.testClasses
+            classpath = files(sourceSets.test.output, sourceSets.main.output, metadata, asm, libs[v])
+            mainClass = 'dev.fastdfu.test.Prepare'
+            javaLauncher = launcher
+            args patched
+            outputs.dir patched
+            if (mode == 'merge') systemProperty 'fastdfucodecs.plan','false'
+            if (mode == 'planOnly') systemProperty 'fastdfucodecs.merge','false'
+        }
+        patches[mode] = task
+    }
+    def ref = layout.buildDirectory.file("results/$v/reference.txt").get().asFile
+    def boundary = tasks.register("boundaries$tag", JavaExec) {
+        classpath = files(sourceSets.test.output, sourceSets.main.output, patches.plan, libs[v])
+        javaLauncher = launcher
+        mainClass = 'dev.fastdfu.test.BoundaryCheck'
+        jvmArgs '-XX:ActiveProcessorCount=2', '-Xmx128m'
+        systemProperties 'fastdfucodecs.threshold':'2', 'fastdfucodecs.maxLinks':'1',
+                'fastdfucodecs.diagnostics':'true',
+                'fastdfucodecs.strict':'true', 'fastdfucodecs.linkMillis':'1000'
+    }
+    tasks.test.dependsOn boundary
+    def previous = null
+    ['original','merge','fixed','plan','planOnly'].each { mode ->
+        def baseline = mode == 'original'
+        def threshold = providers.gradleProperty('threshold')
+        def opts = ['strict':true, 'version':v]
+        if (baseline) opts.enabled = false
+        if (mode == 'merge') opts.plan = false
+        if (mode == 'planOnly') opts.merge = false
+        if (mode == 'fixed') opts.handles = false
+        if (threshold.present) opts.threshold = threshold.get()
+        def setup = { JavaExec task ->
+            task.dependsOn tasks.testClasses
+            task.classpath = files(sourceSets.test.output, sourceSets.main.output,
+                baseline ? [] : patches[mode == 'fixed' ? 'plan' : mode], libs[v])
+            task.javaLauncher = launcher
+            task.jvmArgs '-Xms64m', '-Xmx256m', '-XX:ActiveProcessorCount=2'
+            opts.each { key,value -> task.systemProperty "fastdfucodecs.$key", value.toString() }
+        }
+        def base = previous
+        def diff = tasks.register("diff${tag}${mode.capitalize()}", JavaExec) { t ->
+            setup(t)
+            if (!baseline) dependsOn base
+            mainClass = 'dev.fastdfu.test.Check'
+            systemProperty 'fastdfucodecs.diagnostics','true'
+            args baseline ? '--record' : '--compare', ref
+            doFirst { ref.parentFile.mkdirs() }
+        }
+        if (baseline) previous = diff
+        tasks.test.dependsOn diff
+        if (baseline || mode == 'plan') {
+            def construct = tasks.register("factories${tag}${mode.capitalize()}", JavaExec) { t ->
+                setup(t)
+                mainClass = 'dev.fastdfu.test.Benchmark'
+                systemProperty 'bench.mode',mode
+                systemProperty 'bench.factories','true'
+                def csv = layout.buildDirectory.file("factory-results/$v-${mode}.csv").get().asFile
+                doFirst { csv.parentFile.mkdirs(); standardOutput = new FileOutputStream(csv) }
+                doLast { standardOutput.close() }
+            }
+            factories.configure { dependsOn construct }
+        }
+        if (mode != 'planOnly') {
+            def measure = tasks.register("bench${tag}${mode.capitalize()}", JavaExec) { t ->
+                setup(t)
+                mainClass = 'dev.fastdfu.test.Benchmark'
+                systemProperty 'bench.mode',mode
+                def csv = new File(ref.parentFile, "${mode}-${threshold.getOrElse('256')}.csv")
+                doFirst { csv.parentFile.mkdirs(); standardOutput = new FileOutputStream(csv) }
+                doLast { standardOutput.close() }
+            }
+            bench.configure { dependsOn measure }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+jdk=21 verify=false checks=17039360 rejected=4 concurrent=4 mismatches=0 tables=1
+pass=1 patched=true pairs=2097152 wall_us=42670 sum=2527178409280
+pass=1 patched=false pairs=2097152 wall_us=138217 sum=2527178409280
+pass=2 patched=false pairs=2097152 wall_us=96717 sum=2527178409280
+pass=2 patched=true pairs=2097152 wall_us=108390 sum=2527178409280
+pass=3 patched=true pairs=2097152 wall_us=120170 sum=2527178409280
+pass=3 patched=false pairs=2097152 wall_us=163121 sum=2527178409280
+pass=4 patched=false pairs=2097152 wall_us=182942 sum=2527178409280
+pass=4 patched=true pairs=2097152 wall_us=68368 sum=2527178409280
+pass=5 patched=true pairs=2097152 wall_us=43779 sum=2527178409280
+pass=5 patched=false pairs=2097152 wall_us=51820 sum=2527178409280
+pass=6 patched=false pairs=2097152 wall_us=51486 sum=2527178409280
+pass=6 patched=true pairs=2097152 wall_us=44073 sum=2527178409280
+jdk=21 verify=true checks=17039360 rejected=4 concurrent=4 mismatches=0 tables=1
+jdk=25 verify=false checks=17039360 rejected=4 concurrent=4 mismatches=0 tables=1
+pass=1 patched=true pairs=2097152 wall_us=32299 sum=2527178409280
+pass=1 patched=false pairs=2097152 wall_us=217107 sum=2527178409280
+pass=2 patched=false pairs=2097152 wall_us=417591 sum=2527178409280
+pass=2 patched=true pairs=2097152 wall_us=494850 sum=2527178409280
+pass=3 patched=true pairs=2097152 wall_us=509418 sum=2527178409280
+pass=3 patched=false pairs=2097152 wall_us=408768 sum=2527178409280
+pass=4 patched=false pairs=2097152 wall_us=228049 sum=2527178409280
+pass=4 patched=true pairs=2097152 wall_us=219753 sum=2527178409280
+pass=5 patched=true pairs=2097152 wall_us=186756 sum=2527178409280
+pass=5 patched=false pairs=2097152 wall_us=289883 sum=2527178409280
+pass=6 patched=false pairs=2097152 wall_us=191944 sum=2527178409280
+pass=6 patched=true pairs=2097152 wall_us=52412 sum=2527178409280
+jdk=25 verify=true checks=17039360 rejected=4 concurrent=4 mismatches=0 tables=1

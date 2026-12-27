@@ -1,0 +1,21 @@
+NeoForge 26.1.2.71 installer SHA256 3B48B281567B25F37A63A3143E476284BAA203DFAD51FAE7596D0DF3720D66B4
+383E17F24599D6B842D59E19B330EB78523856D2C27EED315C5487F32523F4D8 fastdfucodecs-0.1.2-experimental+26.1.2-neoforge.jar
+No enabled/threshold override, --initSettings exit=1
+[20:43:09] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Starting FancyModLoader version 11.0.13 (DEDICATED_SERVER in PROD)
+		Fast DFU Codecs 0.1.2-experimental (fastdfucodecs)
+		Minecraft 26.1.2 (minecraft)
+		NeoForge 26.1.2.71 (neoforge)
+[fastdfucodecs] adapter=game
+[20:43:11] [main/INFO] [minecraft/Main]: You need to agree to the EULA in order to run the server. Go to eula.txt for more info.
+[20:43:11] [main/INFO] [ne.ne.fm.lo.FMLLoader/]: Closing FML Loader 773e2eb5
+java.util.concurrent.CancellationException: null
+java.util.concurrent.CancellationException: null
+java.util.concurrent.CancellationException: null
+net.neoforged.fml.startup.FatalStartupException: Couldn't find Minecraft server thread. Startup likely failed.
+eula=false
+worldExists=false
+minecraft-server-patched-26.1.2.71.jar net/minecraft/util/valueproviders/ClampedNormalFloat redirects=6 duplicate=rejected
+minecraft-server-patched-26.1.2.71.jar net/minecraft/util/valueproviders/ClampedNormalInt redirects=6 duplicate=rejected
+minecraft-server-patched-26.1.2.71.jar net/minecraft/advancements/Criterion codec=1 redirects=1 triggers=2 duplicate/changed=rejected
+minecraft-server-patched-26.1.2.71.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=2
+minecraft-server-patched-26.1.2.71.jar net/minecraft/tags/TagLoader JSON reader verified sites=1

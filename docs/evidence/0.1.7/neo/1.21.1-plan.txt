@@ -1,0 +1,38 @@
+Minecraft 1.21.1 NeoForge plan
+426E18F26F403CB8979DA4B253C7F552F9CEBC9345FB9B0DB725CEF3BFA0C3D3 fastdfucodecs-0.1.7-experimental+1.21.1-neoforge.jar
+[15.497s][info][class,load] org.spongepowered.asm.launch.MixinBootstrap
+[21.478s][info][class,load] dev.fastdfu.transform.Plugin
+[22.907s][info][class,load] com.mojang.serialization.codecs.RecordCodecBuilder
+[49.821s][info][class,load] probe.NeoProbe
+[fastdfucodecs] adapter=game
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] transformed net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized game factory net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] transformed net.minecraft.util.valueproviders.ClampedNormalInt
+[fastdfucodecs] recognized game factory net.minecraft.util.valueproviders.ClampedNormalInt
+[fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[probe] profile=plan enabledProperty=null mergeProperty=null planProperty=null thresholdProperty=null
+[probe] builder=com.mojang.serialization.codecs.RecordCodecBuilder loader=cpw.mods.cl.ModuleClassLoader@29215f06 module=module datafixerupper fixture=module fastdfuprobe canReadFixture=false sameLoader=false sameLayer=false
+[fastdfucodecs] transformed net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+[fastdfucodecs] transformed net.minecraft.resources.RegistryDataLoader
+[fastdfucodecs] transformed net.minecraft.server.packs.resources.Resource
+[fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[fastdfucodecs] transformed net.minecraft.tags.TagLoader
+[fastdfucodecs] transformed net.minecraft.advancements.Criterion
+[probe] ready_ms=65181
+[probe] before explicit decodes [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=1829300 LINKED=1 EXECUTED=131 MERGED=131 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=6480 JSON_COMPACT=6480 CRI_HIT=2693 CRI_MISS=4 CRI_SKIP=369 SUPPORT_GRID=311388 SUPPORT_FALLBACK=332760 JOIN_OR=25306 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[probe] checked 384 placed feature references
+[probe] support passed states=26505 dynamic_skipped=179 faces=159030 cube=15630 empty=27438 other=115962 checks=477090 full=28207 center=72408 rigid=28234 digest=ed3a5ef3c62f0858
+[fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalFloat
+[probe] round trips passed vanilla=ClampedNormalFloat,ClampedNormalInt row=4 ops=Json,NBT,Registry,compressed ms=2666.715
+[probe] reload=1 ms=2338.969
+[probe] after reload 1 [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=1873300 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=11387 JSON_COMPACT=11387 CRI_HIT=5388 CRI_MISS=6 CRI_SKIP=738 SUPPORT_GRID=622776 SUPPORT_FALLBACK=665520 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[probe] reload=2 ms=2252.799
+[probe] after reload 2 [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=1873300 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=16294 JSON_COMPACT=16294 CRI_HIT=8081 CRI_MISS=10 CRI_SKIP=1107 SUPPORT_GRID=780180 SUPPORT_FALLBACK=834204 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+[11:04:59] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+[fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=1873300 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=16294 JSON_COMPACT=16294 CRI_HIT=8081 CRI_MISS=10 CRI_SKIP=1107 SUPPORT_GRID=780180 SUPPORT_FALLBACK=834204 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 SLOT_HIT=0 SLOT_STORE=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0
+BUILD SUCCESSFUL in 2m 21s

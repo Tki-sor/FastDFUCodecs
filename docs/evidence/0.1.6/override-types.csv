@@ -1,0 +1,2 @@
+model_id,types_015,types_016,keys
+create:encased_fluid_pipe,com.simibubi.create.content.fluids.PipeAttachmentModel / com.simibubi.create.foundation.block.connected.CTModel,com.simibubi.create.content.fluids.PipeAttachmentModel / com.simibubi.create.foundation.block.connected.CTModel,64

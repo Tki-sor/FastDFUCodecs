@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATM10 · 0.1.5 和 0.1.6 启动对照</title>
+<style>
+:root{--ink:#153641;--sub:#526873;--old:#617ba4;--new:#007867;--gain:#006859;--loss:#a44421;--line:#d8e4e9;--soft:#eaf5f1}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:32px 24px}
+.flex,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header .flex{font-weight:700;font-size:13px;color:var(--gain);letter-spacing:.07em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.25;margin:12px 0 8px;letter-spacing:-.015em}
+h2{font-size:20px}
+h3{font-size:16px}
+p,small,footer,.legend{font-size:14px;color:var(--sub)}
+p{margin-top:5px}
+nav{justify-content:flex-start;gap:6px;margin:18px 0 12px}
+button{font:inherit;font-weight:600;cursor:pointer;padding:7px 15px;border-radius:8px;background:white;border:1px solid #b6cad1;color:var(--ink)}
+button[aria-pressed=true]{color:white;background:#174d4d;border-color:#174d4d}
+button:hover{border-color:var(--new)}
+:focus-visible{outline:3px solid #d78315;outline-offset:3px}
+a,summary{color:var(--gain);text-underline-offset:3px}
+#scope{margin:0 0 0 6px}
+#summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+section,article{background:white;border:1px solid var(--line);border-radius:15px}
+article{padding:16px 18px}
+section{margin:16px 0;padding:20px 24px}
+article strong{font-size:clamp(21px,2.3vw,26px);letter-spacing:-.02em;line-height:1.5}
+.mean{justify-content:flex-start;margin:6px 0 9px}
+.mean span{font-size:14px;font-weight:600}
+.lane{display:grid;grid-template-columns:40px 1fr 82px;gap:7px;align-items:center;font-size:14px;margin:5px 0}
+.lane b{text-align:right}
+.track{background:#e9eff3;height:9px;border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%}
+.old{background:var(--old)}
+.new{background:var(--new)}
+.legend i,.chip{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.caption{font-size:13px;border-top:1px solid var(--line);padding-top:9px;margin-top:12px}
+.gain{color:var(--gain)}
+.loss{color:var(--loss)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;margin-top:10px;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line)}
+thead th{color:var(--sub);font-size:13px;font-weight:600}
+th:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+tbody th{font-weight:500}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+tr.selected{background:var(--soft)}
+tbody tr:hover{background:#eef4f6}
+td b{font-weight:600}
+.axis{width:25%;min-width:140px}
+.scale{display:flex;align-items:center;justify-content:space-between}
+.center{position:relative;background:#ebf0f4;height:11px;border-radius:3px}
+.center:after{content:"";position:absolute;left:50%;top:-4px;width:1px;height:19px;background:#85969d}
+.center i{position:absolute;height:100%;border-radius:2px;top:0}
+.center .faster{background:var(--new);left:50%}
+.center .slower{background:#c96139;right:50%}
+.track+.track{margin-top:3px}
+.index{display:inline-block;color:#657a85;width:2em;font-size:12px}
+#stages tr:nth-child(4)>*{border-top:2px solid #9aafb7}
+.note{padding:10px 13px;margin:12px 0 0;border-left:3px solid var(--new);background:var(--soft);color:#24564e}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+summary{font-weight:600;cursor:pointer}
+.extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:12px}
+footer{margin-top:20px}
+@media(max-width:920px){
+  .extra{grid-template-columns:minmax(0,1fr)}
+  main{padding:22px 14px}
+  section{padding:16px}
+  #summary{gap:8px}
+  article{padding:12px}
+  #scope{width:100%;margin:4px 0}
+}
+@media(max-width:730px){
+  #summary{grid-template-columns:1fr}
+  .mean{margin:2px 0 6px}
+  article{padding:12px 15px}
+  article .caption{margin-top:8px;padding-top:6px}
+  article h3{font-size:15px}
+  table{font-size:13px}
+  th,td{padding:8px 6px}
+  thead th{font-size:12px}
+  .axis{min-width:120px}
+  button{padding:7px 12px}
+}
+@media print{
+  *{print-color-adjust:exact}
+  body{background:white}
+  main{padding:0}
+  .scroll{overflow:visible}
+  .axis{width:12%;min-width:70px}
+  th,td,thead th{padding:6px 3px;font-size:11px}
+  tr,article{break-inside:avoid}
+  button[aria-pressed=false]{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="flex"><span>FAST DFU CODECS　/　ATM10</span><span>Minecraft 1.21.1 · NeoForge</span></div>
+<h1>0.1.5 和 0.1.6 启动耗时对照</h1>
+<p><span id="total"></span>各版本首次使用新副本，第二次沿用该副本。计时到主菜单出现且加载层关闭。</p>
+</header>
+<nav aria-label="选择启动轮次">
+<button type="button" aria-pressed="true">首次启动</button>
+<button type="button" aria-pressed="false">第二次启动</button>
+<p id="scope"></p>
+</nav>
+<div id="summary" aria-live="polite"></div>
+<section>
+<div class="flex"><h2>每组启动到主菜单的差异</h2><small>单位为秒</small></div>
+<p>每组用 0.1.5 的时间减去 0.1.6 的时间。右侧表示新版更快，左侧表示更慢。典型差值取各组差值的中位数。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="逐组对照，可横向滚动">
+<table>
+<thead><tr><th>组别</th><th>先测版本</th><th>0.1.5</th><th>0.1.6</th><th class="axis"><span class="scale"><span>慢</span><span>0</span><span>快</span></span></th><th>主菜单差值</th><th>加载器差值</th></tr></thead>
+<tbody id="pairs"></tbody>
+</table>
+</div>
+</section>
+<section>
+<div class="flex"><h2>各阶段耗时</h2><div class="legend"><i class="old"></i>上条 0.1.5　<i class="new"></i>下条 0.1.6</div></div>
+<p id="range"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="各阶段平均耗时及差值，可横向滚动">
+<table>
+<thead><tr><th>日志窗口</th><th class="axis">平均耗时</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th><th>典型差值</th><th>新版更快</th></tr></thead>
+<tbody id="stages"></tbody>
+</table>
+</div>
+<p class="note">第 04 到 13 段合计为原版初始化后的加载时间。各段以相邻日志标记为界，可能包含其他线程的工作。日志计时与主菜单探针的起止点略有不同。</p>
+<p id="modern"></p>
+<details>
+<summary>查看同步注册细分和模组计时</summary>
+<div class="extra">
+<div><h3>第 06 段内的四个窗口</h3>
+<div class="scroll"><table><thead><tr><th>相邻标记</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th></tr></thead><tbody id="sync"></tbody></table></div>
+</div>
+<div><h3>模组自行报告的耗时</h3>
+<div class="scroll"><table><thead><tr><th>项目</th><th>0.1.5</th><th>0.1.6</th><th>平均差值</th></tr></thead><tbody id="timers"></tbody></table></div>
+</div>
+</div>
+<p>单位为秒。模组计时可能彼此重叠，也与上表重叠，不能相加。模型修改事件包含下列四个模组及其他处理器。JourneyMap 仅累计触发慢任务警告的耗时。任一组缺测时，该项均值显示为横线。</p>
+</details>
+</section>
+<section>
+<div class="flex"><h2>实际启动顺序</h2><small>单位为秒</small></div>
+<p>按时间排列，当前轮次高亮。每组两个版本的测试先后顺序可在这里核对。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="实际运行顺序，可横向滚动">
+<table>
+<thead><tr><th>顺序</th><th>组别</th><th>轮次</th><th>版本</th><th>加载器</th><th>原版初始化前</th><th>原版初始化</th><th>后续加载</th><th>主菜单</th></tr></thead>
+<tbody id="sequence"></tbody>
+</table>
+</div>
+<p>结果只代表本机与本次整合包。首次启动指首次使用对应的游戏副本，系统负载和文件缓存仍会影响计时。</p>
+</section>
+<footer><a href="atm-loader.md">测试方法与结论</a><a href="evidence/0.1.6/trials.csv">逐次原始计时</a></footer>
+<noscript>请启用 JavaScript 查看交互图表，或打开原始计时文件。</noscript>
+</main>
+<script id="raw" type="application/json">__LOADER_DATA__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const raw=el('raw').textContent.trim();
+const runs=raw.startsWith('[')?JSON.parse(raw):[];
+const versions=['0.1.5','0.1.6'];
+const groups=Array.from({length:runs.length/4},(_,i)=>i+1);
+const rounds=[1,2];
+const stages=[
+ ['loader_ms','加载器'],
+ ['pre_bootstrap_ms','客户端启动 → 原版初始化'],
+ ['bootstrap_ms','原版初始化'],
+ ['boot_to_neo_ms','原版初始化结束 → NeoForge 加载'],
+ ['neo_to_sync_ms','NeoForge 加载 → 同步注册'],
+ ['sync_to_client_ms','同步注册 → 客户端资源包注册'],
+ ['client_to_reload_ms','资源包注册 → 资源重载开始'],
+ ['reload_to_models_ms','资源重载 → 模型加载完成'],
+ ['models_to_bake_ms','模型加载完成 → 初次烘焙结束'],
+ ['bake_to_blocks_ms','初次烘焙结束 → 方块图集创建'],
+ ['blocks_to_particles_ms','方块图集创建 → 粒子图集创建'],
+ ['particles_to_title_ms','粒子图集创建 → 标题画面'],
+ ['title_to_done_ms','标题画面 → 启动完成']
+];
+const sync=[
+ ['sync_to_cake_ms','同步注册 → 蛋糕方块构造'],
+ ['cake_to_blocksets_ms','蛋糕方块构造 → 方块集初始化'],
+ ['blocksets_to_config_ms','方块集初始化 → 配置载入'],
+ ['config_to_client_ms','配置载入 → 资源包注册']
+];
+const timers=[
+ ['modify_event_ms','模型修改事件'],
+ ['modify_modernfix_ms','　ModernFix'],
+ ['modify_framedblocks_ms','　FramedBlocks'],
+ ['modify_sfm_ms','　SFM'],
+ ['modify_create_ms','　Create'],
+ ['journeymap_warned_ms','JourneyMap 慢任务'],
+ ['embeddings_ms','Oracle 后台索引']
+];
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const median=values=>{
+ const a=[...values].sort((x,y)=>x-y);
+ return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;
+};
+const present=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(+x);
+const fmt=x=>present(x)?(Math.round(Math.abs(x)/10)/100).toFixed(2):'—';
+const tone=x=>x>0?'gain':x<0?'loss':'';
+function difference(d){
+ if(!present(d)) return '—';
+ if(Math.abs(d)<1e-9) return '持平';
+ return (d>0?'快 ':'慢 ')+(Math.abs(d)<5?'不足 0.01':fmt(d))+' 秒';
+}
+const delta=d=>'<b class="'+tone(d)+'">'+difference(d)+'</b>';
+const record=(p,r,v)=>runs.find(x=>+x.pair===p&&+x.round===r&&x.version===versions[v]);
+const maxOf=key=>Math.max(1,...runs.map(row=>+row[key]));
+const width=(value,max)=>(100*Math.abs(value)/max).toFixed(3)+'%';
+const track=(value,max,c)=>'<div class="track" aria-hidden="true"><i class="'+c+'" style="width:'+width(value,max)+'"></i></div>';
+function stats(key,r){
+ const values=versions.map((_,v)=>groups.map(p=>record(p,r,v)[key]));
+ const [a,b]=values.map(list=>list.every(present)?avg(list.map(Number)):null);
+ if(a===null||b===null) return {a,b,d:null};
+ const ds=values[0].map((x,i)=>+x-values[1][i]);
+ return {a,b,d:avg(ds),typical:median(ds),wins:ds.filter(x=>x>0).length,ds};
+}
+const stageMax=5000*Math.ceil(Math.max(...stages.map(([k])=>maxOf(k)))/5000);
+function card(key,title,r){
+ const {a,b,d,typical,wins}=stats(key,r);
+ const pct=d===0||a===0?'':(d>0?'耗时减少 ':'耗时增加 ')+(100*Math.abs(d)/a).toFixed(1)+'%';
+ return '<article><h3>'+title+'</h3><div class="flex mean"><strong class="'+tone(d)+'">'+difference(d)+'</strong><span>'+pct+'</span></div>'+
+ [a,b].map((ms,i)=>'<div class="lane"><span>'+versions[i]+'</span>'+track(ms,maxOf(key),i?'new':'old')+'<b>'+fmt(ms)+' 秒</b></div>').join('')+
+ '<p class="caption">典型差值'+difference(typical)+'　新版更快 '+wins+' / '+groups.length+' 组</p></article>';
+}
+function pairRows(r){
+ const max=Math.max(1,...rounds.flatMap(n=>stats('menu_ms',n).ds.map(Math.abs)));
+ return groups.map(p=>{
+  const [a,b]=versions.map((_,i)=>record(p,r,i));
+  const d=a.menu_ms-b.menu_ms;
+  const first=runs.indexOf(a)<runs.indexOf(b)?versions[0]:versions[1];
+  const bar='<div class="center" aria-hidden="true"><i class="'+(d<0?'slower':'faster')+'" style="width:'+width(d,2*max)+'"></i></div>';
+  return '<tr><th scope="row">第 '+p+' 组</th><td>'+first+'</td><td>'+fmt(a.menu_ms)+'</td><td>'+fmt(b.menu_ms)+'</td><td class="axis">'+bar+'</td><td>'+
+    delta(d)+'</td><td>'+delta(a.loader_ms-b.loader_ms)+'</td></tr>';
+ }).join('');
+}
+function rows(fields,r,full=false){
+ return fields.map(([key,title],i)=>{
+  const {a,b,d,typical,wins}=stats(key,r);
+  const index=full?'<span class="index">'+String(i+1).padStart(2,'0')+'</span>':'';
+  const axis=full?'<td class="axis">'+track(a,stageMax,'old')+track(b,stageMax,'new')+'</td>':'';
+  const extra=full?'<td>'+delta(typical)+'</td><td>'+wins+' / '+groups.length+'</td>':'';
+  return '<tr><th scope="row">'+index+title+'</th>'+axis+'<td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td>'+delta(d)+'</td>'+extra+'</tr>';
+ }).join('');
+}
+function draw(r){
+ const title=r===1?'首次启动':'第二次启动';
+ el('scope').textContent='当前展示 '+groups.length+' 组'+title+'的均值，变化以 0.1.5 为基准。';
+ el('summary').innerHTML=card('menu_ms','启动到主菜单',r)+card('loader_ms','加载器',r)+card('post_bootstrap_ms','原版初始化后的加载',r);
+ el('pairs').innerHTML=pairRows(r);
+ el('range').textContent=title+'，单位为秒。各段共用从零到 '+stageMax/1000+' 秒的刻度，切换轮次时保持不变。';
+ el('stages').innerHTML=rows(stages,r,true);
+ const model=stats('modify_modernfix_ms',r);
+ el('modern').textContent=model.d==null?'':('模型修改事件中，ModernFix 自身的处理时间从平均 '+fmt(model.a)+' 秒变为 '+fmt(model.b)+' 秒，新版在 '+model.wins+' / '+groups.length+' 组更快。此项与阶段计时有重叠。');
+ el('sync').innerHTML=rows(sync,r);
+ el('timers').innerHTML=rows(timers,r);
+ const cols=['loader_ms','pre_bootstrap_ms','bootstrap_ms','post_bootstrap_ms','menu_ms'];
+ el('sequence').innerHTML=runs.map((x,i)=>{
+  const active=+x.round===r, id=versions.indexOf(x.version);
+  return '<tr'+(active?' class="selected"':'')+'><th scope="row">'+(i+1)+'</th><td>'+(+x.pair)+'</td><td>'+(+x.round===1?'首启':'复启')+'</td>'+
+    '<td><i class="chip '+(id?'new':'old')+'"></i>'+versions[id]+'</td>'+cols.map(k=>'<td>'+fmt(x[k])+'</td>').join('')+'</tr>';
+ }).join('');
+ document.querySelectorAll('nav button').forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',String(r===i+1));
+  btn.onclick=()=>draw(i+1);
+ });
+}
+const required=['menu_ms','post_bootstrap_ms',...stages.map(([key])=>key)];
+if(groups.length&&runs.length===groups.length*4&&groups.every(p=>rounds.every(r=>versions.every((_,i)=>record(p,r,i))))&&runs.every(row=>required.every(k=>present(row[k])&&+row[k]>=0))){
+ el('total').textContent=groups.length+' 组测试，每组两个版本各启动两次，共 '+runs.length+' 个独立进程。';
+ draw(1);
+}else{
+ el('scope').textContent='请打开包含完整计时的报告。';
+}
+</script>
+</body>
+</html>

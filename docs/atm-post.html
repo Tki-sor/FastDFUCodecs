@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATM10 启动耗时对照 · Fast DFU Codecs</title>
+<style>
+:root{--ink:#172e37;--sub:#516670;--line:#dce4e8;--old:#627aa0;--new:#008376;--accent:#006a60;--rust:#a53f1c;--soft:#e7f5f1}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:var(--ink);font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:0 auto;padding:40px 26px}
+.flex,nav,footer,.legend,.spec{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.flex{justify-content:space-between}
+header{padding-bottom:16px}
+.spec{font-size:13px;letter-spacing:.07em;font-weight:700;color:var(--accent)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4.3vw,43px);letter-spacing:-.025em;line-height:1.35;margin:10px 0 4px}
+h2{font-size:21px;line-height:1.5}
+h3{font-size:17px;line-height:1.5}
+p,footer,small,.legend{color:var(--sub);font-size:14px}
+p{margin-top:6px}
+a{color:var(--accent);text-underline-offset:.22em}
+nav{gap:7px;padding:4px 0}
+button{cursor:pointer;color:var(--ink);font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;background:white;border:1px solid #bfccd2}
+button[aria-pressed=true]{background:#134645;color:white;border-color:#134645;font-weight:600}
+button:hover{border-color:var(--new)}
+:focus-visible{outline:3px solid #d58610;outline-offset:2px}
+section,article{border-radius:16px;background:white;border:1px solid var(--line);padding:22px 24px}
+section{margin:18px 0}
+#summary{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+article .caption{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+article strong{font-size:clamp(22px,2.5vw,28px);letter-spacing:-.02em}
+.legend{gap:16px}
+.legend i,.chip{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.old{background:var(--old)}
+.new{background:var(--new)}
+.gain{color:var(--accent)}
+.loss{color:var(--rust)}
+.lane{display:grid;grid-template-columns:54px 1fr 94px;gap:8px;align-items:center;font-size:15px;margin-top:12px}
+.lane b{text-align:right}
+.track{width:100%;background:#edf1f4;border-radius:3px;height:9px;overflow:hidden}
+.track i{display:block;height:100%}
+.lane .track{height:12px}
+.metric{margin:12px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.metric span{font-size:14px;font-weight:600}
+.note{margin:16px 0 0;background:var(--soft);border-left:3px solid var(--new);padding:10px 14px;color:#285650;font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right;font-size:14px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:10px 9px}
+th{font-weight:600}
+thead th{font-size:13px;color:var(--sub)}
+th:first-child,td:first-child{text-align:left;padding-left:1px}
+th:last-child,td:last-child{padding-right:1px}
+tbody th{font-weight:500}
+tbody tr:hover{background:#f7f9fa}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+tr.selected{background:#edf6f5}
+tfoot{font-weight:650;background:#f4f7f8}
+tfoot th,tfoot td{border-top:1px solid var(--line);border-bottom:none}
+td strong{font-weight:600}
+.num{display:inline-block;color:#647982;width:2.4em;font-size:12px}
+.axis{width:39%;min-width:155px}
+.axis .track+.track{margin-top:4px}
+.data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+details{padding:14px 0 0;margin-top:12px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-size:15px;color:var(--accent);font-weight:600}
+details h3{margin-top:14px}
+.pairchart{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px}
+.pairchart article{background:#f6f9fa;padding:14px 18px;border:0;border-radius:10px}
+.pairchart .row,.axis-label{display:grid;grid-template-columns:44px 1fr 96px;align-items:center;gap:8px;text-align:right;font-size:14px}
+.row{padding:6px 0}
+.row>span:first-child{text-align:left;color:var(--sub)}
+.axis-label{font-size:12px;color:var(--sub);margin-top:8px}
+.axis-label>div{display:flex;justify-content:space-between}
+.dual{position:relative;background:#e5ebef;border-radius:3px;height:11px}
+.dual i{height:100%;position:absolute;border-radius:2px;top:0}
+.dual:after{content:"";width:1px;height:19px;background:#82959f;position:absolute;left:50%;top:-4px}
+.dual .minus{background:#c8653b;right:50%}
+.dual .plus{background:var(--new);left:50%}
+footer{justify-content:space-between;padding:4px 0 12px}
+@media(max-width:860px){
+  .pairchart,.data-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  main{padding:26px 14px}
+  section,article{padding:16px}
+  .stage .axis{min-width:120px}
+}
+@media(max-width:690px){
+  #summary{grid-template-columns:1fr;gap:10px}
+  nav{gap:6px}
+  button{font-size:13px;padding:6px 10px}
+  .pairchart article{padding:12px}
+  .pairchart .row,.axis-label{grid-template-columns:38px 1fr 86px;font-size:13px;gap:6px}
+  .axis-label{font-size:11px}
+  .stage,.stage thead,.stage tbody,.stage tfoot{display:block}
+  .stage tr{display:grid;grid-template-columns:1fr 1fr 1.35fr;align-items:center;gap:4px 8px;border-bottom:1px solid var(--line);padding:8px 0}
+  .stage th,.stage td{padding:0;border:0;text-align:left}
+  .stage th:last-child,.stage td:last-child{text-align:right}
+  .stage tbody th,.stage tfoot th,.stage .axis{grid-column:1/-1}
+  .stage tbody th,.stage tfoot th{font-weight:600}
+  .stage thead th:first-child,.stage thead .axis{display:none}
+  .stage .axis{padding:4px 0}
+  .stage .axis .track{height:6px}
+  .stage thead{background:white;position:sticky;top:0;z-index:1}
+}
+@media print{body{background:white}main{padding:0}nav button[aria-pressed=false]{display:none}article,tr{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="flex"><div class="spec">FAST DFU CODECS　/　ATM10</div><span class="spec">Minecraft 1.21.1 · NeoForge</span></div>
+<h1>ATM10 启动耗时对照</h1>
+<p>0.1.4 与 0.1.5 共做 7 对交替测试。每次独立启动一个 JVM，计时到主菜单出现且加载层关闭。</p>
+</header>
+<nav aria-label="选择统计范围">
+<button type="button" aria-pressed="true">6 对复启均值</button>
+<button type="button" aria-pressed="false">第 1 对 · 首启</button>
+<button type="button" aria-pressed="false">第 2 对</button>
+<button type="button" aria-pressed="false">第 3 对</button>
+<button type="button" aria-pressed="false">第 4 对</button>
+<button type="button" aria-pressed="false">第 5 对</button>
+<button type="button" aria-pressed="false">第 6 对</button>
+<button type="button" aria-pressed="false">第 7 对</button>
+</nav>
+<p id="scope"></p>
+<div id="summary" aria-live="polite"></div>
+<section>
+<div class="flex">
+<h2>原版初始化之后，时间花在哪儿</h2>
+<div class="legend"><span><i class="old"></i>上条 0.1.4</span><span><i class="new"></i>下条 0.1.5</span></div>
+</div>
+<p id="range"></p>
+<table class="stage" aria-label="原版初始化后十个连续时间窗口，单位为秒">
+<thead><tr><th scope="col">相邻日志标记</th><th scope="col" class="axis">耗时</th><th scope="col">0.1.4</th><th scope="col">0.1.5</th><th scope="col">新版变化</th></tr></thead>
+<tbody id="stages"></tbody><tfoot id="total"></tfoot>
+</table>
+<p class="note" id="longest"></p>
+<p>十段从原版初始化结束连续计到 ModernFix 报告游戏启动完成。各段只表示日志标记间隔。模组内部耗时与其他线程的工作可能重叠，不能重复相加。主菜单探针的计时终点略晚。</p>
+<details>
+<summary>查看同步注册细分和模组自行报告的耗时</summary>
+<div class="data-grid">
+<div><h3>同步注册期间的日志窗口</h3>
+<p>以下四段已计入上表第 03 段。</p>
+<div class="scroll"><table aria-label="同步注册细分"><thead><tr><th>相邻标记</th><th>0.1.4</th><th>0.1.5</th><th>新版变化</th></tr></thead><tbody id="sync"></tbody></table></div>
+</div>
+<div><h3>模组计时</h3>
+<p>模型修改事件包含其下四项及其他处理器。</p>
+<div class="scroll"><table aria-label="模组计时"><thead><tr><th>项目</th><th>0.1.4</th><th>0.1.5</th><th>新版变化</th></tr></thead><tbody id="timers"></tbody></table></div>
+</div>
+</div>
+<p>这两表以秒为单位，计时彼此重叠，不能与十段窗口相加。JourneyMap 仅累计触发慢任务警告的耗时。所选范围内有缺测时，用横线标记该项，缺失不按零计。</p>
+</details>
+</section>
+<section>
+<div class="flex"><h2>复启时，新版能否稳定更快</h2><small>固定展示第 2 至 7 对</small></div>
+<p>每对用 0.1.4 耗时减去 0.1.5 耗时，再取六个差值的中位数表示典型变化。向右表示新版更快，向左表示更慢。</p>
+<div class="pairchart" id="pairs"></div>
+<p class="note" id="spread"></p>
+</section>
+<section>
+<div class="flex"><h2>实际启动顺序</h2><small>共 14 次 · 单位为秒</small></div>
+<p>按实际先后排列。高亮行属于当前选择。加载器至启动完成的数据来自日志，主菜单列来自 JVM 运行时间，两种计时的起止点略有不同。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="逐次启动计时，可水平滚动">
+<table><thead><tr><th>顺序</th><th>对次</th><th>版本</th><th>加载器</th><th>原版初始化前</th><th>原版初始化</th><th>后续加载</th><th>主菜单</th></tr></thead><tbody id="sequence"></tbody></table>
+</div>
+<p>首次启动只有一对，未计入复启均值。其余六对也只代表本机、当前整合包和本次运行环境。系统负载与文件缓存状态会影响时间。</p>
+</section>
+<footer><a href="atm-post.md">测试方法与结论</a><a href="evidence/0.1.5/trials.csv">下载逐次原始计时</a></footer>
+<noscript>请启用 JavaScript 查看本地交互图表，或使用上方原始计时链接。</noscript>
+</main>
+<script id="raw" type="application/json">[{"pair":1,"version":"0.1.4","start":"2026-12-24T00:41:45.2351866+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":71982,"loader_ms":9058,"pre_bootstrap_ms":6118,"bootstrap_ms":4690,"probe_constructor_ms":24651,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":211763,"misses":23375,"diskCells":0,"memoryCells":385205222,"readUs":0,"post_bootstrap_ms":50912,"boot_to_neo_ms":1210,"neo_to_sync_ms":7595,"sync_to_client_ms":13615,"client_to_reload_ms":3753,"reload_to_models_ms":6134,"models_to_bake_ms":451,"bake_to_blocks_ms":11141,"blocks_to_particles_ms":3053,"particles_to_title_ms":2387,"title_to_done_ms":1573,"done_to_menu_ms":6,"sync_to_cake_ms":3771,"cake_to_blocksets_ms":5610,"blocksets_to_config_ms":3291,"config_to_client_ms":943,"modify_event_ms":5370.0,"modify_modernfix_ms":1677.0,"modify_framedblocks_ms":860.8,"modify_sfm_ms":449.0,"modify_create_ms":266.5,"journeymap_warned_ms":2622.0,"embeddings_ms":3559.0},{"pair":1,"version":"0.1.5","start":"2026-12-24T00:43:02.4644758+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":71709,"loader_ms":9520,"pre_bootstrap_ms":6493,"bootstrap_ms":4911,"probe_constructor_ms":25867,"hooks":8,"cache_before_bytes":0,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":0,"stored":23375,"disk":0,"memory":15531,"misses":23375,"diskCells":0,"memoryCells":101359110,"readUs":0,"post_bootstrap_ms":49464,"boot_to_neo_ms":1239,"neo_to_sync_ms":7549,"sync_to_client_ms":12942,"client_to_reload_ms":3791,"reload_to_models_ms":6175,"models_to_bake_ms":452,"bake_to_blocks_ms":10388,"blocks_to_particles_ms":2940,"particles_to_title_ms":2507,"title_to_done_ms":1481,"done_to_menu_ms":13,"sync_to_cake_ms":4137,"cake_to_blocksets_ms":4505,"blocksets_to_config_ms":3348,"config_to_client_ms":952,"modify_event_ms":4692.0,"modify_modernfix_ms":1114.0,"modify_framedblocks_ms":840.4,"modify_sfm_ms":383.6,"modify_create_ms":271.3,"journeymap_warned_ms":1323.0,"embeddings_ms":3336.0},{"pair":2,"version":"0.1.5","start":"2026-12-24T00:44:18.9313777+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":68052,"loader_ms":9034,"pre_bootstrap_ms":5770,"bootstrap_ms":4522,"probe_constructor_ms":24118,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":507628,"post_bootstrap_ms":47534,"boot_to_neo_ms":1194,"neo_to_sync_ms":7235,"sync_to_client_ms":12528,"client_to_reload_ms":4369,"reload_to_models_ms":5125,"models_to_bake_ms":516,"bake_to_blocks_ms":9944,"blocks_to_particles_ms":2753,"particles_to_title_ms":2355,"title_to_done_ms":1515,"done_to_menu_ms":13,"sync_to_cake_ms":3742,"cake_to_blocksets_ms":4296,"blocksets_to_config_ms":3590,"config_to_client_ms":900,"modify_event_ms":4703.0,"modify_modernfix_ms":1184.0,"modify_framedblocks_ms":725.7,"modify_sfm_ms":540.9,"modify_create_ms":193.3,"journeymap_warned_ms":1227.0,"embeddings_ms":3545.0},{"pair":2,"version":"0.1.4","start":"2026-12-24T00:45:31.1229354+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":70485,"loader_ms":8769,"pre_bootstrap_ms":5520,"bootstrap_ms":4791,"probe_constructor_ms":23786,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":430410,"post_bootstrap_ms":50144,"boot_to_neo_ms":1273,"neo_to_sync_ms":7178,"sync_to_client_ms":14400,"client_to_reload_ms":4314,"reload_to_models_ms":5799,"models_to_bake_ms":435,"bake_to_blocks_ms":9945,"blocks_to_particles_ms":2847,"particles_to_title_ms":2427,"title_to_done_ms":1526,"done_to_menu_ms":2,"sync_to_cake_ms":4129,"cake_to_blocksets_ms":5411,"blocksets_to_config_ms":4000,"config_to_client_ms":860,"modify_event_ms":4855.0,"modify_modernfix_ms":1238.0,"modify_framedblocks_ms":911.6,"modify_sfm_ms":401.5,"modify_create_ms":378.2,"journeymap_warned_ms":1227.0,"embeddings_ms":3126.0},{"pair":3,"version":"0.1.4","start":"2026-12-24T00:46:45.7740873+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":71846,"loader_ms":8999,"pre_bootstrap_ms":5735,"bootstrap_ms":4813,"probe_constructor_ms":24183,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":419660,"post_bootstrap_ms":51108,"boot_to_neo_ms":1248,"neo_to_sync_ms":6973,"sync_to_client_ms":14269,"client_to_reload_ms":4768,"reload_to_models_ms":5696,"models_to_bake_ms":408,"bake_to_blocks_ms":10667,"blocks_to_particles_ms":3091,"particles_to_title_ms":2457,"title_to_done_ms":1531,"done_to_menu_ms":12,"sync_to_cake_ms":3647,"cake_to_blocksets_ms":5714,"blocksets_to_config_ms":3672,"config_to_client_ms":1236,"modify_event_ms":5352.0,"modify_modernfix_ms":1068.0,"modify_framedblocks_ms":1116.0,"modify_sfm_ms":551.4,"modify_create_ms":392.5,"journeymap_warned_ms":1152.0,"embeddings_ms":3072.0},{"pair":3,"version":"0.1.5","start":"2026-12-24T00:48:01.7778161+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":68712,"loader_ms":8819,"pre_bootstrap_ms":5611,"bootstrap_ms":4606,"probe_constructor_ms":23806,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":418081,"post_bootstrap_ms":48471,"boot_to_neo_ms":1241,"neo_to_sync_ms":7170,"sync_to_client_ms":13555,"client_to_reload_ms":4322,"reload_to_models_ms":4979,"models_to_bake_ms":381,"bake_to_blocks_ms":9721,"blocks_to_particles_ms":2997,"particles_to_title_ms":2624,"title_to_done_ms":1481,"done_to_menu_ms":3,"sync_to_cake_ms":3860,"cake_to_blocksets_ms":4967,"blocksets_to_config_ms":3761,"config_to_client_ms":967,"modify_event_ms":4400.0,"modify_modernfix_ms":1145.0,"modify_framedblocks_ms":803.5,"modify_sfm_ms":347.4,"modify_create_ms":208.5,"journeymap_warned_ms":1315.0,"embeddings_ms":3646.0},{"pair":4,"version":"0.1.5","start":"2026-12-24T00:49:14.5867479+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":69845,"loader_ms":9161,"pre_bootstrap_ms":6138,"bootstrap_ms":4542,"probe_constructor_ms":24681,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":455341,"post_bootstrap_ms":48579,"boot_to_neo_ms":1251,"neo_to_sync_ms":7060,"sync_to_client_ms":13914,"client_to_reload_ms":4416,"reload_to_models_ms":5046,"models_to_bake_ms":459,"bake_to_blocks_ms":9705,"blocks_to_particles_ms":2811,"particles_to_title_ms":2405,"title_to_done_ms":1512,"done_to_menu_ms":13,"sync_to_cake_ms":3873,"cake_to_blocksets_ms":4908,"blocksets_to_config_ms":4232,"config_to_client_ms":901,"modify_event_ms":4246.0,"modify_modernfix_ms":1039.0,"modify_framedblocks_ms":798.3,"modify_sfm_ms":368.6,"modify_create_ms":200.6,"journeymap_warned_ms":1473.0,"embeddings_ms":3382.0},{"pair":4,"version":"0.1.4","start":"2026-12-24T00:50:28.5598021+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":72630,"loader_ms":9429,"pre_bootstrap_ms":5742,"bootstrap_ms":4570,"probe_constructor_ms":24598,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":434165,"post_bootstrap_ms":51671,"boot_to_neo_ms":1291,"neo_to_sync_ms":7226,"sync_to_client_ms":14934,"client_to_reload_ms":4472,"reload_to_models_ms":5805,"models_to_bake_ms":414,"bake_to_blocks_ms":10621,"blocks_to_particles_ms":3075,"particles_to_title_ms":2251,"title_to_done_ms":1582,"done_to_menu_ms":13,"sync_to_cake_ms":3885,"cake_to_blocksets_ms":6033,"blocksets_to_config_ms":3917,"config_to_client_ms":1099,"modify_event_ms":5214.0,"modify_modernfix_ms":1315.0,"modify_framedblocks_ms":1024.0,"modify_sfm_ms":484.9,"modify_create_ms":211.7,"journeymap_warned_ms":1193.0,"embeddings_ms":3624.0},{"pair":5,"version":"0.1.4","start":"2026-12-24T00:51:45.2797921+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":73076,"loader_ms":9779,"pre_bootstrap_ms":5898,"bootstrap_ms":4803,"probe_constructor_ms":25611,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":437432,"post_bootstrap_ms":51171,"boot_to_neo_ms":1344,"neo_to_sync_ms":7404,"sync_to_client_ms":14313,"client_to_reload_ms":4932,"reload_to_models_ms":5370,"models_to_bake_ms":490,"bake_to_blocks_ms":10736,"blocks_to_particles_ms":2771,"particles_to_title_ms":2198,"title_to_done_ms":1613,"done_to_menu_ms":13,"sync_to_cake_ms":3871,"cake_to_blocksets_ms":5546,"blocksets_to_config_ms":3586,"config_to_client_ms":1310,"modify_event_ms":5262.0,"modify_modernfix_ms":1092.0,"modify_framedblocks_ms":1189.0,"modify_sfm_ms":509.9,"modify_create_ms":287.1,"journeymap_warned_ms":1235.0,"embeddings_ms":3630.0},{"pair":5,"version":"0.1.5","start":"2026-12-24T00:53:02.5797524+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":68900,"loader_ms":8785,"pre_bootstrap_ms":5670,"bootstrap_ms":4615,"probe_constructor_ms":23797,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":407949,"post_bootstrap_ms":48606,"boot_to_neo_ms":1162,"neo_to_sync_ms":7140,"sync_to_client_ms":13243,"client_to_reload_ms":4784,"reload_to_models_ms":5252,"models_to_bake_ms":438,"bake_to_blocks_ms":9751,"blocks_to_particles_ms":2836,"particles_to_title_ms":2367,"title_to_done_ms":1633,"done_to_menu_ms":13,"sync_to_cake_ms":3693,"cake_to_blocksets_ms":4513,"blocksets_to_config_ms":4032,"config_to_client_ms":1005,"modify_event_ms":4672.0,"modify_modernfix_ms":1128.0,"modify_framedblocks_ms":859.1,"modify_sfm_ms":344.8,"modify_create_ms":349.8,"journeymap_warned_ms":1240.0,"embeddings_ms":2906.0},{"pair":6,"version":"0.1.5","start":"2026-12-24T00:54:15.5680381+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":68780,"loader_ms":9192,"pre_bootstrap_ms":5918,"bootstrap_ms":4917,"probe_constructor_ms":24753,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":458915,"post_bootstrap_ms":47515,"boot_to_neo_ms":1269,"neo_to_sync_ms":6500,"sync_to_client_ms":12821,"client_to_reload_ms":3992,"reload_to_models_ms":4653,"models_to_bake_ms":527,"bake_to_blocks_ms":10699,"blocks_to_particles_ms":3197,"particles_to_title_ms":2338,"title_to_done_ms":1519,"done_to_menu_ms":13,"sync_to_cake_ms":3670,"cake_to_blocksets_ms":4404,"blocksets_to_config_ms":3755,"config_to_client_ms":992,"modify_event_ms":5058.0,"modify_modernfix_ms":1332.0,"modify_framedblocks_ms":822.3,"modify_sfm_ms":457.6,"modify_create_ms":221.3,"journeymap_warned_ms":1294.0,"embeddings_ms":3932.0},{"pair":6,"version":"0.1.4","start":"2026-12-24T00:55:28.4877852+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":76001,"loader_ms":10609,"pre_bootstrap_ms":6402,"bootstrap_ms":4819,"probe_constructor_ms":26838,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":433456,"post_bootstrap_ms":52808,"boot_to_neo_ms":1315,"neo_to_sync_ms":7320,"sync_to_client_ms":15627,"client_to_reload_ms":4784,"reload_to_models_ms":5855,"models_to_bake_ms":644,"bake_to_blocks_ms":10653,"blocks_to_particles_ms":2869,"particles_to_title_ms":2281,"title_to_done_ms":1460,"done_to_menu_ms":3,"sync_to_cake_ms":4530,"cake_to_blocksets_ms":5881,"blocksets_to_config_ms":4237,"config_to_client_ms":979,"modify_event_ms":5222.0,"modify_modernfix_ms":1293.0,"modify_framedblocks_ms":1008.0,"modify_sfm_ms":450.4,"modify_create_ms":248.5,"journeymap_warned_ms":1280.0,"embeddings_ms":3633.0},{"pair":7,"version":"0.1.4","start":"2026-12-24T00:56:48.6351150+08:00","java":"25.0.5.0","mod_sha256":"839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":72120,"loader_ms":9732,"pre_bootstrap_ms":6015,"bootstrap_ms":4753,"probe_constructor_ms":25337,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":235138,"memory":0,"misses":0,"diskCells":573357516,"memoryCells":0,"readUs":413436,"post_bootstrap_ms":50410,"boot_to_neo_ms":1237,"neo_to_sync_ms":7565,"sync_to_client_ms":14015,"client_to_reload_ms":4418,"reload_to_models_ms":5367,"models_to_bake_ms":425,"bake_to_blocks_ms":10636,"blocks_to_particles_ms":2891,"particles_to_title_ms":2347,"title_to_done_ms":1509,"done_to_menu_ms":13,"sync_to_cake_ms":3746,"cake_to_blocksets_ms":5803,"blocksets_to_config_ms":3491,"config_to_client_ms":975,"modify_event_ms":5251.0,"modify_modernfix_ms":1424.0,"modify_framedblocks_ms":1004.0,"modify_sfm_ms":481.6,"modify_create_ms":291.4,"journeymap_warned_ms":1295.0,"embeddings_ms":3697.0},{"pair":7,"version":"0.1.5","start":"2026-12-24T00:58:04.8960765+08:00","java":"25.0.5.0","mod_sha256":"D8FFDF8A7969DA5C22248FEB4FB53EC37DE8E18774E1F1C043D607A8903380F1","probe_sha256":"AB29E60A54BEF0322CFB55F54DD7F885D32D74BCFC62D81E7219691012A6F546","menu_ms":63840,"loader_ms":7952,"pre_bootstrap_ms":5089,"bootstrap_ms":4259,"probe_constructor_ms":21840,"hooks":8,"cache_before_bytes":14025535,"cache_after_bytes":14025535,"cache_after_sha256":"F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD","loaded":23375,"stored":0,"disk":38906,"memory":0,"misses":0,"diskCells":289511404,"memoryCells":0,"readUs":371332,"post_bootstrap_ms":45290,"boot_to_neo_ms":1165,"neo_to_sync_ms":6801,"sync_to_client_ms":11860,"client_to_reload_ms":4130,"reload_to_models_ms":4881,"models_to_bake_ms":388,"bake_to_blocks_ms":9350,"blocks_to_particles_ms":2731,"particles_to_title_ms":2516,"title_to_done_ms":1468,"done_to_menu_ms":13,"sync_to_cake_ms":3522,"cake_to_blocksets_ms":4040,"blocksets_to_config_ms":3404,"config_to_client_ms":894,"modify_event_ms":4142.0,"modify_modernfix_ms":998.4,"modify_framedblocks_ms":792.8,"modify_sfm_ms":338.4,"modify_create_ms":196.6,"journeymap_warned_ms":1382.0,"embeddings_ms":3558.0}]</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const raw=el('raw').textContent.trim();
+const runs=raw.startsWith('[')?JSON.parse(raw):[];
+const versions=['0.1.4','0.1.5'];
+const warm=[2,3,4,5,6,7];
+const stages=[
+ ['boot_to_neo_ms','原版初始化结束 → NeoForge 加载'],
+ ['neo_to_sync_ms','NeoForge 加载 → 同步注册'],
+ ['sync_to_client_ms','同步注册 → 客户端资源包注册'],
+ ['client_to_reload_ms','资源包注册 → 资源重载开始'],
+ ['reload_to_models_ms','资源重载 → 模型加载完成'],
+ ['models_to_bake_ms','模型加载完成 → 初次烘焙结束'],
+ ['bake_to_blocks_ms','初次烘焙结束 → 方块图集创建'],
+ ['blocks_to_particles_ms','方块图集创建 → 粒子图集创建'],
+ ['particles_to_title_ms','粒子图集创建 → 标题画面'],
+ ['title_to_done_ms','标题画面 → 启动完成']
+];
+const sync=[
+ ['sync_to_cake_ms','同步注册 → 蛋糕方块构造'],
+ ['cake_to_blocksets_ms','蛋糕方块构造 → 方块集初始化'],
+ ['blocksets_to_config_ms','方块集初始化 → 配置载入'],
+ ['config_to_client_ms','配置载入 → 资源包注册']
+];
+const timers=[
+ ['modify_event_ms','模型修改事件'],
+ ['modify_modernfix_ms','　ModernFix'],
+ ['modify_framedblocks_ms','　FramedBlocks'],
+ ['modify_sfm_ms','　SFM'],
+ ['modify_create_ms','　Create'],
+ ['journeymap_warned_ms','JourneyMap 慢任务'],
+ ['embeddings_ms','Oracle 后台索引']
+];
+const avg=values=>values.reduce((s,v)=>s+v,0)/values.length;
+const median=values=>{
+ const a=[...values].sort((x,y)=>x-y);
+ return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;
+};
+const present=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(+v);
+const fmt=ms=>present(ms)?(Math.round(Math.abs(ms)/10)/100).toFixed(2):'—';
+const tone=d=>d>0?'gain':d<0?'loss':'';
+function diff(d){
+ if(!present(d)) return '—';
+ if(Math.abs(d)<1e-9) return '持平';
+ return (d>0?'快 ':'慢 ')+(Math.abs(d)<5?'不足 0.01':fmt(d))+' 秒';
+}
+const rec=(p,i)=>runs.find(r=>+r.pair===p&&r.version===versions[i]);
+const deltas=key=>warm.map(p=>rec(p,0)[key]-rec(p,1)[key]);
+const pct=d=>(Math.abs(d)*100).toFixed(1)+'%';
+const width=(ms,max)=>Math.min(100,100*ms/max).toFixed(3)+'%';
+const track=(ms,max,c)=>'<div class="track" aria-hidden="true"><i class="'+c+'" style="width:'+width(ms,max)+'"></i></div>';
+function compare(key,scope){
+ return versions.map((_,i)=>{
+  const values=scope.map(p=>rec(p,i)[key]);
+  return values.every(present)?avg(values.map(Number)):null;
+ });
+}
+const maxOf=key=>Math.max(...runs.map(r=>+r[key]),1);
+const stageMax=Math.ceil(Math.max(...stages.map(([key])=>maxOf(key)))/5000)*5000;
+function card(key,title,scope){
+ const [a,b]=compare(key,scope), d=a-b, max=maxOf(key);
+ const label=d===0?'':(d>0?'耗时减少 ':'耗时增加 ')+pct(d/a);
+ const ds=deltas(key);
+ const note=scope.length===1
+   ?'本对先测 '+runs.find(r=>+r.pair===scope[0]).version+'。'+(scope[0]===1?'首次启动仅此一对。':'复启共六对。')
+   :'差值中位数'+diff(median(ds))+'，新版在 '+ds.filter(x=>x>0).length+' / 6 对中更快。';
+ return '<article><h3>'+title+'</h3><div class="metric"><strong class="'+tone(d)+'">'+diff(d)+'</strong><span>'+label+'</span></div>'+
+ [a,b].map((ms,i)=>'<div class="lane"><span>'+versions[i]+'</span>'+track(ms,max,i?'new':'old')+'<b>'+fmt(ms)+' 秒</b></div>').join('')+
+ '<p class="caption">'+note+'</p></article>';
+}
+function comparisonRow(name,[a,b],showBars=false){
+ const d=present(a)&&present(b)?a-b:null;
+ const bars=showBars?track(a,stageMax,'old')+track(b,stageMax,'new'):'';
+ return '<tr><th scope="row">'+name+'</th>'+(showBars?'<td class="axis">'+bars+'</td>':'')+
+ '<td>'+fmt(a)+'</td><td>'+fmt(b)+'</td><td><strong class="'+tone(d)+'">'+diff(d)+'</strong></td></tr>';
+}
+const pairMax=Math.max(1,...['menu_ms','post_bootstrap_ms'].flatMap(key=>deltas(key).map(Math.abs)));
+function consistency(key,title){
+ const ds=deltas(key), wins=ds.filter(v=>v>0).length, ties=ds.filter(v=>v===0).length;
+ const bars=ds.map((d,i)=>'<div class="row"><span>第 '+warm[i]+' 对</span><div class="dual" aria-hidden="true"><i class="'+
+ (d<0?'minus':'plus')+'" style="width:'+width(Math.abs(d),2*pairMax)+'"></i></div><b class="'+tone(d)+'">'+diff(d)+'</b></div>').join('');
+ return '<article><h3>'+title+'</h3><p>差值中位数 <strong class="'+tone(median(ds))+'">'+diff(median(ds))+'</strong>　新版更快 '+wins+' / 6 对'+
+ (ties?'　持平 '+ties+' 对':'')+'</p><div class="axis-label"><span></span><div><span>慢</span><span>0</span><span>快</span></div></div>'+bars+'</article>';
+}
+function draw(pair){
+ const scope=pair===0?warm:[pair];
+ const cols=['loader_ms','pre_bootstrap_ms','bootstrap_ms','post_bootstrap_ms','menu_ms'];
+ const name=pair===0?'第 2 至 7 对的复启均值':pair===1?'第 1 对首次启动':'第 '+pair+' 对复启';
+ el('scope').textContent='当前显示'+name+'。变化均以 0.1.4 为基准，时间越短越好。';
+ el('summary').innerHTML=card('menu_ms','启动到主菜单',scope)+card('post_bootstrap_ms','其中原版初始化后的加载',scope);
+ el('range').textContent=name+'，单位为秒。十段共用从零到 '+stageMax/1000+' 秒的刻度，切换时保持不变。';
+ const windows=stages.map(([key,label],i)=>({label,values:compare(key,scope),num:String(i+1).padStart(2,'0')}));
+ el('stages').innerHTML=windows.map(w=>comparisonRow('<span class="num">'+w.num+'</span>'+w.label,w.values,true)).join('');
+ const totals=compare('post_bootstrap_ms',scope);
+ el('total').innerHTML=comparisonRow('后续加载合计',totals).replace('</th>','</th><td class="axis"></td>');
+ const top=windows.reduce((a,b)=>a.values[1]>=b.values[1]?a:b);
+ el('longest').textContent='新版耗时最长的是第 '+top.num+' 段「'+top.label+'」，共 '+fmt(top.values[1])+' 秒，占后续加载的 '+pct(top.values[1]/totals[1])+'。';
+ for(const [id,fields] of [['sync',sync],['timers',timers]]){
+  el(id).innerHTML=fields.map(([key,label])=>comparisonRow(label,compare(key,scope))).join('');
+ }
+ el('sequence').innerHTML=runs.map((r,i)=>{
+  const id=versions.indexOf(r.version), active=scope.includes(+r.pair);
+  return '<tr'+(active?' class="selected"':'')+'><th scope="row">'+(i+1)+'</th><td>'+((+r.pair===1)?'1 · 首启':+r.pair)+'</td>'+
+    '<td><i class="chip '+(id?'new':'old')+'"></i>'+versions[id]+'</td>'+cols.map(k=>'<td>'+fmt(r[k])+'</td>').join('')+'</tr>';
+ }).join('');
+ document.querySelectorAll('nav button').forEach((btn,i)=>{
+  btn.setAttribute('aria-pressed',String(i===pair));
+  btn.onclick=()=>draw(i);
+ });
+}
+if(runs.length===14&&[1,...warm].every(p=>versions.every((_,i)=>rec(p,i)))){
+ el('pairs').innerHTML=consistency('menu_ms','启动到主菜单')+consistency('post_bootstrap_ms','原版初始化后的加载');
+ const warmValues=deltas('menu_ms');
+ el('spread').textContent='复启到主菜单的差值从'+diff(Math.min(...warmValues))+'到'+diff(Math.max(...warmValues))+'。两图的左右刻度相同，按每对原始毫秒数计算后再四舍五入显示。';
+ draw(0);
+}else{
+ el('scope').textContent='此模板需要完整的七对计时数据。请打开填充数据后生成的报告。';
+}
+</script>
+</body>
+</html>
+

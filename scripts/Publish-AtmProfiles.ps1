@@ -1,0 +1,93 @@
+# Analyze the three instrumented clients separately from Measure-AtmSurvey.
+# The first two recordings can use Run-AtmClient's flat layout, or trials/1.
+param(
+    [Parameter(Mandatory)][string]$Root,
+    [Parameter(Mandatory)][string]$JavaHome,
+    [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs/evidence/0.1.7'),
+    [string]$WorkDirectory=(Join-Path $PSScriptRoot '../build/atm-profiles'),
+    [string]$VerificationDirectory='profile7-verify',
+    # Supply the exact diagnostic digest if the check preceded a later rebuild.
+    [ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$VerificationHash
+)
+$ErrorActionPreference='Stop'
+$java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
+$opts=@('-XX:ActiveProcessorCount=1','-Xmx780m','-XX:+UseSerialGC')
+$inputs=@()
+$stages=@()
+$metrics=@()
+$points=@()
+$versions=[ordered]@{'none'='profile0'; '0.1.6'='profile6'; '0.1.7'='profile-release'; 'opcodes'=$VerificationDirectory}
+$agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-0.1.7-experimental.jar").Hash
+foreach($d in $OutputDirectory,$WorkDirectory){New-Item -ItemType Directory -Path $d -Force|Out-Null}
+foreach($key in $versions.Keys){
+    $g=Join-Path $Root $versions[$key]
+    $n=[int](Test-Path -LiteralPath "$g/trials/1/probe.txt")
+    $dir=if($n){"$g/trials/1"}else{$g}
+    $logs=Get-Content -LiteralPath "$dir/probe.txt"
+    & "$PSScriptRoot/Read-AtmTrial.ps1" -GameDir $g -SurveyRound $n -Csv "$WorkDirectory/$key.csv"|Out-Null
+    $row=Import-Csv -LiteralPath "$WorkDirectory/$key.csv"
+    $expected=if($key -eq 'none'){'none'}elseif($key -eq 'opcodes' -and $VerificationHash){
+        $VerificationHash.ToUpperInvariant()
+    }else{
+        $v=if($key -eq 'opcodes'){'0.1.7'}else{$key}
+        (Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
+    }
+    if($row.mod_sha256 -cne $expected -or $row.record -cne 'True' -or !$row.entered_ms -or !$row.reload_client_ms -or
+        !($logs -cmatch '^\d+ done$') -or !(Test-Path -LiteralPath "$dir/client.jfr")){
+        throw "Missing or inconsistent diagnostic recording for $key"
+    }
+    if($key -eq '0.1.7'){
+        $meta=Get-Content -LiteralPath "$dir/manifest.txt"
+        foreach($m in 'version=0.1.7','exit_code=0','verify=False','verify_models=False','agent_sha256=none'){
+            if($meta -cnotcontains $m){throw "Expected $m in regular profile metadata"}
+        }
+    }elseif($key -eq 'opcodes'){
+        $meta=Get-Content -LiteralPath "$dir/manifest.txt"
+        foreach($m in 'version=opcodes','exit_code=0','verify=True','verify_models=True',"agent_sha256=$agent"){
+            if($meta -cnotcontains $m){throw "Expected $m in diagnostic metadata"}
+        }
+        if(!(Select-String -LiteralPath "$dir/stderr.log","$dir/console.log" -SimpleMatch '[fastdfu-opcodes] cached opcode names' -Quiet)){
+            throw 'Missing opcode companion'
+        }
+    }
+    $inputs+=@($key,$dir)
+    $stages+=$row|Select-Object @{n='version';e={$key}},* -ExcludeProperty trial,mode,hook_names,jei_runtime_enter_ms,jei_runtime_reload_ms,jei_send_enter_ms,jei_send_reload_ms
+    # Keep only the named counters, never arbitrary test logs or recording contents.
+    foreach($l in $logs){
+        if($l -cmatch '^\d+ (?:stats \[fastdfucodecs\] ap4|cache|model_set|inventory|recipe_ids)(?: [A-Za-z_0-9]+=[A-Za-z_.0-9]+)+$'){
+            $points+="version=$key $l"
+        }
+    }
+    $csv="$WorkDirectory/work-$key.csv"
+    & $java @opts "$PSScriptRoot/AtmWorkload.java" $dir $csv
+    if($LASTEXITCODE){throw "Profile analysis failed for $key"}
+    $all=Import-Csv -LiteralPath $csv
+    foreach($phase in 'menu','entry','reload'){
+        $data=@($all|Where-Object phase -eq $phase)
+        $samples=@($data|Where-Object {$_.axis -in 'all','class_partition'})
+        if($samples.symbol -notcontains 'total'){throw "Missing $phase"}
+        foreach($group in 'transform_owner','opcode_caller','linear_caller','initializer_nearest','jei_nearest','tooltip_stack'){
+            $groupData=@($data|Where-Object axis -eq $group)
+            foreach($field in 'cpu','alloc_bytes'){
+                $samples+=@($groupData|Where-Object {[long]$_.$field -gt 0}|
+                    Sort-Object @{Expression={[long]$_.$field};Descending=$true},symbol|Select-Object -First 10)
+            }
+        }
+        $metrics+=@($samples|Sort-Object axis,symbol -Unique|Select-Object @{n='version';e={$key}},phase,axis,symbol,cpu,alloc_bytes)
+    }
+    Write-Host "Parsed $key"
+}
+$targets="$PSScriptRoot/../src/main/resources/fastdfucodecs/factory-targets.properties"
+& $java @opts "$PSScriptRoot/AtmClassProfile.java" --survey $targets "$WorkDirectory/classes.csv" @inputs
+if($LASTEXITCODE){throw 'Class profile analysis failed'}
+& $java @opts "$PSScriptRoot/AtmSystemProfile.java" "$WorkDirectory/profile-system.csv" @inputs
+if($LASTEXITCODE){throw 'JVM load analysis failed'}
+if(@($points -cmatch ' stats ').Count -ne 9 -or @($points -cmatch ' model_set ').Count -ne 1 -or
+    @($points -cmatch ' inventory ').Count -ne 2){throw 'Incomplete diagnostic probes'}
+foreach($file in 'classes.csv','profile-system.csv'){
+    Copy-Item -LiteralPath "$WorkDirectory/$file" -Destination "$OutputDirectory/$file"
+}
+$points|Set-Content -LiteralPath "$OutputDirectory/diagnostics.txt" -Encoding ascii
+$stages|Export-Csv -LiteralPath "$OutputDirectory/profile-stages.csv" -Encoding utf8NoBOM
+$metrics|Export-Csv -LiteralPath "$OutputDirectory/profile.csv" -Encoding utf8NoBOM
+$stages|Select-Object version,menu_ms,entered_ms,reload_client_ms,hooks

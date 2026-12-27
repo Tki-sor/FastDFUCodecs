@@ -1,0 +1,3 @@
+ftb_lenient=false checked=65536 accepted=66 mismatches=0
+ftb_lenient=true checked=65536 accepted=65536 mismatches=0
+callbacks_before=131072 callbacks_after=52 reject_duplicate=true reject_handler_change=true reject_prefix_change=true reject_local_reuse=true

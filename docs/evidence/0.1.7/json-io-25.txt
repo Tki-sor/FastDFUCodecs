@@ -1,0 +1,15 @@
+jdk=25
+differential=4096 exceptional_cases=6 mismatches=0
+candidates=213300 sample=16384 bytes=10280262 seed=82561312 sha256=f5379befb184dd8a7eb52f07780bfda9433066f616fc154cc9733f7dc3581352 mismatches=0
+pass=1 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466320 wall_us=78307 cpu_us=62500
+pass=1 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729280 wall_us=81322 cpu_us=31250
+pass=2 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729280 wall_us=102537 cpu_us=78125
+pass=2 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466352 wall_us=77693 cpu_us=62500
+pass=3 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466320 wall_us=559392 cpu_us=62500
+pass=3 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729248 wall_us=334240 cpu_us=31250
+pass=4 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729248 wall_us=34222 cpu_us=31250
+pass=4 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466320 wall_us=234803 cpu_us=62500
+pass=5 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466320 wall_us=192243 cpu_us=31250
+pass=5 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729248 wall_us=85029 cpu_us=46875
+pass=6 compact=true chars=10277678 calls=35280 sum=-5832623465785975508 bytes=31729248 wall_us=90532 cpu_us=15625
+pass=6 compact=false chars=10277678 calls=32829 sum=-5832623465785975508 bytes=174466320 wall_us=121287 cpu_us=78125

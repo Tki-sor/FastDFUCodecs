@@ -1,0 +1,6 @@
+jdk=21 cache=false slots=0 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=153314 allocated_B=475206048 length_sum=223857
+jdk=21 cache=true slots=156 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=2871 allocated_B=0 length_sum=223857
+jdk=21 cache=false slots=0 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=144587 allocated_B=475206048 length_sum=223857
+jdk=25 cache=false slots=0 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=253695 allocated_B=475206048 length_sum=223857
+jdk=25 cache=true slots=156 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=2896 allocated_B=0 length_sum=223857
+jdk=25 cache=false slots=0 checks=16801 mismatches=0 calls=32000 stream_nodes=3397 loader_cases=3 elapsed_us=291487 allocated_B=475206048 length_sum=223857

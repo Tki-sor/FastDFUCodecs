@@ -1,0 +1,52 @@
+Verified fastdfucodecs-0.1.2-experimental+1.21.1-fabric.jar
+Verified fastdfucodecs-0.1.2-experimental+1.21.1-neoforge.jar
+Verified fastdfucodecs-0.1.2-experimental+26.1.2-fabric.jar
+Verified fastdfucodecs-0.1.2-experimental+26.1.2-neoforge.jar
+Verified fastdfucodecs-0.1.2-experimental+26.4.1-fabric.jar
+Verified fastdfucodecs-0.1.2-experimental+26.4.1-neoforge.jar
+Verified fastdfucodecs-0.1.2-experimental+26.4-fabric.jar
+Verified fastdfucodecs-0.1.2-experimental+26.4-neoforge.jar
+> Task :boundaries11
+> Task :boundaries8
+> Task :boundaries9
+> Task :diff11Original
+> Task :diff11Fixed
+> Task :diff11Merge
+> Task :diff11Plan
+> Task :diff11PlanOnly
+> Task :diff8Original
+> Task :diff8Fixed
+> Task :diff8Merge
+> Task :diff8Plan
+> Task :diff8PlanOnly
+> Task :diff9Original
+> Task :diff9Fixed
+> Task :diff9Merge
+> Task :diff9Plan
+> Task :diff9PlanOnly
+Startup passed 1.21.1 fabric default anchors=13
+Startup passed 1.21.1 fabric disabled anchors=0
+Startup passed 1.21.1 neoforge default anchors=11
+Startup passed 1.21.1 neoforge disabled anchors=0
+Startup passed 26.1.2 fabric default anchors=12
+Startup passed 26.1.2 fabric disabled anchors=0
+Startup passed 26.1.2 neoforge default anchors=10
+Startup passed 26.1.2 neoforge disabled anchors=0
+Startup passed 26.4 fabric default anchors=12
+Startup passed 26.4 fabric disabled anchors=0
+Startup passed 26.4 neoforge default anchors=10
+Startup passed 26.4 neoforge disabled anchors=0
+Startup passed 26.4.1 fabric default anchors=12
+Startup passed 26.4.1 fabric disabled anchors=0
+Startup passed 26.4.1 neoforge default anchors=10
+Startup passed 26.4.1 neoforge disabled anchors=0
+BUILD SUCCESSFUL in 1m 15s
+70 actionable tasks: 70 executed
+Reproduced fastdfucodecs-0.1.2-experimental+1.21.1-fabric.jar
+Reproduced fastdfucodecs-0.1.2-experimental+1.21.1-neoforge.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.1.2-fabric.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.1.2-neoforge.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.4-fabric.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.4-neoforge.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.4.1-fabric.jar
+Reproduced fastdfucodecs-0.1.2-experimental+26.4.1-neoforge.jar

@@ -1,0 +1,12 @@
+Lithium pair-list checks=128 JOIN_OR=0
+patched=false seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+Lithium pair-list checks=128 JOIN_OR=128
+patched=true seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+1.21.1 NeoForge join checks=16674 mismatches=0 JOIN_OR=1348
+sha256=2a0206a6737ecd7ffeed00aacd841e18583b29af85d823c58409149998f02bab
+Lithium pair-list checks=128 JOIN_OR=0
+patched=false seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+Lithium pair-list checks=128 JOIN_OR=128
+patched=true seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+1.21.1 NeoForge join checks=16674 mismatches=0 JOIN_OR=1348
+sha256=2a0206a6737ecd7ffeed00aacd841e18583b29af85d823c58409149998f02bab

@@ -1,0 +1,8 @@
+jvm=25.0.5.0 jar_sha256=839E9DE250D9FDBDD8C5D68B1981E8920C0E130D49F3CF8D595F7D9FAD72E552
+image_bytes=14025535 image_sha256=F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD
+One pass visits every stored key once. Post-mapping loop and hit path only. Image I/O, reset and verification excluded.
+cache_init_ms=418.253 loaded=23375 stored=0 disk=0 memory=0 misses=0 diskCells=0 memoryCells=0 bytes=57133880 readUs=398198
+records=23375 cells=188152294 expanded_bytes=57133880 crc32c=ok
+cache_end loaded=23375 stored=0 disk=888250 memory=0 misses=0 diskCells=7149787172 memoryCells=0 bytes=57133880 readUs=398198
+pairs=4 warmup_passes_per_mode=1 comparisons_including_warmup=1005125 mismatches=0
+mean_per_pass cpu_ms_013=910.156 cpu_ms_014=19.322 wall_ms_013=935.338 wall_ms_014=17.063 allocated_B_013=0.0 allocated_B_014=1496008.0

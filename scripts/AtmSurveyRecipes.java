@@ -1,0 +1,84 @@
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.regex.Pattern;
+
+/**
+ * Compare sorted post-reload client recipe keys. Raw game identifiers stay in
+ * the isolated game. Only counts, digests and namespace-level changes leave it.
+ */
+class AtmSurveyRecipes {
+    static final List<String> VERSIONS=List.of("none","0.1.6","0.1.7");
+    static final Pattern ID=Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+    static void require(boolean value,String why){if(!value)throw new IllegalArgumentException(why);}
+    static String ns(String id){return id.substring(0,id.indexOf(':'));}
+    static void put(MessageDigest digest,String key){
+        digest.update(key.getBytes(StandardCharsets.UTF_8));digest.update((byte)0);
+    }
+    static String digest(MessageDigest md){return HexFormat.of().formatHex(md.digest());}
+    static Set<String> read(Path game,String version,int v,int block,Map<String,int[]> counts,PrintWriter ids)throws Exception{
+        Path trial=game.resolve(block+"-"+version).resolve("trials/2");
+        require(Files.isRegularFile(trial.resolve("complete")),"Missing completed client");
+        var events=Files.readAllLines(trial.resolve("probe.txt"));
+        String timing=events.stream().filter(s->s.matches("\\d+ reload_client .*")).findFirst().orElseThrow();
+        int expected=Integer.parseInt(timing.substring(timing.lastIndexOf("recipes=")+8));
+        var lines=Files.readAllLines(trial.resolve("recipe-ids.txt"));
+        var full=MessageDigest.getInstance("SHA-256");
+        var others=MessageDigest.getInstance("SHA-256");
+        var keys=HashSet.<String>newHashSet(lines.size());
+        int sawmill=0;
+        String prev="";
+        for(String id:lines){
+            require(ID.matcher(id).matches() && prev.compareTo(id)<0 && keys.add(id),"Invalid order or duplicate ID");
+            prev=id;
+            put(full,id);
+            if(id.startsWith("sawmill:"))sawmill++;
+            else put(others,id);
+            counts.computeIfAbsent(id,x->new int[VERSIONS.size()])[v]++;
+        }
+        require(keys.size()==expected && !keys.isEmpty(),"Client count changed before inventory");
+        ids.println(block+","+version+","+keys.size()+","+sawmill+","+(keys.size()-sawmill)+","+digest(full)+","+digest(others));
+        return keys;
+    }
+    static void changes(int block,int a,int b,List<Set<String>> groups,PrintWriter report){
+        var delta=new TreeMap<String,int[]>();
+        var x=groups.get(a);var y=groups.get(b);
+        for(String id:x)if(!y.contains(id))delta.computeIfAbsent(ns(id),k->new int[2])[0]++;
+        for(String id:y)if(!x.contains(id))delta.computeIfAbsent(ns(id),k->new int[2])[1]++;
+        if(delta.isEmpty())delta.put("(identical)",new int[2]);
+        for(var e:delta.entrySet()){
+            int[] n=e.getValue();
+            report.println(block+","+VERSIONS.get(a)+","+VERSIONS.get(b)+","+e.getKey()+","+n[0]+","+n[1]);
+        }
+    }
+    public static void main(String[] args)throws Exception{
+        Path game=Path.of(args[0]),out=Path.of(args[1]);
+        int n=Integer.parseInt(args[2]);
+        var frequencies=new HashMap<String,int[]>();
+        try(var ids=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-ids.csv")));
+            var pairs=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-differences.csv")));
+            var variants=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-frequencies.csv")))){
+            ids.println("block,version,count,sawmill,other,all_sha256,other_sha256");
+            pairs.println("block,reference,candidate,namespace,reference_only,candidate_only");
+            variants.println("namespace,count_none,count_016,count_017,distinct_ids");
+            for(int k=1;k<=n;k++){
+                var groups=new ArrayList<Set<String>>();
+                for(int i=0;i<VERSIONS.size();i++)groups.add(read(game,VERSIONS.get(i),i,k,frequencies,ids));
+                changes(k,0,1,groups,pairs);changes(k,0,2,groups,pairs);changes(k,1,2,groups,pairs);
+            }
+            int common=0,systematic=0;
+            var byFrequency=new TreeMap<String,Integer>();
+            for(var e:frequencies.entrySet()){
+                var m=e.getValue();
+                if(m[0]==n && m[1]==n && m[2]==n){common++;continue;}
+                if((m[2]==n && (m[0]==0 || m[1]==0)) || (m[2]==0 && (m[0]==n || m[1]==n)))systematic++;
+                byFrequency.merge(ns(e.getKey())+","+m[0]+","+m[1]+","+m[2],1,Integer::sum);
+            }
+            for(var e:byFrequency.entrySet())variants.println(e.getKey()+","+e.getValue());
+            if(ids.checkError()||pairs.checkError()||variants.checkError())throw new IOException("Output failure");
+            System.out.println("blocks="+n+" common="+common+" union="+frequencies.size()+" candidate_present_vs_absent="+systematic);
+        }
+    }
+}

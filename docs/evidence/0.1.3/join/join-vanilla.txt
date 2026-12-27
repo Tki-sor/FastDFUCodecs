@@ -1,0 +1,4 @@
+patched=false seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+patched=true seed=913427 empty=4150 custom_calls=13134 list_calls=50 exceptions=15
+1.21.1 NeoForge join checks=16546 mismatches=0 JOIN_OR=1220
+sha256=6a84435329978f49a4deb1e47b0758df308c81a95251e3edf0e833e6b175f490

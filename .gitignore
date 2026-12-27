@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+*.jfr
+*.hprof
+.idea/
+*.iml
+run/
+logs/
+/config/
+*.log
+hs_err_pid*
+.env
+.env.*
+local.properties

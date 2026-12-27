@@ -1,0 +1,60 @@
+JSON reader bytecode fixture checks - Fast DFU Codecs 0.1.2-experimental
+JDK 25.0.5, javac --release 21 -Xlint:all -Werror -proc:none, ASM core/tree 9.8
+java -Xverify:all -Dfastdfucodecs.diagnostics=true -cp <CheckJson-classes;mod.jar;asm;asm-tree> CheckJson <game.jar> ...
+Each packaged mod was tested in a fresh JVM. The test copies generated methods into isolated fixtures.
+Covered UTF-8 across 1024-char boundaries, EOF and exactly one close, overridden reader on a subclass,
+unpatched resource fallback, duplicate application, rejection of changed open/read and each altered consumer.
+The 1.21.1 NeoForge production inputs are neoforge-21.1.238-server.jar::server-1.21.1-20240808.144430-srg.jar.
+NeoForge uses production and mod development JARs. Fabric uses intermediary (1.21.1) or server and vanilla client (26.x).
+These are offline checks. Runtime Mixin activation is covered by the separate game tests.
+
+fastdfucodecs-0.1.2-experimental+1.21.1-fabric.jar
+server-intermediary.jar net/minecraft/class_4309 JSON reader verified sites=1
+server-intermediary.jar net/minecraft/class_3503 JSON reader verified sites=1
+server-intermediary.jar net/minecraft/class_7655 JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+1.21.1-neoforge.jar
+neoforge-21.1.238-server.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+neoforge-21.1.238-server.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+neoforge-21.1.238-server.jar net/minecraft/resources/RegistryDataLoader JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+neoforge-21.1.238.jar net/minecraft/resources/RegistryDataLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.1.2-fabric.jar
+server-26.1.2.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+server-26.1.2.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft_26.1.2_client.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft_26.1.2_client.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.1.2-neoforge.jar
+minecraft-server-patched-26.1.2.71.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=2
+minecraft-server-patched-26.1.2.71.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft-patched-26.1.2.71.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=2
+minecraft-patched-26.1.2.71.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.4-fabric.jar
+server-26.4.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+server-26.4.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft_26.4_client.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft_26.4_client.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.4-neoforge.jar
+minecraft-server-patched-26.4.0.31-beta.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft-server-patched-26.4.0.31-beta.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft-patched-26.4.0.31-beta.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft-patched-26.4.0.31-beta.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.4.1-fabric.jar
+server-26.4.1.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+server-26.4.1.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft_26.4.1_client.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft_26.4.1_client.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+fastdfucodecs-0.1.2-experimental+26.4.1-neoforge.jar
+minecraft-server-patched-26.4.1.0-beta.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft-server-patched-26.4.1.0-beta.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+minecraft-patched-26.4.1.0-beta.jar net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener JSON reader verified sites=1
+minecraft-patched-26.4.1.0-beta.jar net/minecraft/tags/TagLoader JSON reader verified sites=1
+
+PASS 8 packaged mods, 15 game inputs, 33 consumer classes, 35 call sites.

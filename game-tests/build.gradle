@@ -1,0 +1,94 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+def mc = providers.gradleProperty('mc').getOrElse('1.21.1')
+def versions = ['1.21.1':'21.1.238', '26.1.2':'26.1.2.71', '26.4':'26.4.0.31-beta', '26.4.1':'26.4.1.0-beta']
+def profile = providers.gradleProperty('profile').getOrElse('plan')
+if (!(profile in ['baseline','disabled','merge','plan'])) throw new GradleException("Unknown profile ${profile}")
+def release = '0.1.7-experimental'
+def target = "${mc}-neoforge"
+layout.buildDirectory = file("build/${target}")
+java.toolchain.languageVersion = JavaLanguageVersion.of(mc == '1.21.1' ? 21 : 25)
+sourceSets.main.java.srcDir(mc == '1.21.1' ? 'src/legacy/java' : 'src/modern/java')
+def series = providers.gradleProperty('series').orNull
+if (series != null && !(series ==~ /[a-zA-Z0-9][a-zA-Z0-9_.-]*/)) {
+    throw new GradleException('Use a simple file name for -Pseries')
+}
+def runDir = file(series == null ? "build/${target}/${release}/${profile}" : "build/${target}/series/${series}")
+def timing = providers.gradleProperty('timing').getOrElse('false').toBoolean()
+def recordFlight = !timing || providers.gradleProperty('flight').getOrElse('false').toBoolean()
+def reloads = providers.gradleProperty('reloads').getOrElse('2').toInteger()
+if (reloads < 1 || reloads > 100) throw new GradleException("Invalid reload count")
+def jarPath = file("../build/libs/fastdfucodecs-${release}+${target}.jar")
+if (profile != 'baseline') {
+    if (!jarPath.isFile()) throw new GradleException("Build ${jarPath} before running this test")
+    dependencies { runtimeOnly files(jarPath) }
+}
+
+// A standalone data pack inside the fixture mod. Avoid user saves, launchers and modpacks.
+def fixtureRoot = layout.buildDirectory.dir('generated/fixtures')
+def writeFixtures = tasks.register('writeFixtures') {
+    outputs.dir(fixtureRoot)
+    doLast {
+        File data = fixtureRoot.get().dir("data/fastdfuprobe").asFile
+        File features = new File(data, 'worldgen/placed_feature')
+        features.mkdirs()
+        384.times { i ->
+            new File(features, "coal_${i}.json").text = """{
+              "feature": "minecraft:ore_coal",
+              "placement": [{"type": "minecraft:count", "count": {
+                "type": "minecraft:clamped_normal", "mean": ${5 + i % 20},
+                "deviation": 1, "min_inclusive": 1, "max_inclusive": 40
+              }}]
+            }"""
+        }
+        File structure = new File(data, 'structure/empty.nbt')
+        structure.parentFile.mkdirs()
+        new DataOutputStream(new java.util.zip.GZIPOutputStream(structure.newOutputStream())).withCloseable { out ->
+            out.writeByte(10); out.writeUTF('')
+            out.writeByte(3); out.writeUTF('DataVersion'); out.writeInt(3955)
+            out.writeByte(9); out.writeUTF('size'); out.writeByte(3); out.writeInt(3)
+            3.times { out.writeInt(3) }
+            out.writeByte(9); out.writeUTF('palette'); out.writeByte(10); out.writeInt(1)
+            out.writeByte(8); out.writeUTF('Name'); out.writeUTF('minecraft:air'); out.writeByte(0)
+            ['blocks', 'entities'].each {
+                out.writeByte(9); out.writeUTF(it); out.writeByte(10); out.writeInt(0)
+            }
+            out.writeByte(0)
+        }
+    }
+}
+processResources { from(writeFixtures) }
+neoForge {
+    version = versions[mc]
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = runDir
+            jvmArgument '-Xmx1024m'
+            jvmArgument '-XX:ActiveProcessorCount=2'
+            if (recordFlight) {
+                jvmArgument '-XX:StartFlightRecording=filename=server.jfr,dumponexit=true,settings=profile,jdk.ClassLoad#enabled=true,jdk.ClassUnload#enabled=true'
+                if (timing) jvmArgument '-XX:FlightRecorderOptions=stackdepth=128'
+            }
+            if (!timing) jvmArgument '-Xlog:class+load=info:file=classes.log'
+            systemProperty 'fastdfuprobe.timing', String.valueOf(timing)
+            systemProperty 'fastdfuprobe.flight', String.valueOf(recordFlight)
+            systemProperty 'fastdfuprobe.reloads', String.valueOf(reloads)
+            if (profile == 'disabled') systemProperty 'fastdfucodecs.enabled', 'false'
+            if (profile == 'merge') {
+                systemProperty 'fastdfucodecs.plan', 'false'
+                systemProperty 'fastdfucodecs.support', 'false'
+                systemProperty 'fastdfucodecs.criteria', 'false'
+                systemProperty 'fastdfucodecs.json', 'false'
+            }
+            if (profile != 'baseline' && recordFlight) systemProperty 'fastdfucodecs.diagnostics', 'true'
+            systemProperty 'fastdfuprobe.profile', profile
+            systemProperty 'fastdfuprobe.expectMod', String.valueOf(profile != 'baseline')
+        }
+    }
+    mods {
+        fastdfuprobe { sourceSet sourceSets.main }
+    }
+}

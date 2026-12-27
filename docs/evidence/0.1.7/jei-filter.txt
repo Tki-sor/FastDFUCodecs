@@ -1,0 +1,11 @@
+all_chars=65536 modified_rejected=true field_rejected=true duplicate_rejected=true
+reader_flags=0 scalars=2201 expected_failures=313 direct=600 custom_serializers=7 visibility=true order=true listeners=true files=true mismatches=0
+reader_flags=8 scalars=2201 expected_failures=313 direct=600 custom_serializers=7 visibility=true order=true listeners=true files=true mismatches=0
+trial=1 patched=false categories=573 queries=32 direct=0 bytes=102557448 wall_us=545472
+trial=1 patched=true categories=573 queries=32 direct=55040 bytes=9677632 wall_us=94780
+trial=2 patched=true categories=573 queries=32 direct=55040 bytes=9674560 wall_us=58525
+trial=2 patched=false categories=573 queries=32 direct=0 bytes=100204976 wall_us=385077
+trial=3 patched=false categories=573 queries=32 direct=0 bytes=99309928 wall_us=251861
+trial=3 patched=true categories=573 queries=32 direct=55040 bytes=9674240 wall_us=94357
+trial=4 patched=true categories=573 queries=32 direct=55040 bytes=9674240 wall_us=57133
+trial=4 patched=false categories=573 queries=32 direct=0 bytes=99309928 wall_us=224878

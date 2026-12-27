@@ -1,0 +1,12 @@
+verifyTooltips=false
+flags=0 slot_checks=480 cache_keys=256 live_membership=true invalid_keys=true mismatches=0
+flags=0 component_checks=2000 original_order=true mutation=true exceptions=true unknown_fallback=true verify=false mismatches=0
+flags=8 slot_checks=480 cache_keys=256 live_membership=true invalid_keys=true mismatches=0
+flags=8 component_checks=2000 original_order=true mutation=true exceptions=true unknown_fallback=true verify=false mismatches=0
+modified_rejected=true duplicate_rejected=true
+verifyTooltips=true
+flags=0 slot_checks=480 cache_keys=256 live_membership=true invalid_keys=true mismatches=0
+flags=0 component_checks=2000 original_order=true mutation=true exceptions=true unknown_fallback=true verify=true mismatches=0
+flags=8 slot_checks=480 cache_keys=256 live_membership=true invalid_keys=true mismatches=0
+flags=8 component_checks=2000 original_order=true mutation=true exceptions=true unknown_fallback=true verify=true mismatches=0
+modified_rejected=true duplicate_rejected=true

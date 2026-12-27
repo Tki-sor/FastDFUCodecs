@@ -1,0 +1,5 @@
+Minecraft 1.21.1 NeoForge 21.1.238 offline geometry  Java 21.0.12.1+1-LTS-4
+SupportGrid.covers vs Shapes.joinIsNotEmpty with BooleanOp.ONLY_SECOND
+seed=257 axes=1,2,4,8 combinations=64 trials_per_grid_size=80
+cubes=5120 directional_faces=30720 slice_shapes=21676
+center_true=8088 rigid_true=5348 checks=71680 mismatches=0

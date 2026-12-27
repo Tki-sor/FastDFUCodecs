@@ -1,0 +1,8 @@
+first_diagnostic_sha256=D0D857F0C6A7BAC5A0B7301F10848DC675898D8EBACFCE9874DCDF403481B160
+release_sha256=426E18F26F403CB8979DA4B253C7F552F9CEBC9345FB9B0DB725CEF3BFA0C3D3
+before_entries=153 after_entries=153
+changed_or_added_or_removed=4
+dev/fastdfu/VoxelCache.class
+dev/fastdfu/VoxelCache$Image.class
+dev/fastdfu/VoxelCache$Query.class
+dev/fastdfu/VoxelCache$Value.class

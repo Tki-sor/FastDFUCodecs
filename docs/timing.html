@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast DFU Codecs · 启动和重载对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f5;color:#1a2b35;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1070px;margin:auto;padding:38px 28px}header{display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{font-weight:750;letter-spacing:.04em;color:#116955}.version{font-size:13px;color:#52636b}
+h1{letter-spacing:-.03em;font-size:clamp(25px,4vw,38px);line-height:1.28;margin:26px 0 8px}
+h2{font-size:19px;margin:0 0 8px}p{margin:0 0 12px;color:#4e5e67}
+.controls,.metrics,.summary{display:flex;gap:14px;flex-wrap:wrap}
+.controls{margin:20px 0}.controls label{font-size:13px;flex:1;min-width:220px;font-weight:650}
+select{display:block;width:100%;margin-top:5px;font:inherit;font-size:15px;color:#183845;background:white;padding:12px;border-radius:7px;border:1px solid #b8c7c8}
+.panel,.metrics section{border:1px solid #d9e2df;background:white;border-radius:12px;padding:20px}
+.metrics section{flex:1;min-width:180px}.metrics b{display:block;font-size:clamp(21px,3vw,30px);line-height:1.7;white-space:nowrap;letter-spacing:-.02em}
+small,.axis{font-size:13px;color:#52636b}.pos{color:#08735e}.neg{color:#ad451e}
+.panel{margin-top:14px}.summary{align-items:center;justify-content:space-between}
+.axis,.row{display:grid;grid-template-columns:134px minmax(100px,1fr) 90px;gap:14px;align-items:center}
+.row{min-height:37px;border-top:1px solid #eff2f2}.row:last-child{border-bottom:1px solid #eff2f2}
+.row>span:last-child,.axis>span:last-child{text-align:right}
+.track{position:relative;height:36px;background:linear-gradient(90deg,#fbf1eb 0%,#fdfbf9 50%,#f7fcfa 50%,#edf8f4 100%)}
+.track:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid #75848d}
+.track i{position:absolute;top:11px;height:14px;border-radius:3px}.track .pos{background:#13836b}.track .neg{background:#c65d33}
+.axis{margin:13px 0 5px}.axis div{display:flex;justify-content:space-between}
+details{margin-top:20px}summary{cursor:pointer;font-weight:650;color:#185b64}.table{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;margin-top:12px}
+th,td{padding:7px 10px;border-bottom:1px solid #e7edeb;text-align:right}
+th:first-child,td:first-child{text-align:left}th{background:#f3f7f6}
+.reading{padding:17px 19px;border-left:4px solid #617c89;margin:17px 0 0;background:#ecf2f5;color:#314b57}
+footer{margin-top:20px;color:#53626b;font-size:13px}a{color:#086e60}
+@media(max-width:630px){main{padding:22px 13px}.metrics{gap:8px}.metrics section{min-width:145px;padding:12px}.panel{padding:14px}.axis,.row{grid-template-columns:64px minmax(80px,1fr) 70px;gap:6px;font-size:12px}.row small{display:none}.axis{font-size:11px}.axis div span:nth-child(2){display:none}.brand{font-size:14px}}
+</style>
+<main>
+<header><span class="brand">FAST DFU CODECS</span><span class="version">0.1.2-experimental</span></header>
+<h1>同一批数据，启动和重载各花了多久？</h1>
+<p>Minecraft 1.21.1 · NeoForge 21.1.238 · GameTest 服务端 · JVM 独立启动</p>
+<div class="controls">
+<label>数据包规模<select id="load"><option value="ordinary">常规组 · 1,400 条进度</option><option value="expanded">扩展组 · 加载额外进度包</option></select></label>
+<label>计时阶段<select id="metric"><option value="reload1_6">每次重载平均耗时 · 全部六次</option><option value="startup">启动至测试世界就绪</option><option value="reload1">首次重载</option><option value="reload2_6">后续重载平均耗时 · 第二至第六次</option></select></label>
+</div>
+<div id="stats" class="metrics" aria-live="polite"></div>
+<article class="panel">
+<div class="summary"><h2>每对 JVM 的时间差</h2><small id="wins"></small></div>
+<p><span class="neg">← 新版更慢</span>　<span class="pos">新版更快 →</span>　每行比较相邻两次启动，正值表示节省时间。</p>
+<div id="plot"></div>
+<p class="reading" id="reading"></p>
+<details><summary>查看启动顺序、单对影响和逐对耗时</summary><p id="order"></p><div class="table" id="raw"></div></details>
+</article>
+<footer>
+<p>“基线”指同一 NeoForge 环境只装测试夹具。“新版”增加默认配置的 Fast DFU Codecs。两组都使用相同世界种子、384 个放置特征和 1,291 条配方。相邻两对交换启动顺序。计时期间关闭 JFR 和模组诊断。</p>
+<p>每个 JVM 的重载先求均值，再按 JVM 配对。95% 区间用整对重采样 100,000 次计算。双侧 p 值采用配对符号翻转检验，未针对多个指标调整。结果仅适用于本机的这一测试环境。</p>
+<a href="performance.md">测量方法</a>　<a id="csv">逐次原始数据</a>　<a href="evidence/hotspots/README.md">JFR 热点</a>
+</footer>
+</main>
+<script type="application/json" id="payload">{"ordinary":{"stats":[{"metric":"startup","pairs":"10","baseline_mean_ms":"15143.900000","plan_mean_ms":"15370.200000","baseline_median_ms":"15227.500000","plan_median_ms":"15631.000000","mean_saved_ms":"-226.300000","median_saved_ms":"-125.500000","saved_pct":"-1.494331","plan_faster_pairs":"4","ties":"0","ci95_saved_ms_low":"-781.900000","ci95_saved_ms_high":"277.900000","ci95_saved_pct_low":"-5.316935","ci95_saved_pct_high":"1.775273","p_two_sided":"0.4609375"},{"metric":"reload1","pairs":"10","baseline_mean_ms":"852.802800","plan_mean_ms":"758.410400","baseline_median_ms":"855.383000","plan_median_ms":"749.946000","mean_saved_ms":"94.392400","median_saved_ms":"94.830000","saved_pct":"11.068491","plan_faster_pairs":"9","ties":"0","ci95_saved_ms_low":"22.906835","ci95_saved_ms_high":"162.674622","ci95_saved_pct_low":"2.809874","ci95_saved_pct_high":"18.255149","p_two_sided":"0.033203125"},{"metric":"reload2_6","pairs":"10","baseline_mean_ms":"704.418560","plan_mean_ms":"588.659880","baseline_median_ms":"706.217200","plan_median_ms":"572.127200","mean_saved_ms":"115.758680","median_saved_ms":"148.970200","saved_pct":"16.433224","plan_faster_pairs":"8","ties":"0","ci95_saved_ms_low":"30.077020","ci95_saved_ms_high":"193.459100","ci95_saved_pct_low":"4.368354","ci95_saved_pct_high":"26.706855","p_two_sided":"0.037109375"},{"metric":"reload1_6","pairs":"10","baseline_mean_ms":"729.149267","plan_mean_ms":"616.951633","baseline_median_ms":"729.238500","plan_median_ms":"607.440750","mean_saved_ms":"112.197633","median_saved_ms":"129.127583","saved_pct":"15.387471","plan_faster_pairs":"8","ties":"0","ci95_saved_ms_low":"35.531347","ci95_saved_ms_high":"181.707550","ci95_saved_pct_low":"4.983350","ci95_saved_pct_high":"24.317835","p_two_sided":"0.0234375"}],"trials":[{"trial":"0","order":"1","mode":"baseline","ready_ms":"16776","reload1_ms":"966.223","reload2_ms":"662.852","reload3_ms":"717.392","reload4_ms":"739.281","reload5_ms":"666.331","reload6_ms":"616.755"},{"trial":"0","order":"2","mode":"plan","ready_ms":"15862","reload1_ms":"662.224","reload2_ms":"491.220","reload3_ms":"437.956","reload4_ms":"473.984","reload5_ms":"420.279","reload6_ms":"522.743"},{"trial":"1","order":"1","mode":"plan","ready_ms":"13463","reload1_ms":"788.086","reload2_ms":"513.098","reload3_ms":"485.928","reload4_ms":"422.257","reload5_ms":"435.192","reload6_ms":"424.831"},{"trial":"1","order":"2","mode":"baseline","ready_ms":"12616","reload1_ms":"860.385","reload2_ms":"786.759","reload3_ms":"814.234","reload4_ms":"702.080","reload5_ms":"848.529","reload6_ms":"740.704"},{"trial":"2","order":"1","mode":"baseline","ready_ms":"15581","reload1_ms":"801.265","reload2_ms":"720.785","reload3_ms":"641.055","reload4_ms":"669.379","reload5_ms":"715.705","reload6_ms":"614.337"},{"trial":"2","order":"2","mode":"plan","ready_ms":"15709","reload1_ms":"746.089","reload2_ms":"796.971","reload3_ms":"554.335","reload4_ms":"556.080","reload5_ms":"526.189","reload6_ms":"551.494"},{"trial":"3","order":"1","mode":"plan","ready_ms":"16249","reload1_ms":"738.694","reload2_ms":"545.962","reload3_ms":"642.756","reload4_ms":"519.800","reload5_ms":"610.266","reload6_ms":"542.854"},{"trial":"3","order":"2","mode":"baseline","ready_ms":"15025","reload1_ms":"910.927","reload2_ms":"860.351","reload3_ms":"931.349","reload4_ms":"701.444","reload5_ms":"633.779","reload6_ms":"708.119"},{"trial":"4","order":"1","mode":"baseline","ready_ms":"14523","reload1_ms":"766.183","reload2_ms":"750.742","reload3_ms":"804.840","reload4_ms":"720.442","reload5_ms":"728.369","reload6_ms":"698.697"},{"trial":"4","order":"2","mode":"plan","ready_ms":"14837","reload1_ms":"648.822","reload2_ms":"565.746","reload3_ms":"530.873","reload4_ms":"578.526","reload5_ms":"542.916","reload6_ms":"513.683"},{"trial":"5","order":"1","mode":"plan","ready_ms":"15553","reload1_ms":"705.136","reload2_ms":"617.257","reload3_ms":"529.731","reload4_ms":"471.045","reload5_ms":"590.506","reload6_ms":"504.297"},{"trial":"5","order":"2","mode":"baseline","ready_ms":"15430","reload1_ms":"743.907","reload2_ms":"794.868","reload3_ms":"722.895","reload4_ms":"734.969","reload5_ms":"696.421","reload6_ms":"688.968"},{"trial":"6","order":"1","mode":"baseline","ready_ms":"15804","reload1_ms":"924.987","reload2_ms":"794.014","reload3_ms":"707.416","reload4_ms":"695.156","reload5_ms":"565.341","reload6_ms":"624.053"},{"trial":"6","order":"2","mode":"plan","ready_ms":"15521","reload1_ms":"753.803","reload2_ms":"592.784","reload3_ms":"740.956","reload4_ms":"564.437","reload5_ms":"558.335","reload6_ms":"552.046"},{"trial":"7","order":"1","mode":"plan","ready_ms":"14399","reload1_ms":"829.323","reload2_ms":"651.692","reload3_ms":"565.029","reload4_ms":"549.773","reload5_ms":"515.055","reload6_ms":"578.085"},{"trial":"7","order":"2","mode":"baseline","ready_ms":"14892","reload1_ms":"850.381","reload2_ms":"615.054","reload3_ms":"687.004","reload4_ms":"609.535","reload5_ms":"749.362","reload6_ms":"763.096"},{"trial":"8","order":"1","mode":"baseline","ready_ms":"14343","reload1_ms":"737.519","reload2_ms":"623.858","reload3_ms":"596.719","reload4_ms":"574.068","reload5_ms":"533.400","reload6_ms":"538.186"},{"trial":"8","order":"2","mode":"plan","ready_ms":"16328","reload1_ms":"882.680","reload2_ms":"729.962","reload3_ms":"705.977","reload4_ms":"638.625","reload5_ms":"571.320","reload6_ms":"610.755"},{"trial":"9","order":"1","mode":"plan","ready_ms":"15781","reload1_ms":"829.247","reload2_ms":"709.106","reload3_ms":"997.659","reload4_ms":"1043.554","reload5_ms":"998.242","reload6_ms":"640.827"},{"trial":"9","order":"2","mode":"baseline","ready_ms":"16449","reload1_ms":"966.251","reload2_ms":"837.459","reload3_ms":"807.264","reload4_ms":"703.592","reload5_ms":"725.568","reload6_ms":"638.352"}],"extra":0},"expanded":{"stats":[{"metric":"startup","pairs":"6","baseline_mean_ms":"16930.833333","plan_mean_ms":"16987.500000","baseline_median_ms":"17125.500000","plan_median_ms":"16694.000000","mean_saved_ms":"-56.666667","median_saved_ms":"311.500000","saved_pct":"-0.334695","plan_faster_pairs":"4","ties":"0","ci95_saved_ms_low":"-1240.666667","ci95_saved_ms_high":"967.500000","ci95_saved_pct_low":"-7.220315","ci95_saved_pct_high":"5.615749","p_two_sided":"0.9375"},{"metric":"reload1","pairs":"6","baseline_mean_ms":"1295.012833","plan_mean_ms":"937.330000","baseline_median_ms":"1232.006000","plan_median_ms":"908.916000","mean_saved_ms":"357.682833","median_saved_ms":"207.442500","saved_pct":"27.620022","plan_faster_pairs":"6","ties":"0","ci95_saved_ms_low":"110.291667","ci95_saved_ms_high":"691.681333","ci95_saved_pct_low":"10.188057","ci95_saved_pct_high":"43.274209","p_two_sided":"0.03125"},{"metric":"reload2_6","pairs":"6","baseline_mean_ms":"914.153900","plan_mean_ms":"770.903333","baseline_median_ms":"884.244000","plan_median_ms":"766.483200","mean_saved_ms":"143.250567","median_saved_ms":"148.167600","saved_pct":"15.670290","plan_faster_pairs":"5","ties":"0","ci95_saved_ms_low":"57.949200","ci95_saved_ms_high":"214.928600","ci95_saved_pct_low":"6.428265","ci95_saved_pct_high":"22.718447","p_two_sided":"0.0625"},{"metric":"reload1_6","pairs":"6","baseline_mean_ms":"977.630389","plan_mean_ms":"798.641111","baseline_median_ms":"954.034833","plan_median_ms":"804.815250","mean_saved_ms":"178.989278","median_saved_ms":"156.325000","saved_pct":"18.308481","plan_faster_pairs":"5","ties":"0","ci95_saved_ms_low":"84.231500","ci95_saved_ms_high":"287.807722","ci95_saved_pct_low":"9.002346","ci95_saved_pct_high":"26.253911","p_two_sided":"0.0625"}],"trials":[{"trial":"0","order":"1","mode":"baseline","ready_ms":"16013","reload1_ms":"910.350","reload2_ms":"829.365","reload3_ms":"728.750","reload4_ms":"829.159","reload5_ms":"860.103","reload6_ms":"804.098"},{"trial":"0","order":"2","mode":"plan","ready_ms":"17087","reload1_ms":"907.285","reload2_ms":"788.245","reload3_ms":"632.058","reload4_ms":"652.221","reload5_ms":"604.738","reload6_ms":"547.040"},{"trial":"1","order":"1","mode":"plan","ready_ms":"16301","reload1_ms":"1065.954","reload2_ms":"953.185","reload3_ms":"1261.298","reload4_ms":"811.469","reload5_ms":"1004.772","reload6_ms":"664.662"},{"trial":"1","order":"2","mode":"baseline","ready_ms":"18227","reload1_ms":"1254.037","reload2_ms":"1064.384","reload3_ms":"828.583","reload4_ms":"976.096","reload5_ms":"782.928","reload6_ms":"809.637"},{"trial":"2","order":"1","mode":"baseline","ready_ms":"18154","reload1_ms":"2063.485","reload2_ms":"1394.105","reload3_ms":"1300.014","reload4_ms":"1282.695","reload5_ms":"1035.194","reload6_ms":"904.888"},{"trial":"2","order":"2","mode":"plan","ready_ms":"17749","reload1_ms":"910.547","reload2_ms":"872.078","reload3_ms":"996.789","reload4_ms":"946.825","reload5_ms":"926.667","reload6_ms":"837.783"},{"trial":"3","order":"1","mode":"plan","ready_ms":"19820","reload1_ms":"1096.173","reload2_ms":"821.715","reload3_ms":"853.771","reload4_ms":"757.013","reload5_ms":"719.395","reload6_ms":"716.381"},{"trial":"3","order":"2","mode":"baseline","ready_ms":"17340","reload1_ms":"1209.975","reload2_ms":"919.473","reload3_ms":"940.080","reload4_ms":"875.715","reload5_ms":"925.907","reload6_ms":"861.603"},{"trial":"4","order":"1","mode":"baseline","ready_ms":"16911","reload1_ms":"1358.185","reload2_ms":"1084.365","reload3_ms":"896.415","reload4_ms":"742.329","reload5_ms":"848.530","reload6_ms":"809.173"},{"trial":"4","order":"2","mode":"plan","ready_ms":"16246","reload1_ms":"896.778","reload2_ms":"895.185","reload3_ms":"888.406","reload4_ms":"775.916","reload5_ms":"699.480","reload6_ms":"537.570"},{"trial":"5","order":"1","mode":"plan","ready_ms":"14722","reload1_ms":"747.243","reload2_ms":"594.184","reload3_ms":"636.331","reload4_ms":"578.805","reload5_ms":"564.083","reload6_ms":"589.035"},{"trial":"5","order":"2","mode":"baseline","ready_ms":"14940","reload1_ms":"974.045","reload2_ms":"930.417","reload3_ms":"856.281","reload4_ms":"814.088","reload5_ms":"790.861","reload6_ms":"699.381"}],"extra":2048}}</script>
+<script>
+const $=id=>document.getElementById(id);
+const data=JSON.parse($("payload").textContent);
+$("load").options[1].textContent="扩展组 · "+(1400+data.expanded.extra).toLocaleString("en-US")+" 条进度";
+function draw(){
+  const key=$("load").value, metric=$("metric").value, group=data[key], startup=metric==="startup";
+  const v=group.stats.find(t=>t.metric===metric);
+  const fmt=x=>(+x/(startup?1000:1)).toFixed(startup?3:1);
+  const unit=startup?"秒":"毫秒", sign=x=>(x>0?"+":"")+fmt(x);
+  const diff=+v.mean_saved_ms, shade=x=>x>=0?"pos":"neg";
+  const value=row=>{
+    if(startup)return +row.ready_ms;
+    const start=metric==="reload2_6"?2:1, end=metric==="reload1"?1:6;
+    let s=0;
+    for(let i=start;i<=end;i++)s+=+row["reload"+i+"_ms"];
+    return s/(end-start+1);
+  };
+  const pairs=group.trials.filter(t=>t.mode==="baseline").map(b=>{
+     const p=group.trials.find(t=>t.trial===b.trial&&t.mode==="plan");
+     return {n:+b.trial+1, first:+b.order===1?"基线":"新版", b:value(b), p:value(p), d:value(b)-value(p)};
+  });
+  const card=(title,num,detail,cl="")=>'<section><small>'+title+'</small><b class="'+cl+'">'+num+'</b><small>'+detail+'</small></section>';
+  $("stats").innerHTML=card("基线平均",fmt(v.baseline_mean_ms)+" "+unit,"中位数 "+fmt(v.baseline_median_ms)+" "+unit)
+     +card("新版平均",fmt(v.plan_mean_ms)+" "+unit,"中位数 "+fmt(v.plan_median_ms)+" "+unit)
+     +card(diff>=0?"平均节省":"平均多用",Math.abs(+v.saved_pct).toFixed(1)+"%",fmt(Math.abs(diff))+" "+unit,shade(diff));
+  $("wins").textContent=v.plan_faster_pairs+" / "+v.pairs+" 对新版更快";
+  const top=Math.max(1,...pairs.map(t=>Math.abs(t.d)));
+  const axis='<div class="axis"><span>序号 · 先启动</span><div><span>−'+fmt(top)+'</span><span>0</span><span>+'+fmt(top)+'</span></div><span>'+unit+'</span></div>';
+  $("plot").innerHTML=axis+pairs.map(t=>{
+      const w=Math.abs(t.d)/top*50;
+      return '<div class="row"><span>'+String(t.n).padStart(2,"0")+' <small>· '+t.first+'先</small></span><div class="track" title="基线 '+fmt(t.b)+' → 新版 '+fmt(t.p)+' '+unit+'"><i class="'+shade(t.d)+'" style="left:'+(t.d<0?50-w:50)+'%;width:'+w+'%"></i></div><span class="'+shade(t.d)+'">'+sign(t.d)+'</span></div>';
+  }).join("");
+  const lo=+v.ci95_saved_ms_low, hi=+v.ci95_saved_ms_high;
+  $("reading").textContent="平均节省量的 95% 区间为 "+sign(lo)+" 至 "+sign(hi)+" "+unit+"，双侧 p = "+(+v.p_two_sided).toFixed(4)+"。"+(lo<=0&&hi>=0?"区间包含零，这批数据还不能确定变化方向。":"这是本批样本的区间估计。");
+  const percent=rows=>100*rows.reduce((a,t)=>a+t.d,0)/rows.reduce((a,t)=>a+t.b,0);
+  if(pairs.length>1){
+     const withoutOne=pairs.map(r=>percent(pairs.filter(t=>t!==r)));
+     const byOrder=["基线","新版"].map(first=>first+"先启动时节省 "+percent(pairs.filter(t=>t.first===first)).toFixed(1)+"%");
+     $("order").textContent=byOrder.join("，")+"。轮流去掉任意一对后，节省率范围为 "+Math.min(...withoutOne).toFixed(1)+"% 至 "+Math.max(...withoutOne).toFixed(1)+"%。负值代表耗时增加。";
+  }else $("order").textContent="仅有一对，无法按顺序分组。";
+  $("raw").innerHTML='<table><thead><tr><th>配对</th><th>先启动</th><th>基线（'+unit+'）</th><th>新版（'+unit+'）</th><th>节省（'+unit+'）</th></tr></thead><tbody>'+pairs.map(t=>'<tr><td>'+t.n+'</td><td>'+t.first+'</td><td>'+fmt(t.b)+'</td><td>'+fmt(t.p)+'</td><td>'+sign(t.d)+'</td></tr>').join("")+'</tbody></table>';
+  $("csv").href="evidence/timing/"+key+".csv";
+}
+$("load").onchange=$("metric").onchange=draw;
+draw();
+</script>
+</html>
+
