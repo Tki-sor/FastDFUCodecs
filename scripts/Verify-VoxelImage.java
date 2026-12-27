@@ -10,13 +10,17 @@ import java.util.HashSet;
 import java.util.zip.CRC32C;
 
 /**
- * JDK 21+. Run with java scripts/Verify-VoxelImage.java path/to/voxel-v1.bin
- * Independent, read-only check of the FDVX v1 image. No game or mod classes are loaded.
+ * JDK 21+. Run with java scripts/Verify-VoxelImage.java path/to/voxel-v2.bin
+ * Independent, read-only check of FDVX v1/v2 images. No game or mod classes are loaded.
+ * Append --records to compare entries irrespective of format, compression and file order.
  */
 class VerifyVoxelImage {
     private int entries, duplicates, badBounds, badRecords;
     private long voxels, badBits;
     private String crc = "unchecked";
+    private int version;
+    private boolean canonical;
+    private String records;
 
     private static void require(boolean valid, String error) throws IOException {
         if (!valid) throw new IOException(error);
@@ -120,12 +124,19 @@ class VerifyVoxelImage {
             int size = in.getInt(4);
             require(size >= 16 && size <= 64 * 1024 * 1024 && in.limit() <= (16 << 20), "invalid_packed_length");
             byte[] plain = new byte[size];
-            try (var stream = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(in.array(),8,in.limit()-8))) {
+            var inflater = new java.util.zip.Inflater();
+            try (var stream = new java.util.zip.InflaterInputStream(
+                    new java.io.ByteArrayInputStream(in.array(),8,in.limit()-8),inflater,64*1024)) {
                 require(stream.readNBytes(plain,0,size) == size && stream.read() == -1, "wrong_expanded_size");
+                require(inflater.finished() && inflater.getBytesRead() == in.limit()-8, "trailing_compressed_bytes");
+            } finally {
+                inflater.end();
             }
             in=ByteBuffer.wrap(plain);
         }
-        require(in.getInt() == 0x46445658 && in.getInt() == 1, "invalid_header");
+        require(in.getInt() == 0x46445658, "invalid_header");
+        version = in.getInt();
+        require(version == 1 || version == 2, "invalid_version");
         int count = in.getInt();
         require(count >= 0 && count <= 32_768, "invalid_entry_count");
         long expected = Integer.toUnsignedLong(in.getInt());
@@ -134,15 +145,35 @@ class VerifyVoxelImage {
         crc = checksum.getValue() == expected ? "ok" : "mismatch";
         require(checksum.getValue() == expected, "bad_crc");
         var keys = new HashSet<ByteBuffer>();
-        for (int n = 0; n < count; n++) check(in, keys);
+        ByteBuffer[] bodies = canonical ? new ByteBuffer[count] : null;
+        for (int n = 0; n < count; n++) {
+            int start = in.position();
+            check(in, keys);
+            if (canonical) bodies[n] = in.slice(start,in.position()-start).asReadOnlyBuffer();
+        }
         require(!in.hasRemaining(), "trailing_bytes");
+        if (canonical) {
+            // Signed byte lexicographic order. Hash a big-endian length and all
+            // record bytes for each independent input, result and six bounds.
+            java.util.Arrays.sort(bodies);
+            java.security.MessageDigest digest;
+            try { digest = java.security.MessageDigest.getInstance("SHA-256"); }
+            catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+            var length = ByteBuffer.allocate(4);
+            for (var body : bodies) {
+                digest.update(length.clear().putInt(body.remaining()).flip());
+                digest.update(body);
+            }
+            records = java.util.HexFormat.of().withUpperCase().formatHex(digest.digest());
+        }
     }
 
     public static void main(String[] args) {
         var test = new VerifyVoxelImage();
         String problem = null;
         try {
-            require(args.length == 1, "expected_one_image");
+            test.canonical = args.length == 2 && args[1].equals("--records");
+            require(args.length == 1 || test.canonical, "expected_one_image");
             test.verify(Path.of(args[0]));
         } catch (BufferUnderflowException e) {
             problem = "truncated_record";
@@ -152,8 +183,9 @@ class VerifyVoxelImage {
                     && e.getMessage().matches("[a-z_]+") ? e.getMessage() : e.getClass().getSimpleName();
         }
         int errors = test.badRecords + (problem == null ? 0 : 1);
-        System.out.println("FDVX-v1 crc32c=" + test.crc + " entries=" + test.entries + " voxels=" + test.voxels
+        System.out.println("FDVX-v" + test.version + " crc32c=" + test.crc + " entries=" + test.entries + " voxels=" + test.voxels
                 + " duplicates=" + test.duplicates + " bitErrors=" + test.badBits + " boundErrors=" + test.badBounds
+                + (test.records == null ? "" : " records_sha256=" + test.records)
                 + " errors=" + errors + (problem == null ? "" : " failure=" + problem));
         if (errors != 0) System.exit(1);
     }

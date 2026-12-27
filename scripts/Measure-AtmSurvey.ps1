@@ -66,7 +66,14 @@ foreach($t in $plan){
     if(!(Test-Path -LiteralPath "$trial/complete") -or !(Test-Path -LiteralPath "$trial/latest.log") -or
          !(Test-Path -LiteralPath "$trial/process.csv")){throw 'Missing trial output'}
     $events=Get-Content -LiteralPath "$trial/probe.txt"
-    if($t.world -and !($events -cmatch '^\d+ inventory ')){throw "Missing post-reload check in $trial"}
+    if($t.world){
+        if(@($events -cmatch '^\d+ inventory ').Count -ne 1 -or ($events -cmatch '^\d+ inventory_error ') -or
+                @($events -cmatch '^\d+ recipe_ids count=[1-9]\d*$').Count -ne 1 -or
+                !(Test-Path -LiteralPath "$trial/recipe-ids.txt" -PathType Leaf) -or
+                !(Get-Item -LiteralPath "$trial/recipe-ids.txt").Length){
+            throw "Missing post-reload recipe check in $trial"
+        }
+    }
     $menu=($events -cmatch '^\d+ menu$')[0]
     "block=$($t.block) round=$($t.round) position=$($t.position) version=$($t.version) $menu"
 }

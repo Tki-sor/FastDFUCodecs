@@ -30,7 +30,10 @@ try {
     try {
         foreach ($file in ($files | Sort-Object FullName -Unique)) {
             $entry = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\','/')
-            if ($entry -match '(^|/)\.\.|\.jfr$|\.class$|\.log$|^build/(?!(?:libs|optional)/)') { throw "Unexpected path $entry" }
+            if ($entry -match '(^|/)\.\.|\.(jfr|class|log|fdj|far|hprof)$|^build/(?!(?:libs|optional)/)' -or
+                    $entry -match '(^|/)(recipe-ids\.txt|(link|recipe)-changes\.tsv|launch\.args|voxel-v[0-9]+\.bin)$') {
+                throw "Unexpected path $entry"
+            }
             $item = $zip.CreateEntry($entry)
             $item.LastWriteTime = [DateTimeOffset]::new(2000,1,1,0,0,0,[TimeSpan]::Zero)
             if ($entry -eq 'gradlew') { $item.ExternalAttributes = 0x01ed0000 }

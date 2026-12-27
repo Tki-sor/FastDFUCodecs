@@ -38,6 +38,7 @@ select{background:#fff;border:1px solid #bfcac8;border-radius:7px;padding:7px 12
 label select{margin-left:8px}
 #verdict{margin:15px 0 4px;font-weight:600}
 .note{max-width:96ch}
+#syncNote{border-left:3px solid var(--mute);padding:4px 12px;margin:12px 0;font-size:14px;max-width:86ch}
 #pairs{margin:24px 0 4px}
 .sides,.pair{display:grid;grid-template-columns:62px 1fr 92px 96px 99px;gap:12px}
 .sides div{display:flex;justify-content:space-between;font-weight:500}
@@ -88,6 +89,8 @@ footer a{margin-right:14px}
 <section>
 <div class="line"><h2 id="title"></h2><div class="selects"><label>查看指标<select id="metric"></select></label></div></div>
 <div id="verdict" aria-live="polite"></div><p id="interval" class="note"></p>
+<p id="influence" class="note"></p>
+<p id="syncNote" hidden></p>
 <div id="pairs"></div>
 <p class="note">横条以零为中心，向右表示用时或占用减少。点击上方卡片或下方指标名可切换图表。</p>
 </section>
@@ -123,7 +126,7 @@ const el=id=>document.getElementById(id),fmt=(x,n=2)=>formatters[n].format(Numbe
 const versions=[...new Set(trials.map(t=>t.version))].sort((a,b)=>a==='none'?-1:b==='none'?1:a.localeCompare(b,'en',{numeric:true}));
 const release=versions.at(-1);
 el('version').textContent=release;
-el('sources').innerHTML=[['trials','逐次数据'],['startup-windows','启动阶段'],['metrics','内存快照'],['summary','配对摘要'],['pairs','逐组差值']].map(([file,label])=>'<a href="evidence/'+release+'/direct/'+file+'.csv">'+label+'</a>').join('');
+el('sources').innerHTML=[['trials','逐次数据'],['startup-windows','启动阶段'],['metrics','内存快照'],['summary','配对摘要'],['pairs','逐组差值'],['cycles','分轮换周期汇总'],['issues','同步与异常'],['sync-sensitivity','剔除异常配对后']].map(([file,label])=>'<a href="evidence/'+release+'/direct/'+file+'.csv">'+label+'</a>').join('');
 for(let j=versions.length-1;j>0;j--)for(const a of versions.slice(0,j)){
  const b=versions[j];
  el('compare').add(new Option(name(a)+' → '+name(b),a+'/'+b));
@@ -203,10 +206,19 @@ function draw(){
  const diff=Number(s.ref_minus_candidate_mean);
  el('verdict').textContent=name(b)+' 比 '+name(a)+' 平均'+(diff>0?'减少 ':diff<0?'增加 ':'变化 ')+abs(m,diff)+' '+m.unit+'，'+s.lower+' / '+s.n+' 组更低。';
  el('interval').textContent='两版中位数 '+pretty(m,s.reference_median)+' → '+pretty(m,s.candidate_median)+' '+m.unit+'　·　配对差值中位数 '+delta(m,s.paired_median)+' '+m.unit+(s.bootstrap_mean_lo?'　·　均值差的 95% 自助法区间 ['+delta(m,s.bootstrap_mean_lo)+', '+delta(m,s.bootstrap_mean_hi)+'] '+m.unit:'');
+ el('influence').textContent=s.leave_one_out_min?'依次去掉任一组后，平均差值范围为 ['+delta(m,s.leave_one_out_min)+', '+delta(m,s.leave_one_out_max)+'] '+m.unit+'。上方均值包含全部 '+s.n+' 组。':'';
+ const marked=t=>m.phase!=='menu'&&Number(t.sync_issue)===1;
+ const flagged=new Set(ts.filter(t=>marked(t)&&(t.version===a||t.version===b)).map(t=>Number(t.block)));
+ const clean=indices.filter(i=>!flagged.has(i));
+ const note=el('syncNote');
+ note.hidden=flagged.size===0;
+ note.textContent=flagged.size?'带星号的 '+flagged.size+' 组中，至少一方出现动态注册表同步错误、记录不完整或词缀数量不符。主结果保留全部组。'+
+  (clean.length?'去掉这些配对后，余下 '+clean.length+' 组的平均差值为 '+delta(m,clean.reduce((sum,i)=>sum+value(a,i)-value(b,i),0)/clean.length)+' '+m.unit+'。':'没有可单独比较的剩余组。')+
+  '按整次进档和重载标记，异常可能晚于所选计时点。':'';
  const diffs=indices.map(i=>value(a,i)-value(b,i)),bound=Math.max(1e-6,...diffs.map(Math.abs));
  el('pairs').innerHTML='<div class="sides"><span>组</span><div><b>增加</b><b>0</b><b>减少</b></div><span>'+name(a)+'</span><span>'+name(b)+'</span><span>差值</span></div>'+indices.map((i,j)=>{
   const d=diffs[j],w=48*Math.abs(d)/bound;
-  return '<div class="pair"><span>'+String(i).padStart(2,'0')+'</span><div class="track"><div class="'+sign(d)+'" style="width:'+w+'%;left:'+(d>=0?50:50-w)+'%"></div></div><span>'+pretty(m,value(a,i))+'</span><span>'+pretty(m,value(b,i))+'</span><strong class="'+sign(d)+'">'+delta(m,d)+'</strong></div>';
+  return '<div class="pair"><span>'+String(i).padStart(2,'0')+(flagged.has(i)?'*':'')+'</span><div class="track"><div class="'+sign(d)+'" style="width:'+w+'%;left:'+(d>=0?50:50-w)+'%"></div></div><span>'+pretty(m,value(a,i))+'</span><span>'+pretty(m,value(b,i))+'</span><strong class="'+sign(d)+'">'+delta(m,d)+'</strong></div>';
  }).join('');
  el('columns').innerHTML=['指标',...versions.map(name),name(a)+' − '+name(b),'减少组数'].map(x=>'<th>'+x+'</th>').join('');
  el('all').innerHTML=metrics.map((x,i)=>{
@@ -216,9 +228,10 @@ function draw(){
  }).join('');
  el('activeMetric').textContent=m.label+'（'+m.unit+'）';
  el('details').textContent='本表按每组实际启动顺序列出。CPU 和累计分配统计'+({menu:'启动到菜单',entry:'进档',reload:'重载请求到客户端就绪'})[m.phase]+'期间的增量，工作集和峰值取该阶段结束时。';
+ if(ts.some(marked))el('details').textContent+='版本后带星号表示本次进档或重载存在同步异常，详见下方同步与异常记录。';
  el('raw').innerHTML=ts.slice().sort((x,y)=>Number(x.block)-Number(y.block)||Number(x.position)-Number(y.position)).map(t=>{
   const get=k=>Number(t[m.phase+'_'+k]);
-  return '<tr><td>'+t.block+' / '+t.position+'</td><td>'+name(t.version)+'</td><td>'+pretty(m,t[m.key])+'</td><td>'+fmt(get('other_busy_pct'),1)+'%</td><td>'+fmt(get('cpu_ms')/1000)+' 秒</td><td>'+fmt(get('allocated_bytes')/1073741824)+' GiB</td><td>'+fmt(get('rss_bytes')/1073741824)+' GiB</td><td>'+fmt(get('peak_rss_bytes')/1073741824)+' GiB</td></tr>';
+  return '<tr><td>'+t.block+' / '+t.position+'</td><td>'+name(t.version)+(marked(t)?'*':'')+'</td><td>'+pretty(m,t[m.key])+'</td><td>'+fmt(get('other_busy_pct'),1)+'%</td><td>'+fmt(get('cpu_ms')/1000)+' 秒</td><td>'+fmt(get('allocated_bytes')/1073741824)+' GiB</td><td>'+fmt(get('rss_bytes')/1073741824)+' GiB</td><td>'+fmt(get('peak_rss_bytes')/1073741824)+' GiB</td></tr>';
  }).join('');
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-i]');if(!b)return;select(b.dataset.i);if(b.closest('tbody'))el('title').scrollIntoView({block:'center'})});

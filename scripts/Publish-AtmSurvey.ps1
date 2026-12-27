@@ -74,6 +74,23 @@ foreach($key in 'blocks','items','blocksTypes','itemsTypes','generated','generat
     if(!$models[0].$key -or @($models.$key|Sort-Object -Unique).Count -ne 1){throw "Model check failed for $key"}
 }
 if(@($models|Where-Object {[int]$_.stateCountDifferences -ne 0}).Count){throw 'Model generation dropped states'}
+# Key membership is invariant. Different processes can visit a property's
+# values in different orders, including in the 0.1.5 control. Record all
+# variants here and check order within a JVM in AtmModelCheck.verifySet().
+$variantCounts=foreach($label in @('all')+@($models.version|Sort-Object -Unique)){
+    $rows=if($label -eq 'all'){@($models)}else{@($models|Where-Object version -eq $label)}
+    $rows=@($rows)
+    foreach($key in 'generatedOrder','overridesTypes','permanentKeys','permanentTypes'){
+        if(@($rows|Where-Object {$_.$key -cnotmatch '^[a-fA-F0-9]{64}$'}).Count){throw "Missing $key"}
+    }
+    $permanent=$rows.permanent|ForEach-Object {[int]$_}|Measure-Object -Minimum -Maximum
+    [pscustomobject]@{version=$label;runs=$rows.Count;generated_keys=@($rows.generatedKeys|Sort-Object -Unique).Count;
+        generated_orders=@($rows.generatedOrder|Sort-Object -Unique).Count;override_keys=@($rows.overridesKeys|Sort-Object -Unique).Count;
+        override_types=@($rows.overridesTypes|Sort-Object -Unique).Count;permanent_min=$permanent.Minimum;
+        permanent_max=$permanent.Maximum;permanent_key_sets=@($rows.permanentKeys|Sort-Object -Unique).Count;
+        permanent_type_sets=@($rows.permanentTypes|Sort-Object -Unique).Count}
+}
+$variantCounts|Export-Csv -LiteralPath "$out/model-checks.csv" -Encoding utf8NoBOM
 foreach($s in Import-Csv -LiteralPath "$out/trials.csv"){
     $hooks=if($s.version -eq 'none'){0}else{8}
     if([int]$s.hooks -ne $hooks){throw 'Unexpected number of active game hooks'}
@@ -82,7 +99,9 @@ foreach($s in Import-Csv -LiteralPath "$out/trials.csv"){
     }
 }
 $opts=@('-XX:ActiveProcessorCount=2','-Xmx540m')
-& $java @opts "$PSScriptRoot/AtmSurveyStats.java" $out
+& $java @opts "$PSScriptRoot/AtmSurveyIssues.java" $Root $out
+if($LASTEXITCODE){throw 'Survey issue audit failed'}
+& $java @opts "$PSScriptRoot/AtmSurveyStats.java" --issues $out
 if($LASTEXITCODE){throw 'Summary calculation failed'}
 if(!$Companion -and !$MenuOnly){
     $inventory=@(Import-Csv -LiteralPath "$out/recipes.csv")
@@ -128,7 +147,22 @@ if($packs.Count -ne $dirs.Count -or @($packs.sha256_of_sorted_sha256|Sort-Object
     throw 'Missing or inconsistent game hashes'
 }
 if(!$Companion -and !$MenuOnly){
-    $data=@(Import-Csv -LiteralPath "$out/trials.csv")|ConvertTo-Json -Compress -AsArray
+    # Join on all three fields. CSV order need not match the display order.
+    $flags=@{}
+    foreach($issue in Import-Csv -LiteralPath "$out/issues.csv"){
+        $key=$issue.block,$issue.round,$issue.version -join '/'
+        if($flags.ContainsKey($key) -or $issue.sync_issue -cnotmatch '^[01]$'){throw 'Invalid HTML sync flag'}
+        $flags[$key]=[int]$issue.sync_issue
+    }
+    $htmlTrials=@(Import-Csv -LiteralPath "$out/trials.csv")
+    foreach($row in $htmlTrials){
+        $key=$row.block,$row.round,$row.version -join '/'
+        if(!$flags.ContainsKey($key)){throw 'Missing HTML sync flag'}
+        $row | Add-Member -NotePropertyName sync_issue -NotePropertyValue $flags[$key]
+        $flags.Remove($key)
+    }
+    if($flags.Count){throw 'Extra HTML sync flags'}
+    $data=$htmlTrials|ConvertTo-Json -Compress -AsArray
     $summary=@(Import-Csv -LiteralPath "$out/summary.csv")|ConvertTo-Json -Compress -AsArray
     $windows=@(Import-Csv -LiteralPath "$out/startup-windows.csv" | Select-Object block,round,version,window,wall_ms,cpu_ms)
     if($windows.Count -ne $plan.Count*15){throw 'Missing startup windows'}
