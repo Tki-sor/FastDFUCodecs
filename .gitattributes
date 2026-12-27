@@ -1,5 +1,7 @@
-* text=auto
+* text=auto eol=lf
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.zip binary
+# Preserve the exact resource bytes embedded in the 0.1.7 archives.
+src/main/resources/fastdfucodecs/factory-targets.properties -text
