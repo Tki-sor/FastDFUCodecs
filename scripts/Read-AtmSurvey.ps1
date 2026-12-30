@@ -6,12 +6,16 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [ValidateRange(1,36)][int]$Blocks=4,
     [switch]$Companion,
+    [switch]$Prefixes,
+    [switch]$NextPair,
+    [switch]$NextTrio,
     [switch]$MenuOnly,
     [switch]$Partial,
     [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio
+if($Prefixes){$Companion=$true}
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio -Prefixes:$Prefixes -NextPair:$NextPair -NextTrio:$NextTrio
 $target=(New-Item -ItemType Directory -Force -Path $Output).FullName
 function Read-AtmSurveyValues([string]$Line){
     $v=@{}
@@ -222,6 +226,27 @@ $rows=@(foreach($t in $plan){
         $recipes.Add((Get-AtmSurveyRow inventory))
     }else{
         $models.Add((Get-AtmSurveyRow model))
+    }
+    if($m.after_gc -ceq 'True'){
+        $check=Get-AtmSurveyKeys retained
+        $last=@($events -cmatch '^\d+ (model |inventory |retained )')
+        if($last.Count -ne 2 -or $last[-1] -cnotmatch '^(\d+) retained '){throw 'Expected post-check collection after inventory'}
+        $stamp=[long]$Matches[1]
+        $prior=[long]$last[0].Split(' ')[0]
+        foreach($column in 'heap_bytes','committed_bytes','nonheap_bytes','metaspace_bytes','classes','gc_ms'){
+            $row["postcheck_$column"]=$null
+        }
+        if($check.complete -ceq '1'){
+            if([long]$check.end -gt $stamp+2 -or ([long]$check.end-[long]$check.pause) -lt $prior-2 -or
+                    [long]$check.pause -lt 0 -or [long]$check.classes -le 0 -or
+                    [long]$check.heap -le 0 -or [long]$check.committed -lt [long]$check.heap -or
+                    [long]$check.metaspace -le 0 -or [long]$check.nonheap -lt [long]$check.metaspace){
+                throw 'Invalid post-check collection'
+            }
+            foreach($key in 'heap','committed','nonheap','metaspace'){$row["postcheck_${key}_bytes"]=[long]$check[$key]}
+            $row.postcheck_classes=[long]$check.classes
+            $row.postcheck_gc_ms=[long]$check.pause
+        }elseif($check.complete -cne '0'){throw 'Invalid post-check result'}
     }
     [pscustomobject]$row
 })

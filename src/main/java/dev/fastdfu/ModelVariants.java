@@ -8,7 +8,9 @@ import java.util.List;
 public final class ModelVariants {
     private static final int MAX_SCHEMAS = 2048;
     private int remainingSlots = 262144;
-    private int remainingChars = 8 * 1024 * 1024;
+    // Count UTF-16 code units independently of the VM's String encoding.
+    // The table stays local to this builder and its current reload.
+    private int remainingChars = 16 * 1024 * 1024;
     private final HashMap<List<List<String>>, String[]> variants = new HashMap<>();
 
     // Each axis is ModernFix's immutable list of lowercase "name=value" pairs. Its order

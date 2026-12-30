@@ -120,7 +120,9 @@ class CheckFactoryLink extends ClassLoader {
                         try { count=FactoryPatch.apply(n); }
                         catch(IllegalStateException e) {throw new AssertionError("Failed to patch "+key,e);}
                         require(count>0,key+" skipped");
-                        verifyEdits(parse(bytes),n,count);
+                        if(key.startsWith("cn.leolezury.eternalstarlight."))
+                            dev.fastdfu.transform.CheckStarlight.verifyEdits(parse(bytes),n,count);
+                        else verifyEdits(parse(bytes),n,count);
                         sites+=count;
                         it.remove();
                     }

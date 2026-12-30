@@ -4,19 +4,25 @@ param(
     [Parameter(Mandatory)][string]$JavaHome,
     [ValidateRange(1,36)][int]$Blocks=4,
     [switch]$Companion,
+    [switch]$Prefixes,
+    [switch]$NextPair,
+    [switch]$NextTrio,
+    [switch]$AfterGc,
     [switch]$MenuOnly,
     [switch]$ReusePackHashes,
+    [string]$RegionTemplate,
     [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs'),
     [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
+if($Prefixes){$Companion=$true}
 $java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
-$survey=@{Root=$Root;Blocks=$Blocks;Companion=$Companion;MenuOnly=$MenuOnly;LegacyTrio=$LegacyTrio}
+$survey=@{Root=$Root;Blocks=$Blocks;Companion=$Companion;MenuOnly=$MenuOnly;LegacyTrio=$LegacyTrio;Prefixes=$Prefixes;NextPair=$NextPair;NextTrio=$NextTrio}
 $plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" @survey
-$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes'} | Sort-Object -Unique)
+$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes','prefixes'} | Sort-Object -Unique)
 $candidate=$versions[-1]
 $base=Join-Path $OutputDirectory "evidence/$candidate"
-$out=if($Companion){Join-Path $base 'companion'}elseif($MenuOnly){Join-Path $base 'menu'}else{Join-Path $base 'direct'}
+$out=if($Prefixes){Join-Path $base 'prefixes'}elseif($Companion){Join-Path $base 'companion'}elseif($MenuOnly){Join-Path $base 'menu'}else{Join-Path $base 'direct'}
 New-Item -ItemType Directory -Path $out -Force|Out-Null
 $digests=@{none='none'}
 foreach($version in $versions){
@@ -26,8 +32,14 @@ foreach($version in $versions){
 if($Companion){
     $digests['opcodes']=$digests[$candidate]
     $agent=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-opcodes-$candidate-experimental.jar").Hash
+    if($Prefixes){
+        $digests['prefixes']=$digests[$candidate]
+        $prefixHash=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-prefixes-0.1.9-experimental.jar").Hash
+        $prefixRows=[Collections.Generic.List[object]]::new()
+    }
 }
-$probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/observe.jar").Hash
+$probeName=if($AfterGc){'aftergc.jar'}else{'observe.jar'}
+$probe=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/atm/$probeName").Hash
 $identity=@{}
 $launch=$null
 $sameArguments=$null
@@ -38,15 +50,23 @@ foreach($t in $plan){
     $trial="$dir/trials/$($t.round)"
     $m=ConvertFrom-StringData -StringData (Get-Content -LiteralPath "$trial/manifest.txt" -Raw)
     $log=Get-Content -LiteralPath "$trial/probe.txt"
-    $expected=if($t.version -eq 'opcodes'){$agent}else{'none'}
+    if(($m.after_gc -ceq 'True') -ne [bool]$AfterGc -or
+            @($log -cmatch '^\d+ retained ').Count -ne [int][bool]$AfterGc){throw "Wrong post-check observer in $trial"}
+    $expected=if($t.version -eq 'opcodes'){$agent}elseif($t.version -eq 'prefixes'){$prefixHash}else{'none'}
     if($m.probe_sha256 -cne $probe -or $m.mod_sha256 -cne $digests[$t.version] -or $m.agent_sha256 -cne $expected -or
         $m.java_sha256 -cne (Get-FileHash -LiteralPath $java).Hash -or $m.exit_code -ne '0' -or
         $m.record -ne 'False' -or $m.verify -ne 'False' -or $m.verify_models -ne 'False' -or
         ($log -cmatch '^\d+ (stats|diagnostics|failed|inventory_error|model_set) ') -or
         (Test-Path -LiteralPath "$trial/client.jfr")){throw "Unverified run $trial"}
-    if($t.version -eq 'opcodes' -and
+    if($t.version -in 'opcodes','prefixes' -and
        (!(Select-String -LiteralPath "$trial/stderr.log","$trial/console.log" -SimpleMatch '[fastdfu-opcodes] cached opcode names' -Quiet) -or
-         (Get-FileHash -LiteralPath "$dir/opcodes.jar").Hash -cne $agent)){throw "Agent inactive in $trial"}
+         (Get-FileHash -LiteralPath "$dir/opcodes.jar").Hash -cne $expected)){throw "Agent inactive in $trial"}
+    if($t.version -eq 'prefixes'){
+        $counts=& "$PSScriptRoot/Read-AtmPrefixes.ps1" -Trial $trial
+        $prefixRows.Add([pscustomobject]@{block=$t.block;round=$t.round;snapshots=$counts.snapshots;
+                scans=$counts.scans;skipped=$counts.skipped;targets=$counts.targets;
+                target_skipped=$counts.targetSkipped;target_fallback=$counts.targetFallback})
+    }
     if($m.args_sha256 -cne (Get-FileHash -LiteralPath "$dir/launch.args").Hash){throw 'Changed launch file'}
     if($t.round -eq 1){
         if([long]$m.cache_before_bytes -ne 0 -or ($m.cache_before_sha256 -and $m.cache_before_sha256 -cne 'none')){throw 'Prior cache'}
@@ -69,6 +89,21 @@ foreach($t in $plan){
     $launch=$stamp
 }
 & "$PSScriptRoot/Read-AtmSurvey.ps1" @survey -Output $out
+if($AfterGc){
+    $counts=foreach($group in (Import-Csv -LiteralPath "$out/trials.csv"|Group-Object round,version)){
+        $complete=@($group.Group|Where-Object {[long]$_.postcheck_heap_bytes -gt 0}).Count
+        if($complete -ne $group.Count){
+            Write-Warning "Post-check GC results missing in $($group.Name). Only complete paired series are summarized."
+        }
+        [pscustomobject]@{round=$group.Group[0].round;version=$group.Group[0].version;
+            launches=$group.Count;complete=$complete;missing=$group.Count-$complete}
+    }
+    $counts|Export-Csv -LiteralPath "$out/postcheck-counts.csv" -Encoding utf8NoBOM
+}
+if($Prefixes){
+    if($prefixRows.Count -ne 2*$Blocks){throw 'Missing prefix checks'}
+    $prefixRows|Export-Csv -LiteralPath "$out/prefix-counts.csv" -Encoding utf8NoBOM
+}
 $models=Import-Csv -LiteralPath "$out/models.csv"
 foreach($key in 'blocks','items','blocksTypes','itemsTypes','generated','generatedKeys','states','overrides','overridesKeys'){
     if(!$models[0].$key -or @($models.$key|Sort-Object -Unique).Count -ne 1){throw "Model check failed for $key"}
@@ -104,8 +139,14 @@ if($LASTEXITCODE){throw 'Survey issue audit failed'}
 & $java @opts "$PSScriptRoot/AtmSurveyStats.java" --issues $out
 if($LASTEXITCODE){throw 'Summary calculation failed'}
 if(!$Companion -and !$MenuOnly){
+    & $java @opts "$PSScriptRoot/AtmLootWindows.java" $Root $out
+    if($LASTEXITCODE){throw 'Loot phase audit failed'}
+    if($RegionTemplate){
+        & $java @opts "$PSScriptRoot/AtmRegionFiles.java" $Root $out $RegionTemplate
+        if($LASTEXITCODE){throw 'Region file audit failed'}
+    }
     $inventory=@(Import-Csv -LiteralPath "$out/recipes.csv")
-    $arms=@('none')+$versions
+    $arms=if($NextPair){$versions}else{@('none')+$versions}
     if($inventory.Count -ne $arms.Count*$Blocks){throw 'Missing post-reload JEI samples'}
     foreach($i in $inventory){
         if([long]$i.keys -le 0 -or [long]$i.links -le 0 -or [int]$i.smeltingLinks -le 0 -or
@@ -137,6 +178,9 @@ if(!$Companion -and !$MenuOnly){
     $report=& $java @opts "$PSScriptRoot/AtmSurveyRecipes.java" $Root $out $Blocks @arms
     if($LASTEXITCODE){throw 'Recipe comparison failed'}
     $report|Tee-Object -FilePath "$out/recipe-summary.txt"
+    if($AfterGc){
+        & "$PSScriptRoot/crafting/Check-AtmCrafting.ps1" -Root $Root -Report $out -JavaHome $JavaHome
+    }
 }
 $dirs=@($plan|Where-Object round -eq 1|ForEach-Object game)
 if(!$ReusePackHashes){
@@ -162,13 +206,53 @@ if(!$Companion -and !$MenuOnly){
         $flags.Remove($key)
     }
     if($flags.Count){throw 'Extra HTML sync flags'}
+    $loot=@{}
+    foreach($r in Import-Csv -LiteralPath "$out/loot-windows.csv"){
+        if($r.phase -cne 'reload_server'){continue}
+        $key=$r.block,$r.round,$r.version -join '/'
+        if($loot.ContainsKey($key) -or $r.contained -cnotmatch '^[01]$' -or
+            $r.map_with_force -cnotmatch '^[0-9]+$' -or ($r.contained -eq '1' -and
+            ($r.loot_ms -cnotmatch '^[0-9]+$' -or [long]$r.loot_ms -gt [double]$r.phase_ms))){
+            throw 'Invalid HTML loot data'
+        }
+        $loot[$key]=$r
+    }
+    $regions=@{}
+    if($RegionTemplate){
+        foreach($r in Import-Csv -LiteralPath "$out/region-files.csv"){
+            $key=$r.block,$r.round,$r.version -join '/'
+            if($regions.ContainsKey($key) -or $r.new_zero -cnotmatch '^[0-9]+$' -or
+                $r.missing_slots -cnotmatch '^[0-9]+$'){throw 'Invalid HTML region data'}
+            $regions[$key]=$r
+        }
+    }
+    foreach($row in $htmlTrials){
+        if($row.round -ne '2'){continue}
+        $key=$row.block,$row.round,$row.version -join '/'
+        if(!$loot.ContainsKey($key) -or [double]$loot[$key].phase_ms -ne [double]$row.reload_server_ms){
+            throw 'Missing or inconsistent HTML loot phase'
+        }
+        $duration=if($loot[$key].contained -eq '1'){[long]$loot[$key].loot_ms}
+        $row|Add-Member -NotePropertyName loot_scan_ms -NotePropertyValue $duration
+        $row|Add-Member -NotePropertyName loot_map_force -NotePropertyValue ([int]$loot[$key].map_with_force)
+        $loot.Remove($key)
+        if($RegionTemplate){
+            if(!$regions.ContainsKey($key)){throw 'Missing HTML region data'}
+            $row|Add-Member -NotePropertyName region_new_zero -NotePropertyValue ([int]$regions[$key].new_zero)
+            $row|Add-Member -NotePropertyName region_missing_slots -NotePropertyValue ([int]$regions[$key].missing_slots)
+            $regions.Remove($key)
+        }
+    }
+    if($loot.Count -or $regions.Count){throw 'Extra HTML world data'}
     $data=$htmlTrials|ConvertTo-Json -Compress -AsArray
     $summary=@(Import-Csv -LiteralPath "$out/summary.csv")|ConvertTo-Json -Compress -AsArray
     $windows=@(Import-Csv -LiteralPath "$out/startup-windows.csv" | Select-Object block,round,version,window,wall_ms,cpu_ms)
     if($windows.Count -ne $plan.Count*15){throw 'Missing startup windows'}
     $timings=$windows|ConvertTo-Json -Compress -AsArray
+    $html=if($NextPair){'atm-pair.html'}elseif($NextTrio){'atm-0.1.9.html'}else{'atm-survey.html'}
     $template=Get-Content -LiteralPath "$PSScriptRoot/AtmSurveyReport.html" -Encoding utf8 -Raw
+    if($NextPair -or $NextTrio){$template=$template.Replace('href="atm-survey.md"','href="atm-0.1.9.md"')}
     if($data.Contains('<') -or $summary.Contains('<') -or $timings.Contains('<')){throw 'Unexpected text in numerical survey'}
     $template.TrimEnd().Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary).Replace('__WINDOWS__',$timings) |
-        Set-Content -LiteralPath "$OutputDirectory/atm-survey.html" -Encoding utf8NoBOM
+        Set-Content -LiteralPath "$OutputDirectory/$html" -Encoding utf8NoBOM
 }

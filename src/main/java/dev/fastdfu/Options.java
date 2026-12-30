@@ -12,7 +12,14 @@ public final class Options {
     public static final boolean SUPPORT = ENABLED && flag("support", true);
     public static final boolean JOIN = ENABLED && flag("join", true);
     public static final boolean BOOTSTRAP_PRIORITY = ENABLED && flag("bootstrapPriority", true);
+    public static final boolean INVENTORY_PARTS = ENABLED && flag("inventoryParts", true);
+    public static final boolean MENU_COPIES = ENABLED && flag("menuCopies", true);
+    public static final boolean EMPTY_MAP = ENABLED && flag("emptyMap", true);
+    public static final boolean EMPTY_GEMS = ENABLED && flag("emptyGems", true);
+    public static final boolean RECIPE_ARENA = ENABLED && flag("recipeArena", true);
+    public static final boolean VERIFY_RECIPE_ARENA = RECIPE_ARENA && flag("verifyRecipeArena", false);
     public static final boolean VOXEL_CACHE = JOIN && flag("voxelCache", true);
+    public static final boolean GRID_RUNS = VOXEL_CACHE && flag("gridRuns", true);
     public static final boolean MERRY = JOIN && flag("merryShapes", true);
     public static final boolean FACTORIES = ENABLED && flag("registryFactories", true);
     public static final boolean MODELS = ENABLED && flag("modelVariants", true);
@@ -21,9 +28,11 @@ public final class Options {
     public static final boolean VERIFY_MIP_COLORS = MIP_COLORS && flag("verifyMipColors", false);
     public static final boolean JEI_RECIPES = ENABLED && flag("jeiRecipes", true);
     public static final boolean JEI_FILTER = ENABLED && flag("jeiFilter", true);
+    public static final boolean JEI_GROUPS = JEI_FILTER && flag("jeiGroups", true);
     public static final boolean SLOT_TAGS = ENABLED && flag("slotTags", true);
     public static final boolean COMPONENT_TOOLTIPS = ENABLED && flag("componentTooltips", true);
     public static final boolean VERIFY_TOOLTIPS = COMPONENT_TOOLTIPS && flag("verifyTooltips", false);
+    public static final boolean VERIFY_SLOT_TAGS = SLOT_TAGS && flag("verifyTooltips", false);
     public static final boolean IRIS_PATH = ENABLED && flag("irisPath", true);
     public static final boolean STATIONS = ENABLED && flag("stations", true);
     public static final boolean HANDLES = flag("handles", true);

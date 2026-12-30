@@ -25,13 +25,13 @@ public final class JoinAxes {
                 || name.equals("it.unimi.dsi.fastutil.doubles.DoubleArrayList");
     }
     public boolean accept(int first, int second, int index) {
-        if (next - previous != index * 2 || next >= offsets.length) return false;
+        if (index != (next - previous) / 2 || next >= offsets.length) return false;
         offsets[next++] = first;
         offsets[next++] = second;
         return true;
     }
     public boolean complete(int cells) {
-        if (next - previous != 2 * cells) return false;
+        if (cells != (next - previous) / 2) return false;
         previous = next;
         return true;
     }

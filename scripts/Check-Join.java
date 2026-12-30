@@ -32,12 +32,18 @@ import java.util.*;
  */
 class CheckJoin {
     private static final String TARGET = "net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape";
+    private static final String BASE = "net.minecraft.world.phys.shapes.DiscreteVoxelShape";
+    private static final boolean UNKNOWN = Boolean.getBoolean("check.unknownGrid");
+    private static final String COUNTER = "test$getXCalls";
+    private static final dev.fastdfu.transform.GridGuard guard = new dev.fastdfu.transform.GridGuard();
+    private static int expectedCalls = -1;
+    private static byte[] changedParent;
     private static final String MERGER = "net.minecraft.world.phys.shapes.IndexMerger";
     static final String LITHIUM = "net.caffeinemc.mods.lithium.common.shapes.pairs.LithiumDoublePairList";
 
     private static void reject(ClassNode node) {
         try {
-            JoinPatch.apply(node);
+            JoinPatch.apply(node, guard);
             throw new AssertionError("Accepted duplicate or incompatible join");
         } catch (IllegalStateException expected) {
             // The guard must reject any changes to its audited instructions.
@@ -47,14 +53,52 @@ class CheckJoin {
     private static byte[] transform() throws Exception {
         var node = new ClassNode();
         new ClassReader(TARGET).accept(node, 0);
+        var parent = new ClassNode();
+        new ClassReader(BASE).accept(parent, 0);
+        guard.observe(parent);
+        if (!guard.allow(node)) throw new AssertionError("Unverified named class fixture");
         for (String name : List.of("join", "isFull", "getIndex", "lambda$join$0")) {
             var method = node.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
             var nop = new InsnNode(Opcodes.NOP);
             method.instructions.insert(nop);
             reject(node);
             method.instructions.remove(nop);
+            method.access^=Opcodes.ACC_SYNCHRONIZED;
+            reject(node);
+            method.access^=Opcodes.ACC_SYNCHRONIZED;
+            if(name.equals("join")){
+                var extra=new FrameNode(Opcodes.F_SAME,0,null,0,null);
+                method.instructions.insert(extra);
+                reject(node);
+                method.instructions.remove(extra);
+            }
         }
-        JoinPatch.apply(node);
+        if (UNKNOWN) {
+            // Load the modified parent in both games. Premature size calls are observable
+            // even when the computed bounds and final voxel occupancy are identical.
+            parent.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, COUNTER, "I", null, null));
+            var method=parent.methods.stream().filter(m->m.name.equals("getXSize")).findFirst().orElseThrow();
+            var extra=new InsnList();
+            extra.add(new FieldInsnNode(Opcodes.GETSTATIC,parent.name,COUNTER,"I"));
+            extra.add(new InsnNode(Opcodes.ICONST_1));
+            extra.add(new InsnNode(Opcodes.IADD));
+            extra.add(new FieldInsnNode(Opcodes.PUTSTATIC,parent.name,COUNTER,"I"));
+            method.instructions.insert(extra);
+            method.maxStack=Math.max(method.maxStack,2);
+            guard.observe(parent);
+            if (guard.allow(node)) throw new AssertionError("Modified reader accepted");
+            var pw=new ClassWriter(0);
+            parent.accept(pw);
+            changedParent=pw.toByteArray();
+            var before=new ClassWriter(0);
+            node.accept(before);
+            reject(node);
+            var after=new ClassWriter(0);
+            node.accept(after);
+            if(!Arrays.equals(before.toByteArray(),after.toByteArray()))throw new AssertionError("Partial edit");
+            return after.toByteArray();
+        }
+        JoinPatch.apply(node, guard);
         reject(node);
         int redirects = 0;
         for (var method : node.methods) if (method.name.equals("join")) {
@@ -92,6 +136,8 @@ class CheckJoin {
         byte[] access = publicMerger();
         try (var loader = new URLClassLoader(urls, ClassLoader.getPlatformClassLoader()) {
             @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
+                if (changedParent != null && name.equals(BASE))
+                    return defineClass(name, changedParent, 0, changedParent.length);
                 if (replacement != null && name.equals(TARGET))
                     return defineClass(name, replacement, 0, replacement.length);
                 if (access != null && name.equals(MERGER))
@@ -103,7 +149,16 @@ class CheckJoin {
             var cases = Class.forName("net.minecraft.world.phys.shapes.JoinCases", true, loader);
             var run = cases.getDeclaredMethod("run", boolean.class, boolean.class, List.class);
             run.setAccessible(true);
-            return (long) run.invoke(null, replacement != null, access != null, observations);
+            long hits = (long) run.invoke(null, replacement != null, access != null, observations);
+            if (UNKNOWN) {
+                var field=Class.forName(BASE,true,loader).getDeclaredField(COUNTER);
+                field.setAccessible(true);
+                int seen=field.getInt(null);
+                if (seen<=0 || (expectedCalls!=-1 && seen!=expectedCalls))throw new AssertionError("Extra dimension reads " + seen);
+                expectedCalls=seen;
+                System.out.println("modified_parent_getXSize_calls="+seen);
+            }
+            return hits;
         } catch (InvocationTargetException error) {
             throw new AssertionError("Join checks failed with patch=" + (replacement != null), error.getCause());
         } finally {
@@ -114,9 +169,10 @@ class CheckJoin {
     public static void main(String[] args) throws Exception {
         var vanilla = new ArrayList<byte[]>();
         var modified = new ArrayList<byte[]>();
+        var candidate=transform();
         run(null, vanilla);
-        long hits = run(transform(), modified);
-        if (vanilla.size() != modified.size() || hits == 0)
+        long hits = run(candidate, modified);
+        if (vanilla.size() != modified.size() || (hits == 0) != UNKNOWN)
             throw new AssertionError("Missing observations or optimized joins");
         var digest = MessageDigest.getInstance("SHA-256");
         for (int i = 0; i < vanilla.size(); i++) {
@@ -309,12 +365,97 @@ class JoinCases {
         System.out.println("Lithium pair-list checks=128 JOIN_OR=" + (hits() - before));
     }
 
+    private static final class CustomStorage extends BitSet {
+        @Override public void set(int from,int to) { throw new AssertionError("Custom range write"); }
+        @Override public boolean isEmpty() { throw new AssertionError("Unexpected storage observation"); }
+    }
+    private static void storageGuard() throws Exception {
+        var type=BitSetDiscreteVoxelShape.class;
+        var field=type.getDeclaredField("storage");
+        field.setAccessible(true);
+        var fast=type.getDeclaredMethod("fastdfu$join",IndexMerger.class,IndexMerger.class,
+                IndexMerger.class,BooleanOp.class,DiscreteVoxelShape.class,DiscreteVoxelShape.class,
+                type,int[].class);
+        fast.setAccessible(true);
+        var copy=type.getDeclaredMethod("fastdfu$copyGrid",Object.class);
+        copy.setAccessible(true);
+        for(int mode=0;mode<9;mode++){
+            var a=new BitSetDiscreteVoxelShape(8,8,16);
+            var b=new BitSetDiscreteVoxelShape(1,1,1);
+            var out=new BitSetDiscreteVoxelShape(8,8,16);
+            b.fill(0,0,0);
+            var bounds=new int[]{8,8,16,0,0,0};
+            var prior=bounds.clone();
+            if(mode<6)field.set(switch(mode%3){case 0->a; case 1->b; default->out;},
+                    mode<3?new CustomStorage():null);
+            else if(mode==6)field.set(out,field.get(a));
+            else if(mode==7)field.set(out,field.get(b));
+            else out.fill(1,1,1);
+            if((mode==1 || mode==4) && copy.invoke(null,new CubeVoxelShape(b))!=null)
+                throw new AssertionError("Unexpected storage copied "+mode);
+            var merger=new DiscreteCubeMerger(8,1);
+            if((boolean)fast.invoke(null,merger,merger,new DiscreteCubeMerger(16,1),
+                    BooleanOp.OR,a,b,out,bounds)||!Arrays.equals(bounds,prior))
+                throw new AssertionError("Unexpected storage optimized "+mode);
+        }
+        System.out.println("custom_storage_fallback=9");
+    }
+
     static long run(boolean patched, boolean hasLithium, List<byte[]> observations) throws Exception {
-        if (patched) optimized = Stats.JOIN_OR;
+        if (patched && !Boolean.getBoolean("check.unknownGrid")) optimized = Stats.JOIN_OR;
+        if (optimized!=null) storageGuard();
         rows = observations;
         hash = MessageDigest.getInstance("SHA-256");
         for (int width : new int[]{1, 2, 3, 8, 31, 32, 63, 64, 65, 127, 128, 129, 511, 512, 513}) direct(width);
         lists();
+        // Exercise full coverage and split runs on both sides of word boundaries.
+        for (int size : new int[]{16, 31, 32, 33, 63, 64, 65, 91, 127, 255, 256, 510, 511, 512}) {
+            var source = new BitSetDiscreteVoxelShape(8, 8, size);
+            var unit = new BitSetDiscreteVoxelShape(1, 1, 1);
+            for (int x=0; x<8; x++) for (int y=0; y<8; y++) for (int z=0; z<size; z++)
+                if ((x*17 + y*7 + z*13) % 11 < 4) source.fill(x, y, z);
+            unit.fill(0, 0, 0);
+            long fullBefore=patched?Stats.GRID_RUNS.count():0;
+            observe(BitSetDiscreteVoxelShape.join(source,unit,new DiscreteCubeMerger(8,1),
+                    new DiscreteCubeMerger(8,1),new DiscreteCubeMerger(size,1),BooleanOp.OR));
+            if(patched && Boolean.getBoolean("check.requireGridRuns") && Stats.GRID_RUNS.count()!=fullBefore+1)
+                throw new AssertionError("Full unit grid not optimized at Z size "+size);
+            // The right operand covers only part of the Z span. Left-side bits
+            // must survive on both sides of the unit, including split cells.
+            var edges=new double[size+1];
+            for(int k=0;k<=size;k++)edges[k]=k;
+            var sub=new IndirectMerger(new DoubleArrayList(edges),
+                    new DoubleArrayList(new double[]{2.25,size-3.75}),true,true);
+            long before=patched?Stats.GRID_RUNS.count():0;
+            observe(BitSetDiscreteVoxelShape.join(source,unit,new DiscreteCubeMerger(8,1),
+                    new DiscreteCubeMerger(8,1),sub,BooleanOp.OR));
+            // Both fractional endpoints split existing cells. Exercise the exact
+            // 512-cell output limit and the unmodified fallback at 513 and 514.
+            int outputZ=sub.size()-1;
+            if(outputZ!=size+2) throw new AssertionError("Unexpected merged size "+outputZ);
+            if(patched && Boolean.getBoolean("check.requireGridRuns")
+                    && Stats.GRID_RUNS.count()!=before+(outputZ<=512?1:0))
+                throw new AssertionError("Partial unit grid path at merged Z size "+outputZ);
+            compare(new ArrayVoxelShape(source,coords(8),coords(8),coords(size)),
+                    new ArrayVoxelShape(unit,coords(1),coords(1),coords(1)));
+        }
+        if (patched) {
+            long runs=Stats.GRID_RUNS.count();
+            if ((!dev.fastdfu.Options.GRID_RUNS && runs!=0) ||
+                    (Boolean.getBoolean("check.requireGridRuns") && runs<26))
+                throw new AssertionError("Unexpected run count " + runs);
+            long stores=Stats.JOIN_STORED.count(),disk=Stats.JOIN_DISK_HIT.count(),memory=Stats.JOIN_MEMORY_HIT.count();
+            if((!dev.fastdfu.Options.VOXEL_CACHE || Boolean.getBoolean("check.unknownGrid"))
+                    && (runs!=0 || stores!=0 || disk!=0 || memory!=0))
+                throw new AssertionError("Unexpected cache activity");
+            if(Boolean.getBoolean("check.unknownGrid") && Stats.JOIN_OR.count()!=0)
+                throw new AssertionError("Unknown parent entered the optimized join");
+            if(Boolean.getBoolean("check.requireStores") && stores<26)
+                throw new AssertionError("Disk cache disabled with grid runs off");
+            if(Boolean.getBoolean("check.requireRestore") && disk<26)
+                throw new AssertionError("Expected disk hits");
+            System.out.println("unit_grid_runs="+runs+" stored="+stores+" disk="+disk+" memory="+memory);
+        }
         compare(Shapes.empty(), Shapes.block());
         compare(Shapes.INFINITY, Shapes.block());
         for (int i = 0; i < 512; i++) {

@@ -162,8 +162,12 @@ class AtmSurveyStats {
         List<String> arms;
         if(versions.contains("opcodes")){
             String base=versions.contains("0.1.8")?"0.1.8":"0.1.7";
-            arms=List.of(base,"opcodes");
-            require(digest.get("opcodes").equals(digest.get(base)),"Companion mod changed");
+            arms=versions.contains("prefixes")?List.of("0.1.8","opcodes","prefixes"):List.of(base,"opcodes");
+            for(String arm:arms)require(digest.get(arm).equals(digest.get(base)),"Companion mod changed");
+        }else if(versions.contains("0.1.9")){
+            arms=versions.contains("none")?List.of("none","0.1.8","0.1.9"):List.of("0.1.8","0.1.9");
+            if(versions.contains("none"))require("none".equals(digest.get("none")),"Missing baseline");
+            require(digest.get("0.1.8")!=null && !digest.get("0.1.8").equals(digest.get("0.1.9")),"Missing distinct control");
         }else{
             arms=versions.contains("0.1.8")?List.of("none","0.1.6","0.1.7","0.1.8"):List.of("none","0.1.6","0.1.7");
             require("none".equals(digest.get("none")),"Missing baseline");

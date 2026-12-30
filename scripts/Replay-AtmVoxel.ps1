@@ -5,7 +5,9 @@ param(
     [Parameter(Mandatory)][string]$ModJar,
     [Parameter(Mandatory)][string]$JavaHome,
     [string]$OutputCsv,
-    [ValidateRange(0,32)][int]$Pairs=0
+    [ValidateRange(0,32)][int]$Pairs=0,
+    [ValidateRange(0,2)][int]$ImageFormat=0,
+    [switch]$GridRuns
 )
 $ErrorActionPreference='Stop'
 $source=Get-Item -LiteralPath $Image
@@ -20,16 +22,24 @@ if ($OutputCsv) {
 $root=Join-Path $PSScriptRoot "../build/atm014/replay/$([guid]::NewGuid().ToString('N'))"
 $work=(New-Item -ItemType Directory -Path $root).FullName
 New-Item -ItemType Directory -Path "$work/config/fastdfucodecs" | Out-Null
-$copy="$work/config/fastdfucodecs/voxel-v1.bin"
+if(!$ImageFormat){$ImageFormat=if($source.Name -eq 'voxel-v2.bin'){2}else{1}}
+$copy="$work/config/fastdfucodecs/voxel-v$ImageFormat.bin"
 $inputHash=(Get-FileHash -LiteralPath $source.FullName).Hash
 $modHash=(Get-FileHash -LiteralPath $mod.FullName).Hash
 Copy-Item -LiteralPath $source.FullName -Destination $copy
 if ((Get-FileHash -LiteralPath $copy).Hash -cne $inputHash) { throw 'Copy differs from source' }
 Push-Location -LiteralPath $work
 try {
-    & $javac -J-XX:ActiveProcessorCount=2 -J-Xmx192m -proc:none -cp $mod.FullName -d classes "$PSScriptRoot/Replay-AtmVoxel.java"
+    $sources=@("$PSScriptRoot/Replay-AtmVoxel.java")
+    $main='ReplayAtmVoxel'
+    if($GridRuns){
+        $sources+="$PSScriptRoot/Replay-GridRuns.java"
+        $main='ReplayGridRuns'
+        if(!$Pairs){$Pairs=4}
+    }
+    & $javac -J-XX:ActiveProcessorCount=2 -J-Xmx192m -proc:none -cp $mod.FullName -d classes @sources
     if ($LASTEXITCODE) { throw 'Replay compilation failed' }
-    $results=& $java -XX:ActiveProcessorCount=2 -Xms128m -Xmx512m -cp "classes;$($mod.FullName)" ReplayAtmVoxel $Pairs
+    $results=& $java -XX:ActiveProcessorCount=2 -Xms128m -Xmx512m "-Dreplay.format=$ImageFormat" -cp "classes;$($mod.FullName)" $main $Pairs
     if ($LASTEXITCODE) { throw 'Replay or validation failed' }
     $rows=@(Import-Csv -LiteralPath 'pairs.csv')
     if (($Pairs -and $rows.Count -ne 2*$Pairs) -or (!$Pairs -and $rows.Count -notin 2,4,6,8) -or
@@ -44,7 +54,8 @@ try {
     $summary=@(
         "jvm=$((Get-Item -LiteralPath $java).VersionInfo.ProductVersion) jar_sha256=$modHash"
         "image_bytes=$($source.Length) image_sha256=$inputHash"
-        'One pass visits every stored key once. Post-mapping loop and hit path only. Image I/O, reset and verification excluded.'
+        if($GridRuns){'One pass visits every stored key once. Cold traversal vs. runs with fallback. Image I/O, reset and verification excluded.'}
+        else{'One pass visits every stored key once. Post-mapping loop and hit path only. Image I/O, reset and verification excluded.'}
         $results
     )
     $summary | Set-Content -LiteralPath 'summary.txt' -Encoding utf8NoBOM

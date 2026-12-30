@@ -20,6 +20,9 @@ public final class Plugin implements IMixinConfigPlugin {
     private Patch patch;
     private boolean gameSide;
     private final Map<String,String> hooks = new TreeMap<>();
+    private final SlotTagPatch slots = new SlotTagPatch();
+    private final GridGuard grid = new GridGuard();
+    private final FettlePatch fettle = new FettlePatch();
 
     @Override public void onLoad(String pkg) {
         if (!Options.ENABLED) return;
@@ -34,6 +37,12 @@ public final class Plugin implements IMixinConfigPlugin {
                 if ((Options.JSON && key.startsWith("Json")) || (Options.SUPPORT && key.startsWith("Support"))
                         || (Options.CRITERIA && key.startsWith("Criteria"))
                         || (gameSide && Options.JOIN && key.equals("JoinAnchor"))
+                        || (gameSide && Options.JOIN && key.equals("GridLayoutAnchor"))
+                        || (gameSide && Options.INVENTORY_PARTS && key.equals("InventoryPartsAnchor") && InventoryPatch.available())
+                        || (gameSide && Options.MENU_COPIES && key.equals("MenuCopyAnchor") && MenuCopyPatch.available())
+                        || (gameSide && key.equals("EmptyMapAnchor") && EmptyMapPatch.available())
+                        || (gameSide && Options.EMPTY_GEMS && key.equals("EmptyGemsAnchor") && EmptyGemsPatch.available())
+                        || (gameSide && Options.RECIPE_ARENA && FettlePatch.supports(key,targets.getProperty(key)))
                         || (gameSide && Options.BOOTSTRAP_PRIORITY && key.equals("BootstrapAnchor")
                             && DATAFIXERS.equals(targets.getProperty(key)))
                         || (gameSide && Options.MERRY && key.startsWith("Merry") && MerryPatch.available(targets.getProperty(key)))
@@ -43,7 +52,7 @@ public final class Plugin implements IMixinConfigPlugin {
                         || (gameSide && Options.MIP_COLORS && key.equals("MipColorsAnchor") && MipPatch.available())
                         || (gameSide && Options.JEI_RECIPES && key.equals("JeiRecipeAnchor") && JeiRecipePatch.available())
                         || (gameSide && Options.JEI_FILTER && key.equals("JeiFilterAnchor") && JeiFilterPatch.available())
-                        || (gameSide && Options.SLOT_TAGS && key.equals("SlotTagsAnchor") && TooltipPatch.slotsAvailable())
+                        || (gameSide && Options.SLOT_TAGS && SlotTagPatch.supports(key,targets.getProperty(key)))
                         || (gameSide && Options.COMPONENT_TOOLTIPS && key.equals("ComponentTooltipsAnchor") && TooltipPatch.componentsAvailable())
                         || (gameSide && Options.FACTORIES && key.startsWith("Registry") && FactoryPatch.available(targets.getProperty(key)))
                         || (gameSide && Options.STATIONS && key.equals("StationsAnchor") && RadioPatch.available()))
@@ -85,18 +94,30 @@ public final class Plugin implements IMixinConfigPlugin {
         String hook = hooks.get(name);
         if (mixin.contains(".Json") || mixin.contains(".Support") || mixin.contains(".Criteria")
                 || mixin.endsWith(".JoinAnchor") || mixin.endsWith(".StationsAnchor")
+                || mixin.endsWith(".GridLayoutAnchor")
                 || mixin.endsWith(".BootstrapAnchor")
+                || mixin.endsWith(".InventoryPartsAnchor") || mixin.endsWith(".MenuCopyAnchor") || mixin.endsWith(".EmptyMapAnchor")
                 || mixin.contains(".Merry") || mixin.endsWith(".IrisPathAnchor")
                 || mixin.contains(".Registry") || mixin.endsWith(".ModelLocationsAnchor")
                 || mixin.endsWith(".ModelSetAnchor") || mixin.endsWith(".MipColorsAnchor")
                 || mixin.endsWith(".SlotTagsAnchor") || mixin.endsWith(".ComponentTooltipsAnchor")
+                || mixin.endsWith(".EmptyGemsAnchor")
+                || mixin.endsWith(".FettleIndexAnchor") || mixin.endsWith(".FettleTypeAnchor")
+                || mixin.endsWith(".SlotTagKeyAnchor") || mixin.endsWith(".SlotItemTagsAnchor")
                 || mixin.endsWith(".JeiFilterAnchor") || mixin.endsWith(".JeiRecipeAnchor")) {
             if (hook == null || !mixin.endsWith("." + hook)) return;
             try {
                 if (hook.startsWith("Json")) JsonPatch.apply(target);
                 else if (hook.startsWith("Support")) SupportPatch.apply(target);
-                else if (hook.equals("JoinAnchor")) JoinPatch.apply(target);
+                else if (hook.equals("GridLayoutAnchor")) { grid.observe(target); return; }
+                else if (hook.equals("JoinAnchor")) JoinPatch.apply(target,grid);
                 else if (hook.equals("BootstrapAnchor")) BootstrapPatch.apply(target);
+                else if (hook.equals("InventoryPartsAnchor")) InventoryPatch.apply(target);
+                else if (hook.equals("MenuCopyAnchor")) MenuCopyPatch.apply(target);
+                else if (hook.equals("EmptyMapAnchor")) EmptyMapPatch.apply(target);
+                else if (hook.equals("EmptyGemsAnchor")) EmptyGemsPatch.apply(target);
+                else if (hook.equals("FettleIndexAnchor")) { fettle.outer(target); return; }
+                else if (hook.equals("FettleTypeAnchor")) fettle.apply(target);
                 else if (hook.equals("StationsAnchor")) RadioPatch.apply(target);
                 else if (hook.equals("IrisPathAnchor")) PathPatch.apply(target);
                 else if (hook.equals("ModelLocationsAnchor")) ModelPatch.apply(target);
@@ -104,7 +125,9 @@ public final class Plugin implements IMixinConfigPlugin {
                 else if (hook.equals("MipColorsAnchor")) MipPatch.apply(target);
                 else if (hook.equals("JeiRecipeAnchor")) JeiRecipePatch.apply(target);
                 else if (hook.equals("JeiFilterAnchor")) JeiFilterPatch.apply(target);
-                else if (hook.equals("SlotTagsAnchor")) TooltipPatch.applySlots(target);
+                else if (hook.equals("SlotTagKeyAnchor")) { slots.tagKey(target); return; }
+                else if (hook.equals("SlotItemTagsAnchor")) { slots.itemTags(target); return; }
+                else if (hook.equals("SlotTagsAnchor")) slots.apply(target);
                 else if (hook.equals("ComponentTooltipsAnchor")) TooltipPatch.applyComponents(target);
                 else if (hook.startsWith("Registry")) {
                     int sites = FactoryPatch.apply(target);
@@ -155,6 +178,22 @@ public final class Plugin implements IMixinConfigPlugin {
             checkReaders = false;
         }
         if (other.contains(WEB)) hooks.values().remove("StationsAnchor");
+        // A class resource still has its original bytes if another Mixin
+        // changes the library implementation after our resource checks.
+        if (hooks.containsValue("MenuCopyAnchor") || hooks.containsValue("InventoryPartsAnchor")
+                || hooks.containsValue("EmptyMapAnchor")) {
+            for (String name : other) switch (name.replace('/', '.')) {
+                case "com.google.common.base.Suppliers", "com.google.common.base.Suppliers$NonSerializableMemoizingSupplier"
+                        -> hooks.values().remove("MenuCopyAnchor");
+                case "com.google.common.collect.RegularImmutableList", "com.google.common.collect.ImmutableList"
+                        -> hooks.values().remove("InventoryPartsAnchor");
+                case "it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap",
+                     "it.unimi.dsi.fastutil.objects.Reference2ObjectMaps",
+                     "it.unimi.dsi.fastutil.objects.Reference2ObjectMaps$EmptyMap",
+                     "it.unimi.dsi.fastutil.objects.Reference2ObjectFunctions$EmptyFunction",
+                     "it.unimi.dsi.fastutil.objects.ObjectArrays" -> hooks.values().remove("EmptyMapAnchor");
+            }
+        }
         if (other.contains("net.caffeinemc.mods.sodium.client.util.color.ColorSRGB")
                 || other.contains("net.minecraft.util.FastColor$ABGR32")) hooks.values().remove("MipColorsAnchor");
         if (other.stream().anyMatch(n -> n.startsWith("org.embeddedt.modernfix.neoforge.dynresources.ModelBakeEventHelper$")
@@ -163,11 +202,20 @@ public final class Plugin implements IMixinConfigPlugin {
         if (other.contains("mezz.jei.library.recipes.collect.IngredientUidIndex")
                 || other.contains("mezz.jei.library.recipes.collect.MatchBuckets")) hooks.values().remove("JeiRecipeAnchor");
         if (other.stream().anyMatch(n -> n.startsWith("net.mezzdev.config."))) hooks.values().remove("JeiFilterAnchor");
-        if (other.contains("net.minecraft.tags.ItemTags") || other.contains("net.minecraft.tags.TagKey"))
-            hooks.values().remove("SlotTagsAnchor");
+        if (other.contains("net.minecraft.tags.ItemTags") || (Options.STRICT && other.contains("net.minecraft.tags.TagKey")))
+            hooks.values().removeIf(SlotTagPatch::anchor);
         if (other.contains(MerryPatch.HELPER)) hooks.values().removeIf(k -> k.startsWith("Merry"));
+        if (other.contains("com.tkisor.fettle.recipe.RecipeIndex") || other.contains("com.tkisor.fettle.recipe.RecipeIndex$TypeIndex"))
+            hooks.values().removeIf(FettlePatch::anchor);
+        if (gameSide && Options.FACTORIES && other.stream().anyMatch(StarlightFactory::conflicts))
+            hooks.keySet().removeIf(StarlightFactory::dotted);
         for (String target : other) {
             if (!Options.STRICT && "IrisPathAnchor".equals(hooks.get(target))) continue;
+            // Check the actual lookup, private copy consumers and ownership path in postApply.
+            if (!Options.STRICT && ("InventoryPartsAnchor".equals(hooks.get(target))
+                    || "MenuCopyAnchor".equals(hooks.get(target)) || "EmptyMapAnchor".equals(hooks.get(target)))) continue;
+            if (!Options.STRICT && ("SlotTagKeyAnchor".equals(hooks.get(target)) ||
+                    "SlotTagsAnchor".equals(hooks.get(target)))) continue;
             // The method is supplied by Sodium itself. MipPatch checks its merged body.
             if (!Options.STRICT && "MipColorsAnchor".equals(hooks.get(target))) continue;
             // ModernFix and CC:Tweaked target other methods. Require the full
@@ -177,6 +225,7 @@ public final class Plugin implements IMixinConfigPlugin {
             // Known Lithium and FerriteCore accessors are harmless. JoinPatch checks the
             // exact live method bodies and captured lambda targets before adding its branch.
             if (!Options.STRICT && target.equals(BITSET) && "JoinAnchor".equals(hooks.get(target))) continue;
+            if (!Options.STRICT && "GridLayoutAnchor".equals(hooks.get(target))) continue;
             if (checkReaders && (target.equals(REGISTRY) || target.equals(SCAN) || target.equals(TAGS))) continue;
             if (hooks.remove(target) != null) {
                 if (Options.STRICT) throw new IllegalStateException("Overlapping Mixin target " + target);

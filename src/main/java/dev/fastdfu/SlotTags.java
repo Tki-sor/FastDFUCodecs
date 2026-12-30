@@ -8,12 +8,35 @@ public final class SlotTags {
 
     private static final int MAX_SLOTS = 256;
     private static final ConcurrentHashMap<String,Object> keys = new ConcurrentHashMap<>();
+    private static volatile boolean bypass;
 
-    public static Object find(String path) {
-        if (path == null) return null;
+    /** A shared cache can see different definitions of the same TagKey binary name. */
+    public static Object find(String path, Class<?> expected) {
+        if (path == null || bypass) return null;
         Object key = keys.get(path);
-        if (key != null) Stats.SLOT_HIT.hit();
-        return key;
+        return key != null && key.getClass() == expected ? key : null;
+    }
+
+    /** Compare identity, not just equality. Only enabled for diagnostic launches. */
+    public static Object verify(Object cached,Object live) {
+        Stats.SLOT_VERIFIED.hit();
+        if (cached == live) {
+            Stats.SLOT_HIT.hit();
+        } else {
+            Stats.SLOT_MISMATCH.hit();
+            boolean report;
+            synchronized (keys) {
+                report = !bypass;
+                bypass = true;
+                keys.clear();
+            }
+            if (report) {
+                // A redirected stream may re-enter tag lookup or reject this message.
+                try { System.err.println("[fastdfucodecs] slot tag changed; restoring uncached lookups"); }
+                catch (RuntimeException ignored) { /* Keep the live factory result. */ }
+            }
+        }
+        return live;
     }
 
     public static void remember(String path,Object key) {
@@ -24,7 +47,7 @@ public final class SlotTags {
             if (!(c>='a' && c<='z' || c>='0' && c<='9' || c=='-' || c=='_' || c=='.' || c=='/')) return;
         }
         synchronized (keys) {
-            if (keys.size()<MAX_SLOTS && keys.putIfAbsent(path,key)==null) Stats.SLOT_STORE.hit();
+            if (!bypass && keys.size()<MAX_SLOTS && keys.putIfAbsent(path,key)==null) Stats.SLOT_STORE.hit();
         }
     }
 }

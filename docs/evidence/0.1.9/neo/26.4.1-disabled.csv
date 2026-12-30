@@ -1,0 +1,16 @@
+# build/26.4.1-neoforge/0.1.9-experimental/disabled/server.jfr
+# observation_ms=11514 gc_pause_ns=651147800 peak_observed_metaspace_B=105840024 class_load_events=25830 class_unload_events=1
+category,allocation_samples,allocation_weight_B,execution_samples
+decode,12,6815024,9
+io,444,714436256,21
+json_nbt,251,967734104,31
+other,2023,5019905904,380
+registry,363,576491880,30
+result_function,160,876063296,20
+total,3253,8161446464,491
+# Innermost RecordCodecBuilder.decode callers (overlap with totals above)
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$5.decode,83,569991104,11
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7.decode,24,220045568,1
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$3.decode,56,83651544,11
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$1.decode,6,7324592,1
+com.mojang.serialization.codecs.RecordCodecBuilder$2.decode,0,0,1

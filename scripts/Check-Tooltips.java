@@ -1,5 +1,6 @@
 import dev.fastdfu.*;
 import dev.fastdfu.transform.TooltipPatch;
+import dev.fastdfu.transform.SlotTagPatch;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.function.*;
@@ -16,15 +17,25 @@ class CheckTooltips extends ClassLoader {
     public record SlotContext(String identifier) {}
     public record SlotResult(SlotContext slotContext,ItemStack stack) {}
     public record Location(String value) {
+        static int creations;
+        static String suffix="";
+        static boolean throwNow;
         public static Location fromNamespaceAndPath(String namespace,String path){
-            if (path==null || path.indexOf('!')>=0) throw new IllegalArgumentException("Invalid slot");
-            return new Location(namespace+":"+path);
+            creations++;
+            if(throwNow || path==null || path.indexOf('!')>=0) throw new IllegalArgumentException("Invalid slot");
+            return new Location(namespace+":"+path+suffix);
         }
     }
-    public record Key(Location id) {}
+    public record Key(Location id) {public Location location(){return id;}}
     public static final class Tags {
-        static int created;
-        public static Key create(Location loc){created++;return new Key(loc);}
+        static int created, loaderCaseCreates;
+        static final Map<Location,Key> interned=new HashMap<>();
+        static boolean unstable;
+        public static Key create(Location loc){
+            created++;
+            if("curios:loader_case".equals(loc.value))loaderCaseCreates++;
+            return unstable?new Key(loc):interned.computeIfAbsent(loc,Key::new);
+        }
     }
     public record TypeKey(int n) {}
     public interface Registry extends Iterable<TypeKey> {}
@@ -66,8 +77,14 @@ class CheckTooltips extends ClassLoader {
         return c;
     }
     static void test(boolean condition){if(!condition)throw new AssertionError("Tooltip mismatch");}
-    static void reject(ClassNode n,boolean slot){
-        try{if(slot)TooltipPatch.applySlots(n);else TooltipPatch.applyComponents(n);}
+    static void applySlots(ClassNode n)throws Exception {
+        var patch=new SlotTagPatch();
+        patch.tagKey(read("net/minecraft/tags/TagKey",ClassReader.EXPAND_FRAMES));
+        patch.itemTags(read("net/minecraft/tags/ItemTags",ClassReader.EXPAND_FRAMES));
+        patch.apply(n);
+    }
+    static void reject(ClassNode n,boolean slot)throws Exception{
+        try{if(slot)applySlots(n);else TooltipPatch.applyComponents(n);}
         catch(IllegalStateException expected){return;}
         throw new AssertionError("Accepted modified handler");
     }
@@ -75,7 +92,7 @@ class CheckTooltips extends ClassLoader {
         String owner=slot?CURIOS:ASTRAL;
         var n=read(owner,flags);
         if(patch){
-            if(slot)TooltipPatch.applySlots(n);else TooltipPatch.applyComponents(n);
+            if(slot)applySlots(n);else TooltipPatch.applyComponents(n);
             reject(n,slot);
             var clone=read(owner,flags);
             clone.methods.getFirst().instructions.insert(new InsnNode(NOP));
@@ -119,12 +136,49 @@ class CheckTooltips extends ClassLoader {
         try{return test.invoke(null,entry);}
         catch(InvocationTargetException ex){return ex.getCause().toString();}
     }
+    private Object foreignKey()throws Exception{
+        // Define a distinct class with exactly the same binary name as the remapped TagKey.
+        // It has no connection to the application loader's Key beyond the shared name.
+        String name=org.objectweb.asm.Type.getInternalName(Key.class);
+        var out=new ClassWriter(0);
+        out.visit(V21,ACC_PUBLIC|ACC_FINAL|ACC_SUPER,name,null,"java/lang/Object",null);
+        var init=out.visitMethod(ACC_PUBLIC,"<init>","()V",null,null);
+        init.visitCode();
+        init.visitVarInsn(ALOAD,0);
+        init.visitMethodInsn(INVOKESPECIAL,"java/lang/Object","<init>","()V",false);
+        init.visitInsn(RETURN);init.visitMaxs(1,1);init.visitEnd();out.visitEnd();
+        byte[] data=out.toByteArray();
+        return defineClass(null,data,0,data.length).getConstructor().newInstance();
+    }
+    static void loaderGuard(Method before,Method after,int flags)throws Exception{
+        String path="loader_case";
+        if(flags==0){
+            Object foreign=new CheckTooltips().foreignKey();
+            Class<?> type=foreign.getClass();
+            test(type.getName().equals(Key.class.getName()) && type.getClassLoader()!=Key.class.getClassLoader());
+            SlotTags.remember(path,foreign);
+            test(SlotTags.find(path,type)==foreign);
+        }
+        test(SlotTags.find(path,Key.class)==null);
+        var stack=new ItemStack();
+        var input=new SlotResult(new SlotContext(path),stack);
+        stack.tags.add("curios:"+path);
+        Object original=invoke(before,input);
+        var order=List.copyOf(stack.checks);
+        stack.checks.clear();
+        int created=Tags.loaderCaseCreates;
+        test(Boolean.TRUE.equals(original)&&original.equals(invoke(after,input)));
+        test(stack.checks.equals(order)&&Tags.loaderCaseCreates==created+1&&Stats.SLOT_MISMATCH.count()==0);
+    }
     static void tags(int flags)throws Exception {
+        boolean verify=Boolean.getBoolean("fastdfucodecs.verifyTooltips");
+        test(Options.VERIFY_SLOT_TAGS==verify);
         var before=slot(false,flags);
         var after=slot(true,flags);
         var stack=new ItemStack();
         int n=0;
         long hits=Stats.SLOT_HIT.count();
+        int beforeCreates=0,afterCreates=0;
         for(String path:new String[]{"belt","ring","ring","curio","a.b-1/c","",null,"bad!","UPPER","a".repeat(150)}){
             var result=new SlotResult(new SlotContext(path),stack);
             for(int mask=0;mask<8;mask++){
@@ -132,21 +186,66 @@ class CheckTooltips extends ClassLoader {
                 if((mask&1)!=0)stack.tags.add("curios:"+path);
                 if((mask&2)!=0)stack.tags.add("curios:curio");
                 stack.checks.clear();
+                int locations=Location.creations,keys=Tags.created;
                 Object expected=invoke(before,result);
+                int count=Location.creations-locations;
+                beforeCreates+=Tags.created-keys;
+                locations=Location.creations;keys=Tags.created;
                 var calls=List.copyOf(stack.checks);
                 stack.checks.clear();
                 test(expected.equals(invoke(after,result)) && calls.equals(stack.checks));
+                test(count==Location.creations-locations);
+                afterCreates+=Tags.created-keys;
                 n++;
             }
         }
         test(Stats.SLOT_HIT.count()>hits);
+        test(verify?beforeCreates==afterCreates:beforeCreates>afterCreates);
+        var remapped=new SlotResult(new SlotContext("ring"),stack);
+        stack.tags.clear();stack.tags.add("curios:ring-changed");
+        Location.suffix="-changed";
+        test(invoke(before,remapped).equals(true)&&invoke(after,remapped).equals(true));
+        Location.suffix="";
+        Location.throwNow=true;
+        test(invoke(before,remapped).equals(invoke(after,remapped)));
+        Location.throwNow=false;
+        loaderGuard(before,after,flags);
         for(int i=0;i<400;i++){
             var entry=new SlotResult(new SlotContext("slot"+i),stack);
             test(invoke(before,entry).equals(invoke(after,entry)));
         }
         test(Stats.SLOT_STORE.count()==256);
+        test(Stats.SLOT_MISMATCH.count()==0);
+        if(verify && flags==ClassReader.EXPAND_FRAMES){
+            test(Stats.SLOT_VERIFIED.count()>0);
+            var previous=System.err;
+            var redirected=new java.io.PrintStream(java.io.OutputStream.nullOutputStream()){
+                int warnings;
+                @Override public void println(String text){
+                    if(!text.startsWith("[fastdfucodecs] slot tag changed")){previous.println(text);return;}
+                    warnings++;
+                    test(SlotTags.find("ring",Key.class)==null);
+                    throw new IllegalStateException("simulated diagnostic sink failure");
+                }
+            };
+            try{
+                System.setErr(redirected);
+                Tags.unstable=true;
+                test(invoke(before,remapped).equals(invoke(after,remapped)));
+            }finally{
+                Tags.unstable=false;
+                System.setErr(previous);
+                redirected.close();
+            }
+            test(redirected.warnings==1 && Stats.SLOT_MISMATCH.count()==1 && SlotTags.find("ring",Key.class)==null);
+            long saved=Stats.SLOT_HIT.count();
+            int prior=Tags.created;
+            for(int i=0;i<5;i++)invoke(after,remapped);
+            test(Tags.created==prior+10 && Stats.SLOT_HIT.count()==saved && SlotTags.find("ring",Key.class)==null);
+        }
         System.out.println("flags="+flags+" slot_checks="+(n+400)+" cache_keys="+Stats.SLOT_STORE.count()+
-                " live_membership=true invalid_keys=true mismatches=0");
+                " live_membership=true invalid_keys=true before_creates="+beforeCreates+" after_creates="+afterCreates+
+                " validated=true remapped=true gate_diagnostic="+verify+" mismatches=0");
     }
     static Method tooltip(boolean patch,int flags)throws Exception{
         return new CheckTooltips().build(false,patch,flags).getMethod("addComponentTooltip",
@@ -192,9 +291,14 @@ class CheckTooltips extends ClassLoader {
                 " unknown_fallback=true verify="+Options.VERIFY_TOOLTIPS+" mismatches=0");
     }
     public static void main(String[] args)throws Exception{
-        test(TooltipPatch.slotsAvailable()&&TooltipPatch.componentsAvailable()&&Options.DIAGNOSTICS);
+        test(SlotTagPatch.available()&&TooltipPatch.componentsAvailable()&&Options.DIAGNOSTICS);
         for(int i=0;i<500;i++)Types.keys.add(new TypeKey(i));
-        for(int flags:new int[]{0,ClassReader.EXPAND_FRAMES}){tags(flags);components(flags);}
+        for(int flags:new int[]{0,ClassReader.EXPAND_FRAMES}){
+            if(Options.SLOT_TAGS)tags(flags);
+            if(Options.COMPONENT_TOOLTIPS)components(flags);
+        }
+        if(Options.SLOT_TAGS && Boolean.getBoolean("fastdfucodecs.verifyTooltips"))
+            test(Stats.SLOT_VERIFIED.count()>0 && Stats.SLOT_MISMATCH.count()==1);
         System.out.println("modified_rejected=true duplicate_rejected=true");
     }
 }

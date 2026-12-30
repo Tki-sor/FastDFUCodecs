@@ -15,7 +15,8 @@ import java.util.zip.*;
 class CheckVoxelMemory {
     private static final ThreadMXBean THREAD=(ThreadMXBean) ManagementFactory.getThreadMXBean();
     private static final MemoryMXBean MEMORY=ManagementFactory.getMemoryMXBean();
-    private static final Path IMAGE=Path.of("config","fastdfucodecs","voxel-v1.bin");
+    private static final int FORMAT=Integer.getInteger("fixture.format",1);
+    private static final Path IMAGE=Path.of("config","fastdfucodecs","voxel-v"+FORMAT+".bin");
     private static final int HEADER=16, CAP=64<<20, MAGIC=0x46445658, COMPRESSED=0x4644565a;
     private static final int[] BOUNDS={0,0,0,15,7,7};
     private static long heap() {
@@ -74,7 +75,9 @@ class CheckVoxelMemory {
             }else plain=Files.readAllBytes(file);
         }
         var in=ByteBuffer.wrap(plain);
-        check(in.getInt()==MAGIC && in.getInt()==1);
+        check(in.getInt()==MAGIC);
+        int version=in.getInt();
+        check(version==1 || version==2);
         int count=in.getInt(),sum=in.getInt();check(count>0 && count<=32768);
         var crc=new CRC32C();crc.update(in.slice());check(sum==(int)crc.getValue());
         var cases=new Record[count];
@@ -103,7 +106,11 @@ class CheckVoxelMemory {
         if(!disk)check(counter(VoxelCache.report(),"loaded")==0);
         long before=heap();
         long mem=THREAD.getCurrentThreadAllocatedBytes(),cpu=THREAD.getCurrentThreadCpuTime(),start=System.nanoTime();
-        if(!disk)for(var row:cases)row.query().store(row.result,row.bounds);
+        if(!disk)for(var row:cases){
+            var query=row.query();
+            check(!query.restore(row.target,row.out));
+            query.store(row.result,row.bounds);
+        }
         String summary=VoxelCache.report();
         long elapsed=System.nanoTime()-start,used=THREAD.getCurrentThreadCpuTime()-cpu,allocated=THREAD.getCurrentThreadAllocatedBytes()-mem;
         long kept=heap()-before;
@@ -175,6 +182,11 @@ class CheckVoxelMemory {
         check(raw.length>HEADER+48 && ByteBuffer.wrap(raw).getInt()==MAGIC);
         byte[] damaged=switch(mode){
             case "checksum" -> {raw[12]^=1;yield raw;}
+            case "foreign_header" -> {
+                check(ByteBuffer.wrap(raw).getInt(4)==FORMAT);
+                ByteBuffer.wrap(raw).putInt(4,3-FORMAT);
+                yield raw;
+            }
             case "raw_suffix" -> {
                 byte[] extended=Arrays.copyOf(raw,raw.length+4);
                 fixChecksum(extended);

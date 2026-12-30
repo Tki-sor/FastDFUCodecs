@@ -1,0 +1,31 @@
+sample_sha256=F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD
+baseline_format=1 candidate_format=2
+baseline sha256=B61D0EC0CE5B0E3D38D0F96F5B9D96AE219AA0A03F5B634DC90A9FB0866E64E0
+candidate sha256=9D5892C59D90B2ED426FAB09F75CC2C37AE1297DF2DFA34271DC765ADE0F6DBC
+java=21.0.12.1 collector=SerialGC heap_mib=384
+FDVX-v1 crc32c=ok entries=23375 voxels=188152294 duplicates=0 bitErrors=0 boundErrors=0 errors=0
+baseline writer_sha256=43E54BC47948B4983120591F29EB3DF3DD87CE6EC159B1B95AE93FA73D08C5D0
+candidate writer_sha256=2A384D7B0B54A437D6364937DEDDBC5CDB307D23CC90A04183A8EA9F7D84AA89
+writer=baseline reader=baseline entries=23375 mismatches=0
+writer=candidate reader=candidate entries=23375 mismatches=0
+candidate edge_warm=false entries=20 mismatches=0
+candidate edge_warm=true entries=20 mismatches=0
+baseline edge_warm=false entries=20 mismatches=0
+rejected=checksum stale=0
+rejected=foreign_header stale=0
+rejected=raw_suffix stale=0
+rejected=raw_duplicate stale=0
+rejected=zip_suffix stale=0
+rejected=zip_extra_output stale=0
+rejected=zip_short_output stale=0
+rejected=zip_cap stale=0
+rejected=zip_trailer stale=0
+limit=bytes stage=fill loaded=0 stored=253 bytes=66988344 mismatches=0
+limit=bytes stage=keep loaded=253 stored=0 bytes=66988344 snapshot_allocated_B=1120 mismatches=0
+limit=bytes stage=evict loaded=253 stored=0 bytes=66988344 mismatches=0
+limit=bytes stage=refill loaded=1 stored=1 bytes=529568 mismatches=0
+limit=entries stage=fill loaded=0 stored=32768 bytes=19136528 mismatches=0
+limit=entries stage=keep loaded=32768 stored=0 bytes=19136528 snapshot_allocated_B=1120 mismatches=0
+limit=entries stage=evict loaded=32768 stored=0 bytes=19136528 mismatches=0
+limit=entries stage=refill loaded=1 stored=1 bytes=1184 mismatches=0
+late_initialization disabled=true stale=0

@@ -67,6 +67,9 @@ tbody tr:hover{background:#f6f9f7}
 tbody tr.current{background:#eaf6ef}
 td button{padding:0;border:none;background:transparent;border-bottom:1px dotted #60847b;text-align:left}
 td button:hover,a{color:var(--good)}
+.loot-track{display:inline-block;vertical-align:middle;background:#eef2f0;width:115px;height:10px;border-radius:3px;overflow:hidden;margin-right:8px}
+.loot-track i{display:block;height:100%}
+#worldPairs tr:nth-child(even){background:#f7f9f8}
 details{margin:18px 0 12px}
 summary{cursor:pointer;font-weight:600}
 details p{font-size:14px;color:var(--mute);margin:9px 0}
@@ -103,9 +106,23 @@ footer a{margin-right:14px}
 <div class="table"><table><thead><tr id="phaseColumns"></tr></thead><tbody id="phaseTable"></tbody></table></div>
 <p class="note" id="stageNote"></p>
 </section>
+<section id="storage" hidden>
+<div class="line"><h2>重载时的战利品扫描</h2><span class="count">同组两次运行 · 时间单位为秒</span></div>
+<p class="note">色条对比 JEIStuff 在服务端重载期间记录的战利品表遍历时间。该时间已包含在服务端重载内。缺少完整扫描时显示横线。</p>
+<div class="table"><table>
+<thead><tr><th>版本</th><th>平均扫描</th><th>最长扫描</th><th>平均服务端</th><th>平均新增空文件</th><th>原有区块位置缺失合计</th></tr></thead>
+<tbody id="worldMeans"></tbody></table></div>
+<details><summary>展开每一组的扫描时间和文件数量</summary>
+<div class="table"><table>
+<thead><tr><th>区组</th><th>版本</th><th>扫描时间</th><th>服务端</th><th>客户端就绪</th><th>新增空文件</th><th>地图等待与刷盘同现</th></tr></thead>
+<tbody id="worldPairs"></tbody></table></div>
+<p>空文件指从进档到正常退出后，主世界 region 目录比模板新增的零字节文件。缺失位置由区域文件头检查，不能据此判断区块内容相同。未提供模板时不显示文件统计。最后一列为重载时同一份看门狗线程转储中，服务器线程等待地图定位并且另有 I/O 线程在关闭区域文件和刷盘的次数。转储由游戏卡顿触发，次数不能换算为等待时间。</p>
+</details>
+</section>
 <section><div class="line"><h2>各版本均值与组内变化</h2><span class="count">各阶段有重叠，不能相加</span></div>
 <div class="table"><table><thead><tr id="columns"></tr></thead><tbody id="all"></tbody></table></div>
-<p class="note">工作集取事件前最近一次系统采样。堆使用量是当时的读数，未强制 GC。最近一次 GC 可能只回收年轻代。阶段累计分配包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
+<p class="note">工作集取事件前最近一次系统采样。计时阶段未强制 GC，最近一次 GC 可能只回收年轻代。阶段累计分配包含随后被回收的内存。进程 CPU 时间汇总所有线程。</p>
+<p id="gcNote" class="note" hidden>标有“检查后”的读数取自独立的完整 G1 回收，发生在首启模型检查或复启重载和 JEI 检查之后。它们不计入耗时，不能代表运行所需的最低内存。</p>
 </section>
 <section><h2>逐次记录</h2>
 <p class="note" id="details"></p>
@@ -155,6 +172,11 @@ for(const [p,t,j] of [['entry','进档','enter'],['reload','重载','reload']]){
 for(const [r,p,t] of [[1,'menu','首启'],[2,'menu','复启'],[2,'entry','进档'],[2,'reload','重载']])for(const [k,l,u] of [['cpu_ms','进程 CPU','秒'],['heap_bytes','已用堆','GiB'],['last_gc_heap_bytes','上次 GC 后堆占用','GiB'],['metaspace_bytes','元空间','MiB'],['nonheap_bytes','非堆内存','MiB'],['committed_bytes','已提交堆','GiB'],['private_bytes','进程专用内存','GiB'],['rss_bytes','工作集','GiB'],['peak_rss_bytes','进程累计峰值','GiB'],['allocated_bytes','累计分配','GiB'],['gc_ms','GC 时间','毫秒'],['gc_count','GC 次数','次'],['classes','加载类数','个']])add(r,p+'_'+k,t+' · '+l,p,u);
 const pretty=(m,x)=>fmt(Number(x)/m.scale,m.unit==='个'?0:2),sign=n=>Number(n)>0?'positive':Number(n)<0?'negative':'',abs=(m,n)=>pretty(m,Math.abs(Number(n)));
 const delta=(m,x)=>(Number(x)>0?'+':Number(x)<0?'−':'')+abs(m,x);
+for(const [r,p,t] of [[1,'menu','首启'],[2,'reload','重载']])for(const [k,l,u] of [
+ ['heap_bytes','已用堆','GiB'],['committed_bytes','已提交堆','GiB'],['nonheap_bytes','非堆内存','MiB'],
+ ['metaspace_bytes','元空间','MiB'],['classes','仍加载的类','个']
+])add(r,'postcheck_'+k,t+'检查后完整 GC · '+l,p,u);
+el('gcNote').hidden=!metrics.some(m=>m.key.startsWith('postcheck_'));
 const results=new Map(summary.map(s=>[[s.round,s.metric,s.reference,s.candidate].join('/'),s]));
 const measure=(m,a,b)=>results.get([m.round,m.key,a,b].join('/'));
 const indices=[...new Set(trials.map(x=>Number(x.block)))].sort((a,b)=>a-b);
@@ -172,6 +194,33 @@ const buckets=[
  ['到动态模型初次烘焙完成','#16756e',['reload_to_models','models_to_bake']],
  ['图集、标题画面到菜单就绪','#58ae91',['bake_to_blocks','blocks_to_particles','particles_to_title','title_to_done','done_to_menu']]
 ];
+function drawStorage(){
+ const versions=el('compare').value.split('/');
+ const samples=trials.filter(t=>Number(t.round)===2&&versions.includes(t.version));
+ const box=el('storage');
+ box.hidden=!samples.length||samples.some(t=>t.loot_scan_ms===undefined);
+ if(box.hidden)return;
+ const seconds=x=>x==null?'—':fmt(Number(x)/1000);
+ const numbers=(list,key)=>list.filter(t=>t[key]!=null).map(t=>Number(t[key]));
+ const total=list=>list.reduce((a,b)=>a+b,0);
+ const average=list=>list.length?total(list)/list.length:null;
+ const scale=Math.max(1,...numbers(samples,'loot_scan_ms'));
+ el('worldMeans').innerHTML=versions.map(v=>{
+  const rows=samples.filter(t=>t.version===v);
+  const times=numbers(rows,'loot_scan_ms'),zero=numbers(rows,'region_new_zero'),lost=numbers(rows,'region_missing_slots');
+  return '<tr><td>'+name(v)+'</td><td>'+seconds(average(times))+' ('+times.length+'/'+rows.length+')</td><td>'+
+   (times.length?seconds(Math.max(...times)):'—')+'</td><td>'+seconds(average(numbers(rows,'reload_server_ms')))+'</td><td>'+
+   (zero.length?fmt(average(zero),1):'—')+'</td><td>'+(lost.length?fmt(total(lost),0):'—')+'</td></tr>';
+ }).join('');
+ el('worldPairs').innerHTML=indices.map(i=>versions.map((v,index)=>{
+  const t=samples.find(t=>t.version===v&&Number(t.block)===i);
+  const width=t.loot_scan_ms==null?0:100*t.loot_scan_ms/scale;
+  const bar='<span aria-hidden="true" class="loot-track"><i style="width:'+width+'%;background:var(--'+(index?'good':'focus')+')"></i></span>';
+  return '<tr><td>'+i+'</td><td>'+name(v)+'</td><td>'+bar+seconds(t.loot_scan_ms)+'</td><td>'+
+   seconds(t.reload_server_ms)+'</td><td>'+seconds(t.reload_client_ms)+'</td><td>'+
+   (t.region_new_zero==null?'—':fmt(t.region_new_zero,0))+'</td><td>'+fmt(t.loot_map_force,0)+'</td></tr>';
+ }).join('')).join('');
+}
 function drawStages(){
  const round=Number(el('stageRound').value),clock=el('clock').value;
  const [a,b]=el('compare').value.split('/');
@@ -228,6 +277,7 @@ function draw(){
  }).join('');
  el('activeMetric').textContent=m.label+'（'+m.unit+'）';
  el('details').textContent='本表按每组实际启动顺序列出。CPU 和累计分配统计'+({menu:'启动到菜单',entry:'进档',reload:'重载请求到客户端就绪'})[m.phase]+'期间的增量，工作集和峰值取该阶段结束时。';
+ if(m.key.startsWith('postcheck_'))el('details').textContent+='所选指标取自之后的完整回收，其余列仍取计时阶段的数据。';
  if(ts.some(marked))el('details').textContent+='版本后带星号表示本次进档或重载存在同步异常，详见下方同步与异常记录。';
  el('raw').innerHTML=ts.slice().sort((x,y)=>Number(x.block)-Number(y.block)||Number(x.position)-Number(y.position)).map(t=>{
   const get=k=>Number(t[m.phase+'_'+k]);
@@ -235,9 +285,9 @@ function draw(){
  }).join('');
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-i]');if(!b)return;select(b.dataset.i);if(b.closest('tbody'))el('title').scrollIntoView({block:'center'})});
-el('compare').onchange=()=>{draw();drawStages()};
+el('compare').onchange=()=>{draw();drawStages();drawStorage()};
 el('stageRound').onchange=el('clock').onchange=drawStages;
-el('metric').onchange=draw;select(0);drawStages();
+el('metric').onchange=draw;select(0);drawStages();drawStorage();
 </script>
 </body>
 </html>

@@ -1,0 +1,5 @@
+jvm=21.0.12.1 jar_sha256=9D5892C59D90B2ED426FAB09F75CC2C37AE1297DF2DFA34271DC765ADE0F6DBC
+image_bytes=14025535 image_sha256=F30D309131AA5DBA616E6177EAEC7A5BC2EB88E8A82ED05B64AA3DE4476B63FD
+One pass visits every stored key once. Cold traversal vs. runs with fallback. Image I/O, reset and verification excluded.
+records=23375 cells=188152294 expanded_bytes=57133880 crc32c=ok
+pairs=6 eligible=23152 eligible_cells=187468075 comparisons_including_warmup=327250 mismatches=0

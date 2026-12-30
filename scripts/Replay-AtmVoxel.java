@@ -9,14 +9,15 @@ import java.util.zip.CRC32C;
 import java.util.zip.Inflater;
 
 /**
- * Offline replay of an FDVX v1 image, optionally wrapped in FDVZ. Run via Replay-AtmVoxel.ps1.
+ * Offline replay of an FDVX v1 or v2 image, optionally wrapped in FDVZ. Run via Replay-AtmVoxel.ps1.
  * Compares the post-mapping loop from 0.1.3 with the actual cache hit path in the supplied JAR.
  * One pass uses every saved key once. It cannot reconstruct the game's call order or frequency.
  * Disk load, shape construction, coordinate merging, result allocation, reset and validation
  * are not in the measured region. No Minecraft classes or user world are required.
  */
 class ReplayAtmVoxel {
-    private static final Path IMAGE = Path.of("config", "fastdfucodecs", "voxel-v1.bin");
+    private static final int FORMAT = Integer.getInteger("replay.format", 1);
+    private static final Path IMAGE = Path.of("config", "fastdfucodecs", "voxel-v" + FORMAT + ".bin");
     private static final int MAX_BYTES = 64 << 20;
     private static final long MAX_CELLS = 1L << 30; // Bound the reusable target bitmaps to 128 MiB + rounding.
     private static final ThreadMXBean BEAN = (ThreadMXBean) ManagementFactory.getThreadMXBean();
@@ -28,7 +29,7 @@ class ReplayAtmVoxel {
         if (!ok) throw new IOException(reason);
     }
 
-    private record Size(int x, int y, int z) {
+    record Size(int x, int y, int z) {
         int volume() { return x * y * z; }
         int index(int i, int j, int k) { return (i * y + j) * z + k; }
 
@@ -40,7 +41,7 @@ class ReplayAtmVoxel {
         }
     }
 
-    private record Input(Size size, BitSet bits) {
+    record Input(Size size, BitSet bits) {
         // Same bounds checks and storage index as isFullWide() on the exact BitSet shape.
         boolean full(int x, int y, int z) {
             if (x < 0 || y < 0 || z < 0) return false;
@@ -81,9 +82,9 @@ class ReplayAtmVoxel {
         } finally { zip.end(); }
     }
 
-    private static Case[] parse() throws Exception {
+    static Case[] parse() throws Exception {
         ByteBuffer in = readImage();
-        require(in.getInt() == 0x46445658 && in.getInt() == 1, "Bad FDVX header");
+        require((FORMAT==1 || FORMAT==2) && in.getInt() == 0x46445658 && in.getInt() == FORMAT, "Bad FDVX header");
         int count = in.getInt(), expected = in.getInt();
         require(count >= 1 && count <= 32_768, "Empty or invalid cache");
         var crc = new CRC32C();
@@ -109,7 +110,7 @@ class ReplayAtmVoxel {
         return cases;
     }
 
-    private record Case(Size size, Input a, Input b, int[] map, BitSet expected, int[] limits,
+    record Case(Size size, Input a, Input b, int[] map, BitSet expected, int[] limits,
                         BitSet result, int[] bounds) {
         void reset() {
             result.clear();

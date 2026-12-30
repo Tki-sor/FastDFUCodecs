@@ -8,8 +8,8 @@ import static org.objectweb.asm.Opcodes.*;
 
 /**
  * JEI asks MezzConfig for category visibility repeatedly with fresh lists of strings.
- * Specialize just the pure round trip, leaving snapshot identity, sorting, listeners,
- * collision checks and configuration I/O with MezzConfig.
+ * Specialize the pure round trip and its two consistency checks on fixed
+ * string lists. Leave snapshot identity, sorting, listeners and I/O with MezzConfig.
  */
 public final class JeiFilterPatch {
     private static final String BASE = "net/mezzdev/config/";
@@ -55,16 +55,25 @@ public final class JeiFilterPatch {
             throw new IllegalStateException("Modified MezzConfig sorting configuration");
         var method = node.methods.stream().filter(m -> m.name.equals("getSerializedIdentity")
                 && m.desc.equals("(Ljava/lang/Object;)Ljava/lang/String;")).findFirst().orElseThrow();
+        var groups = node.methods.stream().filter(m -> m.name.equals("validateSerializedIdentities")
+                && m.desc.equals("(Ljava/util/List;)V") && m.access == ACC_PRIVATE).findFirst().orElseThrow();
+        if (dev.fastdfu.Options.JEI_GROUPS) {
+            var fallback = new LabelNode();
+            var check = requireStrings(fallback);
+            check.add(new VarInsnNode(ALOAD, 1));
+            check.add(new MethodInsnNode(INVOKESTATIC, HELPER, "identityGroups", "(Ljava/util/List;)Z", false));
+            check.add(new JumpInsnNode(IFEQ, fallback));
+            check.add(new InsnNode(RETURN));
+            check.add(fallback);
+            check.add(entryFrame(groups, "java/util/List"));
+            groups.instructions.insert(check);
+            groups.maxStack = Math.max(groups.maxStack, 2);
+        }
 
         // All constructors require a non-null serializer. No getstatic of INSTANCE here:
         // checking a custom serializer must not initialize the built-in one.
-        var direct = new InsnList();
         var fallback = new LabelNode();
-        direct.add(new VarInsnNode(ALOAD, 0));
-        direct.add(new FieldInsnNode(GETFIELD, OWNER, "serializer", FIELD));
-        direct.add(new MethodInsnNode(INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false));
-        direct.add(new LdcInsnNode(Type.getObjectType(STRING_SERIALIZER)));
-        direct.add(new JumpInsnNode(IF_ACMPNE, fallback));
+        var direct = requireStrings(fallback);
         direct.add(new VarInsnNode(ALOAD, 1));
         direct.add(new MethodInsnNode(INVOKESTATIC, HELPER, "unquoted", "(Ljava/lang/Object;)Z", false));
         direct.add(new JumpInsnNode(IFEQ, fallback));
@@ -76,8 +85,24 @@ public final class JeiFilterPatch {
         direct.add(new TypeInsnNode(CHECKCAST, "java/lang/String"));
         direct.add(new InsnNode(ARETURN));
         direct.add(fallback);
-        direct.add(new FrameNode(F_SAME, 0, null, 0, null));
+        direct.add(entryFrame(method, "java/lang/Object"));
         method.instructions.insert(direct);
         method.maxStack = Math.max(method.maxStack, 2);
+    }
+
+    private static InsnList requireStrings(LabelNode fallback) {
+        var out = new InsnList();
+        out.add(new VarInsnNode(ALOAD, 0));
+        out.add(new FieldInsnNode(GETFIELD, OWNER, "serializer", FIELD));
+        out.add(new MethodInsnNode(INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false));
+        out.add(new LdcInsnNode(Type.getObjectType(STRING_SERIALIZER)));
+        out.add(new JumpInsnNode(IF_ACMPNE, fallback));
+        return out;
+    }
+
+    private static FrameNode entryFrame(MethodNode method, String argument) {
+        for (var op : method.instructions) if (op instanceof FrameNode frame && frame.type == F_NEW)
+            return new FrameNode(F_NEW, 2, new Object[]{OWNER, argument}, 0, null);
+        return new FrameNode(F_SAME, 0, null, 0, null);
     }
 }

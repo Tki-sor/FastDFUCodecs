@@ -1,0 +1,6 @@
+FDVX-v1 crc32c=ok entries=25836 voxels=192650972 duplicates=0 bitErrors=0 boundErrors=0 records_sha256=DE3F4372CA95BF42BED9D80931F4B3E9E5376186456F891F80FB2632BCBB3251 errors=0
+FDVX-v2 crc32c=ok entries=25836 voxels=192650972 duplicates=0 bitErrors=0 boundErrors=0 records_sha256=DE3F4372CA95BF42BED9D80931F4B3E9E5376186456F891F80FB2632BCBB3251 errors=0
+FDVX-v0 crc32c=unchecked entries=0 voxels=0 duplicates=0 bitErrors=0 boundErrors=0 errors=1 failure=trailing_compressed_bytes
+FDVX-v1 crc32c=ok entries=25836 voxels=192650972 duplicates=0 bitErrors=0 boundErrors=0 records_sha256=DE3F4372CA95BF42BED9D80931F4B3E9E5376186456F891F80FB2632BCBB3251 errors=0
+FDVX-v2 crc32c=ok entries=25836 voxels=192650972 duplicates=0 bitErrors=0 boundErrors=0 records_sha256=DE3F4372CA95BF42BED9D80931F4B3E9E5376186456F891F80FB2632BCBB3251 errors=0
+FDVX-v0 crc32c=unchecked entries=0 voxels=0 duplicates=0 bitErrors=0 boundErrors=0 errors=1 failure=trailing_compressed_bytes

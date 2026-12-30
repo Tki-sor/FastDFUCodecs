@@ -1,4 +1,5 @@
 import dev.fastdfu.Stats;
+import dev.fastdfu.ModelVariants;
 import dev.fastdfu.transform.ModelPatch;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -143,6 +144,34 @@ class CheckModelVariants extends ClassLoader {
         System.out.println("reader_flags="+flags+" calls="+b.calls+" variants="+b.variants+
                 " built="+(Stats.MODEL_BUILD.count()-built)+" reused="+(Stats.MODEL_REUSE.count()-reused)+" mismatches=0");
     }
+    private static void budgets() {
+        var builder = new StringBuilder();
+        var chars = new ModelVariants();
+        long initial = Stats.MODEL_REUSE.count();
+        var label = "v".repeat(1024);
+        var products = Collections.nCopies(16384,List.of(label));
+        var axes = List.of(Collections.nCopies(16384,label));
+        var rows = chars.rows(products,axes,builder);
+        for (int i=0;i<rows.size();i++) if (!rows.get(i).equals(label)) throw new AssertionError("Wrong row");
+        var repeat = chars.rows(products,axes,builder);
+        if (!repeat.get(16383).equals(label)) throw new AssertionError("Last cached row");
+        var small = List.of(List.of("a"));
+        for (int i=0;i<2;i++) if (!chars.rows(small,small,builder).get(0).equals("a"))
+            throw new AssertionError("Uncached row");
+        if (Stats.MODEL_REUSE.count()!=initial+1) throw new AssertionError("Character limit");
+
+        var slots = new ModelVariants();
+        initial = Stats.MODEL_REUSE.count();
+        for (int i=0;i<17;i++) {
+            String value="axis="+i;
+            var values=Collections.nCopies(16384,List.of(value));
+            var axis=List.of(Collections.nCopies(16384,value));
+            for (int pass=0;pass<2;pass++) if (!slots.rows(values,axis,builder).get(0).equals(value))
+                throw new AssertionError("Slot contents");
+        }
+        if (Stats.MODEL_REUSE.count()!=initial+16) throw new AssertionError("Slot limit");
+        System.out.println("characters=16777216 slots=262144 boundaries=ok");
+    }
     public static void main(String[] args) throws Exception {
         if (!ModelPatch.available()) throw new AssertionError("Expected pinned ModernFix");
         var changed = read(OWNER,0);
@@ -151,6 +180,7 @@ class CheckModelVariants extends ClassLoader {
         reject(changed);
         run(0);
         run(ClassReader.EXPAND_FRAMES);
+        budgets();
         System.out.println("modified_rejected=true duplicate_rejected=true");
     }
 }

@@ -18,10 +18,11 @@ public final class StartupCheck {
         conflicts.add("com.mojang.serialization.codecs.RecordCodecBuilder");
         conflicts.add(cube);
         conflicts.add("net.minecraft.util.datafix.DataFixers");
+        conflicts.add("net.minecraft.world.phys.shapes.DiscreteVoxelShape");
         plugin.acceptTargets(Set.of(), conflicts);
         var wanted = new java.util.HashSet<>(expected);
         wanted.removeIf(name -> !(name.startsWith("Json") || name.startsWith("Support")
-                || name.equals("JoinAnchor") || name.equals("BootstrapAnchor"))
+                || name.equals("JoinAnchor") || name.equals("GridLayoutAnchor") || name.equals("BootstrapAnchor"))
                 || name.startsWith("SupportCube"));
         if (!Set.copyOf(plugin.getMixins()).equals(wanted))
             throw new AssertionError("Unexpected DFU overlap handling " + plugin.getMixins());
@@ -66,10 +67,36 @@ public final class StartupCheck {
         }
     }
 
-    public static void main(String[] args) {
+    @SuppressWarnings("unchecked")
+    private static void checkLibraryOverlap() throws ReflectiveOperationException {
+        var field=Plugin.class.getDeclaredField("hooks");
+        field.setAccessible(true);
+        var dependencies=java.util.Map.of(
+                "MenuCopyAnchor",Set.of("com.google.common.base.Suppliers","com.google.common.base.Suppliers$NonSerializableMemoizingSupplier"),
+                "InventoryPartsAnchor",Set.of("com.google.common.collect.RegularImmutableList","com.google.common.collect.ImmutableList"),
+                "EmptyMapAnchor",Set.of("it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap",
+                        "it.unimi.dsi.fastutil.objects.Reference2ObjectMaps","it.unimi.dsi.fastutil.objects.Reference2ObjectMaps$EmptyMap",
+                        "it.unimi.dsi.fastutil.objects.Reference2ObjectFunctions$EmptyFunction","it.unimi.dsi.fastutil.objects.ObjectArrays"));
+        for(var entry:dependencies.entrySet()) for(String name:entry.getValue()) for(char separator:new char[]{'.','/'}) {
+            var test=new Plugin();
+            var hooks=(java.util.Map<String,String>)field.get(test);
+            for(String anchor:dependencies.keySet())hooks.put("fixture."+anchor,anchor);
+            test.acceptTargets(Set.of(),Set.of(name+"Other"));
+            if(hooks.size()!=3)throw new AssertionError("Unrelated dependency "+name);
+            test.acceptTargets(Set.of(),Set.of(name.replace('.',separator)));
+            if(hooks.size()!=2 || hooks.containsValue(entry.getKey()))
+                throw new AssertionError("Library overlap "+name);
+        }
+    }
+
+    public static void main(String[] args) throws ReflectiveOperationException {
         boolean enabled = !args[2].equals("disabled");
         boolean strict = args[2].equals("priorityStrict");
         boolean priority = enabled && !args[2].equals("priorityOff");
+        boolean inventory = enabled && !args[2].equals("inventoryOff");
+        boolean join = enabled && !args[2].equals("joinOff");
+        boolean cache = join && !args[2].equals("cacheOff");
+        boolean grid = cache && !args[2].equals("gridOff");
         if (args[2].equals("default") && System.getProperties().stringPropertyNames().stream()
                 .anyMatch(k -> k.startsWith("fastdfucodecs."))) {
             throw new AssertionError("Default startup received a mod property");
@@ -87,7 +114,12 @@ public final class StartupCheck {
                 ? Set.of("IntAnchor", "FloatAnchor")
                 : Set.of("DecodeAnchor", "FieldAnchor", "FactoryAnchor", "ApplyAnchor");
         if (Options.JSON != enabled || Options.CRITERIA != enabled || Options.SUPPORT != enabled
-                || Options.JOIN != enabled || Options.STATIONS != enabled || Options.BOOTSTRAP_PRIORITY != priority)
+                || Options.INVENTORY_PARTS != inventory || Options.MENU_COPIES != inventory
+                || Options.RECIPE_ARENA != inventory
+                || Options.EMPTY_MAP != inventory || Options.SLOT_TAGS != inventory
+                || Options.EMPTY_GEMS != inventory || Options.JEI_GROUPS != inventory || Options.MERRY != join
+                || Options.GRID_RUNS != grid || Options.VOXEL_CACHE != cache
+                || Options.JOIN != join || Options.STATIONS != enabled || Options.BOOTSTRAP_PRIORITY != priority)
             throw new AssertionError("Unexpected data loading options");
         var expected = new java.util.HashSet<>(wanted);
         if (enabled) {
@@ -97,7 +129,10 @@ public final class StartupCheck {
                     "SupportCenter","SupportRigid","SupportCube","SupportSlice")) expected.add(hook + suffix);
             if (v8) expected.add("JsonRegistry" + suffix);
             if (v8 && args[1].equals("neoforge")) {
-                expected.add("JoinAnchor");
+                if (join) {
+                    expected.add("JoinAnchor");
+                    expected.add("GridLayoutAnchor");
+                }
                 if (priority) expected.add("BootstrapAnchor");
             }
         }
@@ -121,6 +156,7 @@ public final class StartupCheck {
             }
         } else if (enabled) {
             checkDfuOverlap(expected, args[0], args[1]);
+            if(args[0].equals("1.21.1") && args[1].equals("neoforge"))checkLibraryOverlap();
             plugin.acceptTargets(Set.of(), Set.of("com.mojang.serialization.CodecExtras", "other.mod.Target"));
             if (!actual.equals(plugin.getMixins())) throw new AssertionError("Unrelated target rejected");
             checkReaders(plugin, args[0], args[1]);
@@ -131,7 +167,7 @@ public final class StartupCheck {
             plugin.acceptTargets(Set.of(), Set.of(dependency));
             var remaining = plugin.getMixins();
             if (remaining.isEmpty() || remaining.stream().anyMatch(hook -> !hook.startsWith("Support")
-                    && !hook.equals("JoinAnchor") && !hook.equals("BootstrapAnchor")))
+                    && !hook.equals("JoinAnchor") && !hook.equals("GridLayoutAnchor") && !hook.equals("BootstrapAnchor")))
                 throw new AssertionError("Missed overlap " + dependency + " " + remaining);
         }
         System.out.println("Startup passed " + String.join(" ", args) + " anchors=" + actual.size());

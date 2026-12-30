@@ -42,13 +42,14 @@ public final class FactoryPatch {
         try(var in=FactoryPatch.class.getClassLoader().getResourceAsStream(name.replace('.','/')+".class")){
             if(in==null)return false;
             byte[] bytes=in.readNBytes(1_048_577);
-            return bytes.length<=1_048_576 && expected.equalsIgnoreCase(
+            return bytes.length<=1_048_576 && (!StarlightFactory.dotted(name) || StarlightFactory.ready()) && expected.equalsIgnoreCase(
                     HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
         }catch(IOException | NoSuchAlgorithmException | SecurityException absent){return false;}
     }
 
-    private static boolean registration(AbstractInsnNode next) {
+    private static boolean registration(AbstractInsnNode next, boolean es) {
         while (next!=null && next.getOpcode()<0) next=next.getNext();
+        if(es)return StarlightFactory.register(next);
         if(!(next instanceof MethodInsnNode m) || m.itf || m.getOpcode()!=INVOKEVIRTUAL || !m.name.equals("register"))
             return false;
         return (m.owner.equals(PREFIX+"DeferredRegister") && m.desc.equals(REGISTER+"DeferredHolder;"))
@@ -56,7 +57,7 @@ public final class FactoryPatch {
                 || (m.owner.equals(PREFIX+"DeferredRegister$Items") && m.desc.equals(REGISTER+"DeferredItem;"));
     }
 
-    private static Handle body(ClassNode owner,InvokeDynamicInsnNode d,Set<String> bodies) {
+    private static Handle body(ClassNode owner,InvokeDynamicInsnNode d,Set<String> bodies, boolean es) {
         if(!d.name.equals("get") || !d.desc.equals("()"+SUPPLIER) || !LAMBDA.equals(d.bsm)
                 || d.bsmArgs.length!=3 || !Type.getMethodType("()Ljava/lang/Object;").equals(d.bsmArgs[0])
                 || !(d.bsmArgs[1] instanceof Handle h) || h.getTag()!=H_INVOKESTATIC || h.isInterface()
@@ -64,12 +65,14 @@ public final class FactoryPatch {
                 || !h.getDesc().startsWith("()L") || !bodies.contains(h.getName()+h.getDesc())
                 || !(d.bsmArgs[2] instanceof Type instantiated)
                 || !instantiated.getDescriptor().equals(h.getDesc())
-                || !registration(d.getNext()))return null;
+                || !registration(d.getNext(),es))return null;
         return h;
     }
 
     public static int apply(ClassNode owner) {
         if(owner.version!=V21 || (owner.access&ACC_INTERFACE)!=0)throw new IllegalStateException("Unsupported registry");
+        boolean es=StarlightFactory.internal(owner.name);
+        if(es && !StarlightFactory.ready())throw new IllegalStateException("Unverified Starlight provider");
         MethodNode init=null;
         var bodies=new HashSet<String>();
         for(var m:owner.methods){
@@ -88,7 +91,7 @@ public final class FactoryPatch {
             if(ins.getOpcode()>=0) limit+=ins instanceof JumpInsnNode ? 8 : ins instanceof InvokeDynamicInsnNode
                     || ins instanceof IincInsnNode ? 6 : ins instanceof MethodInsnNode ? 5 : 4;
             if(ins instanceof InvokeDynamicInsnNode d) {
-                var h=body(owner,d,bodies);
+                var h=body(owner,d,bodies,es);
                 if(h!=null) sites.put(d,h);
             }
         }
@@ -131,8 +134,10 @@ public final class FactoryPatch {
         dispatch.visitMaxs(2,1);
         dispatch.visitEnd();
 
+        if(es)StarlightFactory.guard(owner,init,sites);
         index=0;
         for(var d:sites.keySet()){
+            if(es)StarlightFactory.resolve(init,d);
             init.instructions.insertBefore(d,new IntInsnNode(SIPUSH,index++));
             init.instructions.set(d,new MethodInsnNode(INVOKESTATIC,owner.name,FACTORY,"(I)"+SUPPLIER,false));
         }

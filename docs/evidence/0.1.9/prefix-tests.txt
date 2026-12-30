@@ -1,0 +1,17 @@
+jdk=21 complete_processor_verify=8 sizes=27367,32100,32430 differential=4022 rejected_by_prefix=3015 reentries=8 mismatches=0 injected_mismatches_reported=2 target_injected=2 modified_definition=ok fallback=ok load_order=ok module_fixture=ok original_calls=ok live_targets=ok late_selection=ok reload=ok collisions=ok
+21 no-core passed
+21 no-tree passed
+21 other-loader passed
+21 filter passed
+21 verify passed
+21 disabled passed
+21 noasm passed
+jdk=25 complete_processor_verify=8 sizes=27367,32100,32430 differential=4022 rejected_by_prefix=3015 reentries=8 mismatches=0 injected_mismatches_reported=2 target_injected=2 modified_definition=ok fallback=ok load_order=ok module_fixture=ok original_calls=ok live_targets=ok late_selection=ok reload=ok collisions=ok
+25 no-core passed
+25 no-tree passed
+25 other-loader passed
+25 filter passed
+25 verify passed
+25 disabled passed
+25 noasm passed
+Verified SHA256=8545012B0B0809DC3BB0DD9C0332C17CFC5338206C9CEEFC323093B52AEE1AA8

@@ -4,7 +4,7 @@ param(
     [string] $OutputDirectory = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
-$release = '0.1.8-experimental'
+$release = '0.1.9-experimental'
 $files = @{
     'dry' = 'evidence.txt'
     'packs' = 'packs-evidence.txt'

@@ -1,7 +1,8 @@
 # JDK 21. Prepare game-tests 1.21.1 first. Only loads named classes, no game client or server.
 param(
     [string]$JavaHome=$env:JAVA_HOME_21,
-    [string]$ModJar='build/libs/fastdfucodecs-0.1.8-experimental+1.21.1-neoforge.jar',
+    [string]$ModDev="$PSScriptRoot/../game-tests/build/1.21.1-neoforge/moddev",
+    [string]$ModJar='build/libs/fastdfucodecs-0.1.9-experimental+1.21.1-neoforge.jar',
     [switch]$BaselineOnly,
     [switch]$ConcurrentWriters
 )
@@ -9,7 +10,7 @@ $ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     $mod=(Get-Item -LiteralPath $ModJar).FullName
-    $game=(Get-Item 'game-tests/build/1.21.1-neoforge/moddev').FullName
+    $game=(Get-Item -LiteralPath $ModDev).FullName
     $runRoot=(New-Item -ItemType Directory -Path "build/voxel-check/$([guid]::NewGuid().ToString('N'))").FullName
     $jars=@($mod, "$game/artifacts/neoforge-21.1.238.jar") + (Get-Content "$game/gameTestServerLegacyClasspath.txt")
     $cp=($jars -join ';')
@@ -45,7 +46,7 @@ try {
         Invoke-VoxelCheck 'baseline' $regular
         return
     }
-    $file='config/fastdfucodecs/voxel-v1.bin'
+    $file='config/fastdfucodecs/voxel-v2.bin'
     Invoke-VoxelCheck 'cold' $regular
     $image=[IO.File]::ReadAllBytes("$regular/$file")
     if ($image.Length -lt 64) {throw 'Missing cache payload'}

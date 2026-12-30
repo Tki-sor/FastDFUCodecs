@@ -18,8 +18,8 @@ class AtmSurveyRecipes {
         digest.update(key.getBytes(StandardCharsets.UTF_8));digest.update((byte)0);
     }
     static String digest(MessageDigest md){return HexFormat.of().formatHex(md.digest());}
-    static Set<String> read(Path game,int v,int width,int block,Map<String,int[]> counts,PrintWriter ids)throws Exception{
-        String version=VERSIONS.get(v);
+    static Set<String> read(Path game,List<String> arms,int v,int width,int block,Map<String,int[]> counts,PrintWriter ids)throws Exception{
+        String version=arms.get(v);
         Path trial=game.resolve(block+"-"+version).resolve("trials/2");
         require(Files.isRegularFile(trial.resolve("complete")),"Missing completed client");
         var events=Files.readAllLines(trial.resolve("probe.txt"));
@@ -43,7 +43,7 @@ class AtmSurveyRecipes {
         ids.println(block+","+version+","+keys.size()+","+sawmill+","+(keys.size()-sawmill)+","+digest(full)+","+digest(others));
         return keys;
     }
-    static void changes(int block,int a,int b,List<Set<String>> groups,PrintWriter report){
+    static void changes(List<String> arms,int block,int a,int b,List<Set<String>> groups,PrintWriter report){
         var delta=new TreeMap<String,int[]>();
         var x=groups.get(a);var y=groups.get(b);
         for(String id:x)if(!y.contains(id))delta.computeIfAbsent(ns(id),k->new int[2])[0]++;
@@ -51,7 +51,7 @@ class AtmSurveyRecipes {
         if(delta.isEmpty())delta.put("(identical)",new int[2]);
         for(var e:delta.entrySet()){
             int[] n=e.getValue();
-            report.println(block+","+VERSIONS.get(a)+","+VERSIONS.get(b)+","+e.getKey()+","+n[0]+","+n[1]);
+            report.println(block+","+arms.get(a)+","+arms.get(b)+","+e.getKey()+","+n[0]+","+n[1]);
         }
     }
     public static void main(String[] args)throws Exception{
@@ -59,7 +59,8 @@ class AtmSurveyRecipes {
         int n=Integer.parseInt(args[2]);
         var arms=args.length==3?VERSIONS:List.of(args).subList(3,args.length);
         int width=arms.size();
-        require(arms.equals(VERSIONS)||arms.equals(VERSIONS.subList(0,3)),"Expected direct survey versions");
+        require(arms.equals(VERSIONS)||arms.equals(VERSIONS.subList(0,3))||arms.equals(List.of("0.1.8","0.1.9"))
+                ||arms.equals(List.of("none","0.1.8","0.1.9")),"Expected direct survey versions");
         var frequencies=new HashMap<String,int[]>();
         try(var ids=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-ids.csv")));
             var pairs=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-differences.csv")));
@@ -71,8 +72,8 @@ class AtmSurveyRecipes {
             variants.println(",distinct_ids");
             for(int k=1;k<=n;k++){
                 var groups=new ArrayList<Set<String>>();
-                for(int i=0;i<width;i++)groups.add(read(game,i,width,k,frequencies,ids));
-                for(int i=0;i<width;i++)for(int j=i+1;j<width;j++)changes(k,i,j,groups,pairs);
+                for(int i=0;i<width;i++)groups.add(read(game,arms,i,width,k,frequencies,ids));
+                for(int i=0;i<width;i++)for(int j=i+1;j<width;j++)changes(arms,k,i,j,groups,pairs);
             }
             int common=0,systematic=0;
             var byFrequency=new TreeMap<String,Integer>();

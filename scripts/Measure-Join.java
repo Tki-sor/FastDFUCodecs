@@ -28,7 +28,20 @@ class MeasureJoin {
         if(patch) {
             var node=new ClassNode();
             new ClassReader(TARGET).accept(node,0);
-            JoinPatch.apply(node);
+            var parent=new ClassNode();
+            new ClassReader("net.minecraft.world.phys.shapes.DiscreteVoxelShape").accept(parent,0);
+            // The historical benchmark runs the same source against old JARs.
+            // Never retry a failed guard through the legacy path.
+            Class<?> guardType;
+            try { guardType=Class.forName("dev.fastdfu.transform.GridGuard"); }
+            catch (ClassNotFoundException legacy) { guardType=null; }
+            if(guardType==null){
+                JoinPatch.class.getMethod("apply",ClassNode.class).invoke(null,node);
+            }else{
+                var guard=guardType.getConstructor().newInstance();
+                guardType.getMethod("observe",ClassNode.class).invoke(guard,parent);
+                JoinPatch.class.getMethod("apply",ClassNode.class,guardType).invoke(null,node,guard);
+            }
             var out=new ClassWriter(0);
             node.accept(out);
             body=out.toByteArray();

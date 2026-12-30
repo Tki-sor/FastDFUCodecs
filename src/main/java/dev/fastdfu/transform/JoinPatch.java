@@ -23,7 +23,8 @@ public final class JoinPatch {
         node.methods.stream().filter(m -> m.name.equals("join") || m.name.startsWith("lambda$join$")
                 || m.name.equals("getIndex") || m.name.equals("isFull"))
                 .sorted(java.util.Comparator.comparing(m -> m.name + m.desc)).forEach(m -> {
-            if (!m.tryCatchBlocks.isEmpty()) throw new IllegalStateException("unexpected handler");
+            if (!m.tryCatchBlocks.isEmpty() || (m.access & (ACC_NATIVE | ACC_SYNCHRONIZED | ACC_ABSTRACT)) != 0)
+                throw new IllegalStateException("unexpected join handler or modifier");
             var sink = writer.visitMethod(m.access & ACC_STATIC, m.name, m.desc, null, null);
             sink.visitCode();
             m.instructions.resetLabels();
@@ -42,7 +43,11 @@ public final class JoinPatch {
         } catch (NoSuchAlgorithmException ex) { throw new AssertionError(ex); }
     }
 
-    public static void apply(ClassNode node) {
+    public static void apply(ClassNode node, GridGuard guard) {
+        // Even collecting the axes touches getters in a different order. An unknown
+        // layout must keep the original join and must not publish the copy helper.
+        if (guard == null || !guard.allow(node))
+            throw new IllegalStateException("unverified voxel layout");
         if (!node.name.equals(TARGET) || node.version != V21 || (node.access & ACC_FINAL) == 0
                 || node.methods.stream().anyMatch(m -> m.name.equals(FAST) || m.name.equals("fastdfu$copyGrid")) || !CODE.equals(fingerprint(node)))
             throw new IllegalStateException("unexpected bitset join");
@@ -54,6 +59,10 @@ public final class JoinPatch {
         MethodNode fast = source.methods.stream().filter(m -> m.name.equals(FAST)).findFirst().orElseThrow();
         MethodNode copy = source.methods.stream().filter(m -> m.name.equals("fastdfu$copyGrid")).findFirst().orElseThrow();
         MethodNode method = node.methods.stream().filter(m -> m.name.equals("join")).findFirst().orElseThrow();
+        // Vanilla is straight-line code. Pre-existing frames can invalidate the
+        // new append frame or give two frames the same bytecode offset.
+        for (var op : method.instructions) if (op instanceof FrameNode)
+            throw new IllegalStateException("unexpected frame in join");
         var code = java.util.Arrays.stream(method.instructions.toArray()).filter(i -> i.getOpcode() >= 0).toList();
         int pos = 0;
         while (pos < code.size() && !(code.get(pos) instanceof InvokeDynamicInsnNode)) pos++;

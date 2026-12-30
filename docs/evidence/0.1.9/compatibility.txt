@@ -1,0 +1,171 @@
+jar_sha256=9D5892C59D90B2ED426FAB09F75CC2C37AE1297DF2DFA34271DC765ADE0F6DBC
+java=21 fixtures=65 upgrade_steps=4
+21 starlight passed
+  sites=1817 pairs=12 rejected=14 same_module=ok split_modules=ok wrong_name=ok lazy=ok early=ok null_provider=ok error=ok distinct=ok repeated=ok holders=ok
+21 starlight-absent passed
+21 starlight-damaged passed
+21 factories passed
+  verified_classes=41 checked_slots=12316 unrelated_edits=0 wrong_targets=0
+21 model-variants passed
+21 model-set passed
+  PASS ModernFix model set guards, equality, unmodifiable views and iteration
+21 arena passed
+  recipe arena java=21 layout=rows rejects=130 paired_builds=4 paired_queries=896 paired_exceptions=270 paged_checks=69 dense_checks=58 injected_drift=0 unexpected=0
+21 arena-verify passed
+  recipe arena java=21 layout=rows rejects=130 paired_builds=4 paired_queries=896 paired_exceptions=270 paged_checks=71 dense_checks=58 injected_drift=2 unexpected=0
+21 arena-missing passed
+21 arena-bad-index passed
+21 arena-bad-type passed
+21 gems passed
+  ok 3 before/after pairs, 10 negative cases
+21 gems-check passed
+21 gems-absent passed
+21 gems-damaged passed
+21 gems-enabled=false passed
+21 gems-emptyGems=false passed
+21 jei passed
+21 jei-scalar passed
+21 guard-238 passed
+  jdk=21 parent=accepted base_rejected=21 verified_direct=false
+21 guard-ferrite-238 passed
+21 guard-bad-accessor-238 passed
+21 menu-238 passed
+21 inventory-238 passed
+  jdk=21 readers=2 loader_cases=3 comparisons=3058 eligible=2704 fallback=354 rejected=98 mismatches=0
+21 slot-238 passed
+21 tooltip-238 passed
+21 verify-238 passed
+21 verify-slots-238 passed
+21 map-238 passed
+21 map-debug-238 passed
+21 guard-259 passed
+  jdk=21 parent=accepted base_rejected=21 verified_direct=false
+21 guard-ferrite-259 passed
+21 guard-bad-accessor-259 passed
+21 menu-259 passed
+  jdk=21 checks=4096 rejected=26 mismatches=0
+21 inventory-259 passed
+  jdk=21 readers=2 loader_cases=3 comparisons=3058 eligible=2704 fallback=354 rejected=98 mismatches=0
+21 slot-259 passed
+  ok jdk=21 readers=2 installs=8 races=16 expected_rejects=176 extra_methods_preserved=true factories_preserved=true gate_closed_on_error=true mismatches=0
+21 tooltip-259 passed
+21 verify-259 passed
+21 verify-slots-259 passed
+21 map-259 passed
+  ok pairs=20 checks=4717 compressed/expanded/recomputed/skipFrames bare/Lithium/FerriteCore/nullCallback/ATM10 hits=0
+21 map-debug-259 passed
+21 inventory-bench passed
+21 random passed
+  jdk=21 random=12000 specialized=5118 declined=6882 mismatches=0
+21 borrowed passed
+  Rejected input collisions on fresh and pooled bitmaps and on the axis map
+21 join passed
+21 join-off passed
+21 join-warm passed
+21 join-no-cache passed
+21 join-unknown passed
+21 join-unknown-disabled passed
+21 join-unknown-warm passed
+21 slot-enabled=false passed
+21 slot-slotTags=false passed
+21 slot-strict=true passed
+21 slot-missing passed
+21 slot-damaged passed
+21 slot-no-srg passed
+21 slot-no-neo passed
+21 map-enabled=false passed
+21 map-emptyMap=false passed
+21 map-missing-game passed
+21 map-missing-map passed
+21 map-damaged-game passed
+21 map-damaged-map passed
+21 map-no-neo passed
+21 mode=seed control=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 0, 0, 0] actual=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 1, 0, 1]
+21 mode=upgrade control=[1024, 0, 0, 0, 8, 8, 16, 0, 0, 0] actual=[1024, 0, 0, 0, 8, 8, 16, 1, 0, 1]
+21 mode=warm control=[1024, 0, 0, 0, 8, 8, 16, 0, 0, 0] actual=[1024, 0, 0, 0, 8, 8, 16, 1, 1, 0]
+21 mode=rollback control=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 0, 0, 0] actual=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 1, 1, 0]
+java=25 fixtures=65 upgrade_steps=4
+25 starlight passed
+  sites=1817 pairs=12 rejected=14 same_module=ok split_modules=ok wrong_name=ok lazy=ok early=ok null_provider=ok error=ok distinct=ok repeated=ok holders=ok
+25 starlight-absent passed
+25 starlight-damaged passed
+25 factories passed
+  verified_classes=41 checked_slots=12316 unrelated_edits=0 wrong_targets=0
+25 model-variants passed
+25 model-set passed
+  PASS ModernFix model set guards, equality, unmodifiable views and iteration
+25 arena passed
+  recipe arena java=25 layout=rows rejects=130 paired_builds=4 paired_queries=896 paired_exceptions=270 paged_checks=69 dense_checks=58 injected_drift=0 unexpected=0
+25 arena-verify passed
+  recipe arena java=25 layout=rows rejects=130 paired_builds=4 paired_queries=896 paired_exceptions=270 paged_checks=71 dense_checks=58 injected_drift=2 unexpected=0
+25 arena-missing passed
+25 arena-bad-index passed
+25 arena-bad-type passed
+25 gems passed
+  ok 3 before/after pairs, 10 negative cases
+25 gems-check passed
+25 gems-absent passed
+25 gems-damaged passed
+25 gems-enabled=false passed
+25 gems-emptyGems=false passed
+25 jei passed
+25 jei-scalar passed
+25 guard-238 passed
+  jdk=25 parent=accepted base_rejected=21 verified_direct=false
+25 guard-ferrite-238 passed
+25 guard-bad-accessor-238 passed
+25 menu-238 passed
+25 inventory-238 passed
+  jdk=25 readers=2 loader_cases=3 comparisons=3058 eligible=2704 fallback=354 rejected=98 mismatches=0
+25 slot-238 passed
+25 tooltip-238 passed
+25 verify-238 passed
+25 verify-slots-238 passed
+25 map-238 passed
+25 map-debug-238 passed
+25 guard-259 passed
+  jdk=25 parent=accepted base_rejected=21 verified_direct=false
+25 guard-ferrite-259 passed
+25 guard-bad-accessor-259 passed
+25 menu-259 passed
+  jdk=25 checks=4096 rejected=26 mismatches=0
+25 inventory-259 passed
+  jdk=25 readers=2 loader_cases=3 comparisons=3058 eligible=2704 fallback=354 rejected=98 mismatches=0
+25 slot-259 passed
+  ok jdk=25 readers=2 installs=8 races=16 expected_rejects=176 extra_methods_preserved=true factories_preserved=true gate_closed_on_error=true mismatches=0
+25 tooltip-259 passed
+25 verify-259 passed
+25 verify-slots-259 passed
+25 map-259 passed
+  ok pairs=20 checks=4717 compressed/expanded/recomputed/skipFrames bare/Lithium/FerriteCore/nullCallback/ATM10 hits=0
+25 map-debug-259 passed
+25 inventory-bench passed
+25 random passed
+  jdk=25 random=12000 specialized=5118 declined=6882 mismatches=0
+25 borrowed passed
+  Rejected input collisions on fresh and pooled bitmaps and on the axis map
+25 join passed
+25 join-off passed
+25 join-warm passed
+25 join-no-cache passed
+25 join-unknown passed
+25 join-unknown-disabled passed
+25 join-unknown-warm passed
+25 slot-enabled=false passed
+25 slot-slotTags=false passed
+25 slot-strict=true passed
+25 slot-missing passed
+25 slot-damaged passed
+25 slot-no-srg passed
+25 slot-no-neo passed
+25 map-enabled=false passed
+25 map-emptyMap=false passed
+25 map-missing-game passed
+25 map-missing-map passed
+25 map-damaged-game passed
+25 map-damaged-map passed
+25 map-no-neo passed
+25 mode=seed control=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 0, 0, 0] actual=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 1, 0, 1]
+25 mode=upgrade control=[1024, 0, 0, 0, 8, 8, 16, 0, 0, 0] actual=[1024, 0, 0, 0, 8, 8, 16, 1, 0, 1]
+25 mode=warm control=[1024, 0, 0, 0, 8, 8, 16, 0, 0, 0] actual=[1024, 0, 0, 0, 8, 8, 16, 1, 1, 0]
+25 mode=rollback control=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 0, 0, 0] actual=[0, 2147483647, 2147483647, 2147483647, -2147483647, -2147483647, -2147483647, 1, 1, 0]

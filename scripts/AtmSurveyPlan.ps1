@@ -4,10 +4,24 @@ param(
     [Parameter(Mandatory)][string]$Root,
     [ValidateRange(1,36)][int]$Blocks=4,
     [switch]$Companion,
+    [switch]$Prefixes,
+    [switch]$NextPair,
+    [switch]$NextTrio,
     [switch]$MenuOnly,
     [switch]$LegacyTrio
 )
-$orders=if($Companion){
+if((($NextPair -or $NextTrio) -and ($LegacyTrio -or $Companion -or $Prefixes)) -or ($NextPair -and $NextTrio) -or
+        ($Prefixes -and $LegacyTrio)){throw 'Incompatible survey options'}
+if($Prefixes){$Companion=$true}
+$orders=if($NextPair){
+    '0.1.8,0.1.9','0.1.9,0.1.8'
+}elseif($NextTrio){
+    'none,0.1.8,0.1.9','0.1.8,0.1.9,none','0.1.9,none,0.1.8',
+    '0.1.9,0.1.8,none','none,0.1.9,0.1.8','0.1.8,none,0.1.9'
+}elseif($Prefixes){
+    '0.1.8,opcodes,prefixes','opcodes,prefixes,0.1.8','prefixes,0.1.8,opcodes',
+    'prefixes,opcodes,0.1.8','0.1.8,prefixes,opcodes','opcodes,0.1.8,prefixes'
+}elseif($Companion){
     $candidate=if($LegacyTrio){'0.1.7'}else{'0.1.8'}
     "$candidate,opcodes","opcodes,$candidate"
 }elseif($LegacyTrio){

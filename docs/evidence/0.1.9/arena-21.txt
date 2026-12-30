@@ -1,0 +1,13 @@
+java=21.0.12.1 jar_sha256=9D5892C59D90B2ED426FAB09F75CC2C37AE1297DF2DFA34271DC765ADE0F6DBC
+offline comparator controls=6 rejected=6
+trace parser controls=10 rejected=10
+arena_queries lookups=16 slots=40 matched=13
+RECIPE_READ_CHECK=40
+page_words=1 pages=19329427 occupied_words=19329427
+page_words=2 pages=16239160 occupied_words=32478305
+page_words=4 pages=13304342 occupied_words=53217297
+page_words=8 pages=10490290 occupied_words=83922129
+page_words=16 pages=7896802 occupied_words=126348521
+page_words=32 pages=5750408 occupied_words=184012537
+page_words=64 pages=3979064 occupied_words=254658681
+page_words=128 pages=2616078 occupied_words=334855483

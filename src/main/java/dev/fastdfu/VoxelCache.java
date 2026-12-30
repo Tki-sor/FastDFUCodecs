@@ -26,7 +26,9 @@ public final class VoxelCache {
     private static final int MAX_BYTES = 64 << 20;
     private static final int MAGIC = 0x46445658; // FDVX
     private static final int COMPRESSED = 0x4644565a; // FDVZ
-    private static final int VERSION = 1; // bump on any change to grid indexing or join semantics
+    // v1 could have been populated with a third-party isFullWide implementation.
+    // Leave it intact for downgrades. Do not import results based on CRC alone.
+    private static final int VERSION = 2;
     private static final int HEADER = 16;
     private static final ConcurrentHashMap<Query, Value> entries = new ConcurrentHashMap<>();
     // Only accessed during class initialization or inside synchronized (entries).
@@ -71,22 +73,38 @@ public final class VoxelCache {
     // An output is often the next union's input. Keep one private, read-only
     // bitmap for both. Four candidates bound the work even for colliding hashes.
     // Nothing outside the cache ever receives a reference to a pooled value.
-    private static BitSet share(BitSet input, boolean borrowed) {
-        if (copies == null) copies = new BitSet[1 << 16];
+    private static int poolSlot(BitSet input) {
         int h = input.hashCode();
         int first = (h ^ (h >>> 16)) & (copies.length - 4);
-        int i = first;
-        for (; i < first + 4; i++) {
+        for (int i = first; i < first + 4; i++) {
             BitSet previous = copies[i];
-            if (previous == null) break;
-            if (previous.equals(input)) return previous;
+            if (previous == null || previous.equals(input)) return i;
         }
-        BitSet result = input;
-        if (borrowed) {
-            result = new BitSet(input.length());
-            result.or(input);
+        return -1;
+    }
+
+    // The previous join's output can already be a detached, immutable snapshot.
+    // Read under the existing lock. Never admit a new bitmap on a lookup miss.
+    private static BitSet detach(BitSet input) {
+        if (copies != null) {
+            int slot = poolSlot(input);
+            if (slot >= 0 && copies[slot] != null) return copies[slot];
         }
-        if (i < first + 4) copies[i] = result;
+        return copy(input);
+    }
+
+    private static BitSet share(BitSet input, boolean borrowed) {
+        if (copies == null) copies = new BitSet[1 << 16];
+        int i = poolSlot(input);
+        if (i >= 0 && copies[i] != null) return copies[i];
+        BitSet result = borrowed ? copy(input) : input;
+        if (i >= 0) copies[i] = result;
+        return result;
+    }
+
+    private static BitSet copy(BitSet input) {
+        BitSet result = new BitSet(input.length());
+        result.or(input);
         return result;
     }
 
@@ -114,11 +132,15 @@ public final class VoxelCache {
         return b instanceof int[] bi ? same(bi,(byte[])a) : Arrays.equals((byte[])a,(byte[])b);
     }
 
-    // A lookup borrows the call's inputs. Only the detached copy goes in the map.
+    // A lookup borrows the call's inputs. A miss detaches the key before computing
+    // the result. The game still owns the mutable inputs, even on a hash collision.
+    private record Pending(Object map, BitSet left, BitSet right) {}
+
     public static final class Query {
         private final int x,y,z,ax,ay,az,bx,by,bz,hash;
         private final BitSet a,b;
         private final Object map;
+        private Pending pending;
 
         private Query(int x, int y, int z, Object map, int ax, int ay, int az, BitSet a,
                       int bx, int by, int bz, BitSet b) {
@@ -140,11 +162,19 @@ public final class VoxelCache {
         }
 
         public boolean restore(BitSet output, int[] bounds) {
+            pending = null;
             // Keep a custom BitSet.or implementation from retaining a shared grid.
             if (output == null || output.getClass() != BitSet.class) return false;
             Value v = entries.get(this);
             if (v == null) {
                 missed.increment();
+                // Never populate the shared pool with unadmitted, potentially large snapshots.
+                if (!full(recordSize(output))) {
+                    Object axes = compact((int[])map,2*(x+y+z));
+                    synchronized (entries) {
+                        pending = new Pending(axes,detach(a),detach(b));
+                    }
+                }
                 return false;
             }
             output.or(v.bits);
@@ -163,13 +193,17 @@ public final class VoxelCache {
         }
 
         public void store(BitSet output, int[] bounds) {
+            Pending keyAtMiss = pending;
+            pending = null;
+            if (keyAtMiss == null || !same(keyAtMiss.map,map) || !keyAtMiss.left.equals(a)
+                    || !keyAtMiss.right.equals(b)) return;
             if (!plain(output,x*y*z) || bounds == null || bounds.length != 6) return;
             int size = recordSize(output);
             if (full(size)) return;
             synchronized (entries) {
                 if (full(size) || entries.containsKey(this)) return;
-                Query key = new Query(x,y,z,compact((int[])map,2*(x+y+z)),
-                        ax,ay,az,share(a,true),bx,by,bz,share(b,true));
+                Query key = new Query(x,y,z,keyAtMiss.map,
+                        ax,ay,az,share(keyAtMiss.left,false),bx,by,bz,share(keyAtMiss.right,false));
                 if (key.hash != hash || key.recordSize(output) != size) {
                     // Do not hold unbudgeted candidates if inputs changed during a join.
                     copies = null;
@@ -229,7 +263,7 @@ public final class VoxelCache {
         try {
             Path dir = configPath().resolve("fastdfucodecs");
             if (Files.isSymbolicLink(dir)) return null;
-            Path path = dir.resolve("voxel-v1.bin");
+            Path path = dir.resolve("voxel-v" + VERSION + ".bin");
             if (Files.isSymbolicLink(path)) return null;
             if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
                 if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return null;

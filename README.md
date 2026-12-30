@@ -4,17 +4,23 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 
 **安装即启用，无需 JVM 参数。** 将与游戏版本和加载器匹配的一个 JAR 放入 `mods`，替换旧版并重启。排查兼容问题时可用 `-Dfastdfucodecs.enabled=false` 暂时关闭，或用 `-Dfastdfucodecs.diagnostics=true` 查看命中统计。
 
-**0.1.8 针对 1.21.1 NeoForge 启动时的 DFU 等待。** 游戏会等待一条最低优先级的后台线程完成数据修复器预热。本版把该线程调到普通优先级，减少它在 CPU 繁忙时长期得不到调度的风险。预热提早完成时，主线程通常已无需等待。
+> **ATM10 兼容提示**　有一次 0.1.9 测试在打开世界、遍历游戏规则时耗尽了 10 GiB 堆。这个版本还没有并发写保护。建议先用独立副本，详见[故障记录](docs/atm-0.1.9.md#稳定性检查)。
 
-在同一份 497 个模组的 ATM10 副本上，完成 64 次启动、32 次进档和重载。相对未安装，0.1.8 进档到 JEI 就绪和完整重载分别平均少 18.57 和 20.13 秒，八对都更快。首启、复启分别平均少 9.47 和 2.56 秒，区间均跨过零。和 0.1.7 相比，未确认有稳定的额外提速。见[逐段实测](docs/atm-survey.md)和[交互图表](docs/atm-survey.html)。
+**0.1.9 主要针对 1.21.1 NeoForge 的首次启动、进档和数据包重载。** 方块形状合并可以按连续区间写入，永恒星光的两处注册表可复用工厂分派，ModernFix 可以复用更多变体字符串。进档和重载时，Fettle 的大配方索引按需分配。物品栏读取、菜单同步、组件写入、标签查询和 JEI 分类配置也减少了临时对象。各项都有独立的[兼容条件](docs/runtime.md)。
 
-0.1.7 主要面向 1.21.1 NeoForge 大型整合包。减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 验证结果](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
+[12 组 ATM10 同批实测](docs/atm-0.1.9.md)记录了未安装、0.1.8 和 0.1.9 的首启、复启、进档和重载。可直接查看[逐组用时（秒）](docs/evidence/0.1.9/direct/seconds.csv)和[交互对照](docs/atm-0.1.9.html)。
+
+**从旧版升级会重建一次体素缓存。** 新版使用 `config/fastdfucodecs/voxel-v2.bin`。旧版的 `voxel-v1.bin` 会保留，供降级使用。无需手动转换或清空实例。
+
+0.1.8 调整了 1.21.1 NeoForge 启动时的 DFU 预热。游戏会等待一条最低优先级的后台线程完成数据修复器预热。该版把线程调到普通优先级，减少它在 CPU 繁忙时长期得不到调度的风险。预热提早完成时，主线程通常已无需等待。 [八组 ATM10 实测](docs/atm-survey.md)中，0.1.8 相对未安装平均缩短了 18.57 秒进档和 20.13 秒客户端重载，两项都以 JEI 就绪为终点。与 0.1.7 的差异仍不确定。另见[逐组对照](docs/atm-survey.html)。
+
+0.1.7 主要面向 1.21.1 NeoForge 大型整合包。减少体素缓存和 ModernFix 模型键集合占用，在 Sodium 生成纹理缩小层时复用颜色运算，降低 JSON 读取、JEI 配方注册与搜索准备的临时分配。见 [ATM10 实测](docs/atm-survey.md)和[适用条件](docs/runtime.md)。
 
 0.1.6 在 1.21.1 NeoForge 上减少注册时生成的 Lambda 类，并复用 ModernFix 动态模型变体字符串。仅命中已核验的模组实现。见 [ATM10 首启与复启分析](docs/atm-loader.md)、[交互式对照](docs/atm-loader.html)和[兼容限制](docs/runtime.md)。
 
 0.1.5 为 Merry Making 复用同一批方块状态的形状计算，并减少 Iris 检查资源路径时的临时对象。见 [ATM10 启动阶段分析](docs/atm-post.md)。
 
-0.1.4 加入的体素合并磁盘缓存继续可用。首次启动按需收录，正常退出后保存在实例的 `config/fastdfucodecs/voxel-v1.bin`。下次启动首次用到时载入。见 [ATM10 首次与第二次启动对照](docs/voxel-cache.md)。
+0.1.4 首次加入体素合并磁盘缓存，正常退出后保存，下次启动首次用到时载入。见 [ATM10 首次与第二次启动对照](docs/voxel-cache.md)。
 
 历史结果包括 [0.1.3 与未安装的 ATM10 对照](docs/atm10.md)、[0.1.3 进档与重载图表](docs/atm10.html)、[0.1.2 的服务端测试](docs/performance.md)和[逐对耗时图](docs/timing.html)。各次测试的对照版本和计时边界不同。
 
@@ -27,7 +33,7 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 .\gradlew.bat benchmark benchmarkFactories
 ```
 
-`build` 包括依赖指纹、调用点、分包内容、差分和预算边界检查。只需打包可运行 `matrix`。输出为 `build/libs/fastdfucodecs-0.1.8-experimental+<游戏版本>-<加载器>.jar`，加载器名小写。发布包见[校验和](docs/evidence/SHA256SUMS)。下表是适配基线，ATM10 另用 NeoForge 21.1.259 进行客户端测试。
+`build` 包括依赖指纹、调用点、分包内容、差分和预算边界检查。只需打包可运行 `matrix`。输出为 `build/libs/fastdfucodecs-0.1.9-experimental+<游戏版本>-<加载器>.jar`，加载器名小写。发布包见[校验和](docs/evidence/SHA256SUMS)。下表是适配基线，ATM10 另用 NeoForge 21.1.259 进行客户端测试。
 
 | Minecraft | 游戏 Java | DFU | NeoForge 验证版本 | Fabric Loader 验证版本 |
 | --- | --- | --- | --- | --- |
@@ -58,6 +64,7 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 | bootstrapPriority | true | 1.21.1 NeoForge 的 DFU 预热线程使用普通优先级，保留任务和完成条件 |
 | join | true | 1.21.1 NeoForge 的规则体素并集优化 |
 | voxelCache | true | 在 join 开启时复用单次体素合并结果，设为 false 后停止该缓存的查表与读写 |
+| gridRuns | true | 对符合条件且未命中缓存的单位长方体并集按 Z 轴连续区间写入，关闭后仍可查表 |
 | merryShapes | true | 在 join 开启时复用 Merry Making 的整批形状组合，与 voxelCache 分开控制 |
 | irisPath | true | 对已核验的 Iris 资源路径处理器省去非大写字母的空回调 |
 | registryFactories | true | 将已核验的大型注册类中符合条件的工厂调用汇集到同一个分派方法 |
@@ -67,9 +74,16 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 | verifyMipColors | false | 诊断用，每次查表同时执行原混合并比对 |
 | jeiRecipes | true | 简化 JEI 注册一次配方时建立的临时去重表 |
 | jeiFilter | true | 省去 JEI 配方类别排序配置中简单字符串的重复转义 |
+| jeiGroups | true | 在 jeiFilter 开启时简化由普通字符串组成的 MezzConfig 分组校验 |
+| inventoryParts | true | 对已验证的固定物品栏分区列表按序读取，跳过迭代器分配 |
+| menuCopies | true | 每次菜单广播只分配一个临时容器，按槽位重新开始延迟复制 |
+| emptyMap | true | 组件写入时为空单例创建独立空表，保留原有写入和通知 |
+| emptyGems | true | 对 Apotheosis 的空宝石单例跳过两个空流操作 |
+| recipeArena | true | 为已核验的 Fettle 大型配方索引按需分配位表，保留原有的配方扫描与查询 |
+| verifyRecipeArena | false | 诊断时额外分配连续数组核对位表写入和读取，内存开销较大 |
 | slotTags | true | 复用 Curios 的不可变物品标签键，仍查询当前标签 |
 | componentTooltips | true | 对已核验的 Astral Sorcery 物品提示排除不含动态组件的物品堆 |
-| verifyTooltips | false | 诊断用，核验跳过的组件扫描，发现差异后恢复原扫描 |
+| verifyTooltips | false | 诊断用，逐次比较标签键身份与组件扫描，各自遇到差异后恢复原路径 |
 | stations | true | 1.21.1 NeoForge 的 Ad Astra 首次远程电台加载优化 |
 | support | true | 对原版规则网格简化支撑面计算 |
 | json | true | 缩小受支持的 JSON 读取点的字符缓冲 |
@@ -90,6 +104,6 @@ Minecraft Java 版实验模组，ID 为 `fastdfucodecs`。优化游戏初始化�
 
 模组 JAR 不含 DFU、ASM、测试探针、Java agent 或第三方模组。测试脚本将游戏副本和原始录制留在本机，发布材料仅包含源码、构建工具、实验产物与脱敏统计。
 
-另有可选的 Mixin 指令名称缓存，单独构建到 `build/optional/fastdfu-opcodes-0.1.8-experimental.jar`。只在需要测试这一项时为该游戏进程添加 `-javaagent:该文件的完整路径`，路径含空格时将整个参数括在双引号中。请勿把该文件放进 `mods`。普通模组仍然安装即启用，详见[兼容与关闭方式](docs/runtime.md)。
+另有可选的 Mixin 指令名称缓存，单独构建到 `build/optional/fastdfu-opcodes-0.1.9-experimental.jar`。只在需要测试这一项时为该游戏进程添加 `-javaagent:该文件的完整路径`，路径含空格时将整个参数括在双引号中。请勿把该文件放进 `mods`。普通模组仍然安装即启用，详见[兼容与关闭方式](docs/runtime.md)。
 
 完整交付压缩包保留以上目录结构。解压后从 `build/libs` 选择一个匹配的 JAR 安装。若要重新生成压缩包，先按[验证说明](docs/results.md)更新实测记录，再运行 `.\scripts\Pack-Release.ps1`。

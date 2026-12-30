@@ -101,6 +101,19 @@ class CheckJeiFilter {
                 return new Result(null,false,path.toString());
             }
         }
+        String validate(ISortingConfig<String> target,List<?> groups) throws Exception {
+            var method=owner.getDeclaredMethod("validateSerializedIdentities",List.class);
+            method.setAccessible(true);
+            try {
+                method.invoke(target,groups);
+                return "";
+            } catch (InvocationTargetException failure) {
+                StringBuilder errors=new StringBuilder();
+                for(Throwable cause=failure.getCause();cause!=null;cause=cause.getCause())
+                    errors.append(cause.getClass().getName()).append('/').append(cause.getMessage()).append('\n');
+                return errors.toString();
+            }
+        }
     }
     private record Result(String value, boolean sameObject, String failure) {}
     private static final class Stateful implements IConfigValueSerializer<String> {
@@ -134,9 +147,47 @@ class CheckJeiFilter {
             var x=a.call(a.config(null,left,Comparator.naturalOrder()),"minecraft:crafting");
             var y=b.call(b.config(null,right,Comparator.naturalOrder()),"minecraft:crafting");
             require(x.equals(y)&&x.failure.isEmpty()==(k==0),"Custom serializer behavior "+k);
+            var keys=List.of(List.of("a:b","BB","Aa","a:b"));
+            require(a.validate(a.config(null,left,Comparator.naturalOrder()),keys)
+                    .equals(b.validate(b.config(null,right,Comparator.naturalOrder()),keys)),"Group callbacks "+k);
             require(!left.calls.isEmpty() && left.calls.toString().equals(right.calls.toString()),"Callback order "+k);
         }
         require(Stats.JEI_STRING_FAST.count()==start,"Took shortcut for custom serializer");
+    }
+    private static final class OnlyIterator extends ArrayList<String> {
+        int traversals;
+        OnlyIterator(){super(List.of("Aa","BB","string:plain"));}
+        @Override public int size(){throw new AssertionError("Unexpected size callback");}
+        @Override public String get(int index){throw new AssertionError("Unexpected get callback");}
+        @Override public Iterator<String> iterator(){traversals++;return List.of("Aa","BB","string:plain").iterator();}
+    }
+    private static void groups(Side a,Side b)throws Exception{
+        boolean enabled=Boolean.parseBoolean(System.getProperty("fastdfucodecs.jeiGroups","true"));
+        var keys=List.of("Aa","BB","Aa","a:b",new String("a:b"),"X_+.:/-");
+        require(keys.get(0).hashCode()==keys.get(1).hashCode(),"Expected a hash collision");
+        var cases=List.<List<?>>of(List.of(keys),List.of(new ArrayList<>(keys)),List.of(keys,keys,List.of()),
+                List.of(List.of(),keys,List.of("X"),keys),List.of(keys,List.of(),List.of("x y")),List.of(List.of("")),
+                List.of(List.of("a",1)),List.of(Arrays.asList("a",null)),List.of(Collections.unmodifiableList(keys)),
+                List.of(keys,keys,new ArrayList<>(keys)),List.of(keys,keys,List.of("trailing ")),List.of(List.of("中:文")));
+        for(int i=0;i<cases.size();i++){
+            var c=cases.get(i);
+            long before=Stats.JEI_GROUPS.count();
+            require(a.validate(a.strings,c).equals(b.validate(b.strings,c)),"Group result "+i);
+            require(Stats.JEI_GROUPS.count()==before+((enabled && i<4)?1:0),"Group gate "+i);
+        }
+        long before=Stats.JEI_GROUPS.count();
+        var custom=new OnlyIterator();
+        require(a.validate(a.strings,List.of(custom)).equals(b.validate(b.strings,List.of(custom))),"Custom iterator result");
+        require(custom.traversals==2 && Stats.JEI_GROUPS.count()==before,"Replayed custom iterator");
+        String x=new String("a:x"),y=new String("a:x");
+        var beforeSort=a.config(null,StringSerializer.INSTANCE,Comparator.naturalOrder());
+        var afterSort=b.config(null,StringSerializer.INSTANCE,Comparator.naturalOrder());
+        for(var value:List.of(x,y,x)){
+            var reference=beforeSort.getSortedValues(List.of(value)).getFirst();
+            var actual=afterSort.getSortedValues(List.of(value)).getFirst();
+            require(actual==reference,"Changed string identity");
+        }
+        System.out.println("group_cases="+(cases.size()+1)+" enabled="+enabled+" identity=true callbacks=true");
     }
     private static List<Object> exercise(Side side,Path file) throws Exception {
         var report = new ArrayList<Object>();
@@ -179,6 +230,7 @@ class CheckJeiFilter {
         }
     }
     private static void check(Side a,Side b,int flags,List<String> keys) throws Exception {
+        groups(a,b);
         var values=new ArrayList<Object>(keys);
         values.addAll(Arrays.asList(null,1,""," ","\u0000","s\tX","aa\n","..","true","false","-9","+","null",
                 "////","CON","+_.-/:","\"a\"","[1]","\\","x y","Foo:Bar","mod:工具/铁","😀","\ud801","\udc00",
@@ -226,15 +278,18 @@ class CheckJeiFilter {
         for(int trial=0;trial<4;trial++) {
             for(var side:trial%2==0?List.of(a,b):List.of(b,a)) {
                 long count=Stats.JEI_STRING_FAST.count();
+                long groups=Stats.JEI_GROUPS.count();
                 long alloc=bean.getCurrentThreadAllocatedBytes();
                 long start=System.nanoTime();
                 long matches=replay(side,keys,visits);
                 long elapsed=System.nanoTime()-start;
                 long bytes=bean.getCurrentThreadAllocatedBytes()-alloc;
                 long direct=Stats.JEI_STRING_FAST.count()-count;
+                long batches=Stats.JEI_GROUPS.count()-groups;
                 require(matches==visits && ((side==b)==(direct>0)),"Replay mismatch");
+                require((side==b && dev.fastdfu.Options.JEI_GROUPS)==(batches>0),"Missing groups");
                 System.out.println("trial="+(trial+1)+" patched="+(side==b)+" categories="+keys.size()+
-                        " queries="+visits+" direct="+direct+" bytes="+bytes+" wall_us="+elapsed/1000);
+                        " queries="+visits+" direct="+direct+" groups="+batches+" bytes="+bytes+" wall_us="+elapsed/1000);
             }
         }
     }
@@ -248,6 +303,10 @@ class CheckJeiFilter {
         changed.methods.stream().filter(m->m.name.equals("getSerializedIdentity")).findFirst().orElseThrow()
                 .instructions.insert(new InsnNode(Opcodes.NOP));
         reject(changed);
+        var groupBody=read(0);
+        groupBody.methods.stream().filter(m->m.name.equals("validateSerializedIdentities")
+                && m.desc.equals("(Ljava/util/List;)V")).findFirst().orElseThrow().instructions.insert(new InsnNode(Opcodes.NOP));
+        reject(groupBody);
         var field=read(0);
         field.fields.stream().filter(f->f.name.equals("serializer")).findFirst().orElseThrow().access=Opcodes.ACC_PUBLIC;
         reject(field);

@@ -1,10 +1,11 @@
-# Standalone JDK 21+ comparison with an existing v1 image. No game installation needed.
+# Standalone JDK 21+ comparison of the same records. Each reader gets its own writer's image.
 param(
     [Parameter(Mandatory)][string]$InputImage,
     [string]$JavaHome=$env:JAVA_HOME,
     [string]$BaselineJar='build/libs/fastdfucodecs-0.1.6-experimental+1.21.1-neoforge.jar',
-    [string]$ModJar='build/libs/fastdfucodecs-0.1.8-experimental+1.21.1-neoforge.jar',
+    [string]$ModJar='build/libs/fastdfucodecs-0.1.9-experimental+1.21.1-neoforge.jar',
     [ValidateRange(1,12)][int]$Pairs=4,
+    [ValidateRange(1,2)][int]$CandidateFormat=2,
     [string]$OutputDirectory
 )
 $ErrorActionPreference='Stop'
@@ -17,11 +18,16 @@ if (!$OutputDirectory) {$OutputDirectory=$root}
 $target=(New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
 $log=[Collections.Generic.List[string]]::new()
 $log.Add("sample_sha256=$sampleHash")
+$formats=@{baseline=1;candidate=$CandidateFormat}
+$log.Add("baseline_format=1 candidate_format=$CandidateFormat")
 foreach ($key in 'baseline','candidate') { $log.Add("$key sha256=$((Get-FileHash -LiteralPath $mods[$key]).Hash)") }
 $java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
 $log.Add("java=$((Get-Item -LiteralPath $java).VersionInfo.ProductVersion) collector=SerialGC heap_mib=384")
 & "$JavaHome/bin/javac.exe" -J-XX:ActiveProcessorCount=2 -J-Xmx192m -proc:none -cp $mods.baseline -d "$root/classes" "$PSScriptRoot/Check-VoxelMemory.java"
 if ($LASTEXITCODE) {throw 'CheckVoxelMemory compilation failed'}
+$verification=& $java '-XX:ActiveProcessorCount=2' '-Xmx384m' "$PSScriptRoot/Verify-VoxelImage.java" $source
+if($LASTEXITCODE -or $verification -cnotmatch 'crc32c=ok .*errors=0$'){throw 'Input differs from the independent cell-by-cell reference'}
+$log.Add($verification)
 
 function New-VoxelMemoryRun([string]$Name) {
     $dir=(New-Item -ItemType Directory -Path "$root/$Name").FullName
@@ -32,22 +38,28 @@ function Invoke-VoxelMemoryRun([string]$RunDir,[string]$Which,[string[]]$Params)
     Push-Location -LiteralPath $RunDir
     try {
         $cp="$root/classes;$($mods[$Which])"
-        $lines=& $java '-XX:ActiveProcessorCount=2' '-XX:+UseSerialGC' -Xms384m -Xmx384m -cp $cp CheckVoxelMemory @Params 2>> "$RunDir/stderr.txt"
+        $lines=& $java '-XX:ActiveProcessorCount=2' '-XX:+UseSerialGC' -Xms384m -Xmx384m "-Dfixture.format=$($formats[$Which])" -cp $cp CheckVoxelMemory @Params 2>> "$RunDir/stderr.txt"
         if($LASTEXITCODE) {Get-Content -LiteralPath "$RunDir/stderr.txt" -Tail 20|Out-Host;throw "Failed $Which $($Params[0])"}
         $lines
     } finally {Pop-Location}
 }
-$disk=New-VoxelMemoryRun 'disk'
-$file='config/fastdfucodecs/voxel-v1.bin'
-New-Item -ItemType Directory -Path "$disk/config/fastdfucodecs"|Out-Null
-Copy-Item -LiteralPath $source -Destination "$disk/$file"
+$disk=@{};$images=@{};$digests=@{}
+foreach($key in 'baseline','candidate'){
+    $disk[$key]=New-VoxelMemoryRun "disk-$key"
+    $seed=Invoke-VoxelMemoryRun $disk[$key] $key @('store',$source)
+    if($seed -cnotmatch '^mode=store .* mismatches=0$'){throw 'Could not seed isolated disk image'}
+    $images[$key]="$($disk[$key])/config/fastdfucodecs/voxel-v$($formats[$key]).bin"
+    $digests[$key]=(Get-FileHash -LiteralPath $images[$key]).Hash
+    $log.Add("$key writer_sha256=$($digests[$key])")
+}
+$file="config/fastdfucodecs/voxel-v$CandidateFormat.bin"
 $rows=foreach($n in 1..$Pairs){
     $versions=if($n%2){'baseline','candidate'}else{'candidate','baseline'}
     foreach($mode in 'read','store'){
         $order=0
         foreach($key in $versions){
             $order++
-            $dir=if($mode -eq 'read'){$disk}else{New-VoxelMemoryRun "store-$n-$key"}
+            $dir=if($mode -eq 'read'){$disk[$key]}else{New-VoxelMemoryRun "store-$n-$key"}
             $line=Invoke-VoxelMemoryRun $dir $key @($mode,$source)
             if ($line -cnotmatch "^mode=$mode .* mismatches=0$") {throw "Incomplete $mode"}
             $data=[ordered]@{pair=$n;order=$order;build=$key;mode=$mode}
@@ -60,12 +72,11 @@ $rows=foreach($n in 1..$Pairs){
     }
 }
 if (@($rows.entries|Sort-Object -Unique).Count -ne 1 -or @($rows.bytes|Sort-Object -Unique).Count -ne 1) {throw 'Inconsistent sizes'}
-if ((Get-FileHash -LiteralPath "$disk/$file").Hash -cne $sampleHash -or (Get-FileHash -LiteralPath $source).Hash -cne $sampleHash) {
-    throw 'Input image changed'
-}
-# Each build must fully reconstruct all input keys after the other has written them.
+if ((Get-FileHash -LiteralPath $source).Hash -cne $sampleHash) {throw 'Input image changed'}
+# Cross-read only within the same cache generation. The upgrade test covers an invalid v1 producer.
 foreach($key in 'baseline','candidate'){
-    $other=if($key -eq 'baseline'){'candidate'}else{'baseline'}
+    if((Get-FileHash -LiteralPath $images[$key]).Hash -cne $digests[$key]){throw 'Warm disk image changed'}
+    $other=if($CandidateFormat -ne 1){$key}elseif($key -eq 'baseline'){'candidate'}else{'baseline'}
     $res=Invoke-VoxelMemoryRun "$root/store-1-$key" $other @('read',$source)
     if($res -cnotmatch '^mode=read .* mismatches=0$'){throw 'Cross-version check failed'}
     $log.Add("writer=$key reader=$other entries=$($rows[0].entries) mismatches=0")
@@ -76,7 +87,7 @@ foreach($key in 'candidate','candidate','baseline') {
     if ($res -cnotmatch '^edge_warm=(false|true) entries=20 mismatches=0$') {throw 'Missing edge results'}
     $log.Add("$key $res")
 }
-foreach($mode in 'checksum','raw_suffix','raw_duplicate','zip_suffix','zip_extra_output','zip_short_output','zip_cap','zip_trailer'){
+foreach($mode in 'checksum','foreign_header','raw_suffix','raw_duplicate','zip_suffix','zip_extra_output','zip_short_output','zip_cap','zip_trailer'){
     $case=New-VoxelMemoryRun $mode
     $res=Invoke-VoxelMemoryRun $case 'candidate' @('reject',"$edge/$file",$mode)
     if($res -cnotcontains "rejected=$mode stale=0"){throw "Missing rejection for $mode"}

@@ -4,6 +4,7 @@ import java.util.BitSet;
 import dev.fastdfu.JoinAxes;
 import dev.fastdfu.Options;
 import dev.fastdfu.VoxelCache;
+import dev.fastdfu.GridRuns;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import net.minecraft.core.Direction.Axis;
@@ -16,6 +17,7 @@ interface IndexMerger {
 }
 interface BooleanOp { BooleanOp OR = null; }
 abstract class DiscreteVoxelShape {
+    protected int xSize, ySize, zSize;
     abstract int getXSize();
     abstract int getYSize();
     abstract int getZSize();
@@ -47,6 +49,8 @@ class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
     public static Object fastdfu$copyGrid(Object value) {
         if (!(value instanceof VoxelShape v) || v.shape == null
                 || v.shape.getClass() != BitSetDiscreteVoxelShape.class) return null;
+        BitSet bits = ((BitSetDiscreteVoxelShape) v.shape).storage;
+        if (bits == null || bits.getClass() != BitSet.class) return null;
         if (v.getClass() == CubeVoxelShape.class)
             return new CubeVoxelShape(new BitSetDiscreteVoxelShape(v.shape));
         if (v.getClass() != ArrayVoxelShape.class) return null;
@@ -65,6 +69,14 @@ class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
                                         BitSetDiscreteVoxelShape result, int[] bounds) {
         if (op != BooleanOp.OR || a == null || b == null || a.getClass() != BitSetDiscreteVoxelShape.class
                 || b.getClass() != BitSetDiscreteVoxelShape.class) return false;
+        // Another mod can change the constructor without changing the field.
+        // BitSet subclasses can distinguish range writes from single bits.
+        BitSet left = ((BitSetDiscreteVoxelShape) a).storage;
+        BitSet right = ((BitSetDiscreteVoxelShape) b).storage;
+        BitSet out = result.storage;
+        if (left == null || right == null || out == null || left.getClass() != BitSet.class
+                || right.getClass() != BitSet.class || out.getClass() != BitSet.class
+                || out == left || out == right || !out.isEmpty()) return false;
         int nx = result.getXSize(), ny = result.getYSize(), nz = result.getZSize();
         if (nx <= 0 || ny <= 0 || nz <= 0 || nx > 512 || ny > 512 || nz > 512 || nx * ny < 4
                 || !JoinAxes.supported(mx) || !JoinAxes.supported(my) || !JoinAxes.supported(mz)) return false;
@@ -79,12 +91,22 @@ class BitSetDiscreteVoxelShape extends DiscreteVoxelShape {
                 || !mz.forMergedIndexes(collect) || !axes.complete(nz)) return false;
         int[] map = axes.offsets();
         VoxelCache.Query query = null;
+        // JoinPatch verifies the full read layout before inserting this method.
         if (Options.VOXEL_CACHE && nx * ny * nz >= VoxelCache.MIN_CELLS) {
-            BitSet left = ((BitSetDiscreteVoxelShape) a).storage;
-            BitSet right = ((BitSetDiscreteVoxelShape) b).storage;
-            query = VoxelCache.query(nx, ny, nz, map, a.getXSize(), a.getYSize(), a.getZSize(), left,
-                    b.getXSize(), b.getYSize(), b.getZSize(), right, result.storage);
+            int sx=a.getXSize(), sy=a.getYSize(), sz=a.getZSize();
+            int tx=b.getXSize(), ty=b.getYSize(), tz=b.getZSize();
+            if (sx!=a.xSize || sy!=a.ySize || sz!=a.zSize
+                    || tx!=b.xSize || ty!=b.ySize || tz!=b.zSize
+                    || nx!=result.xSize || ny!=result.ySize || nz!=result.zSize) return false;
+            query = VoxelCache.query(nx, ny, nz, map, sx, sy, sz, left, tx, ty, tz, right, result.storage);
             if (query != null && query.restore(result.storage, bounds)) {
+                JoinAxes.hit();
+                return true;
+            }
+            if (query != null && Options.GRID_RUNS && tx==1 && ty==1 && tz==1
+                    && GridRuns.addUnit(nx, ny, nz, map, sx, sy, sz, left, tx, ty, tz, right, result.storage, bounds)) {
+                dev.fastdfu.Stats.GRID_RUNS.hit();
+                query.store(result.storage, bounds);
                 JoinAxes.hit();
                 return true;
             }

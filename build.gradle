@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'dev.fastdfu'
-version = '0.1.8-experimental'
+version = '0.1.9-experimental'
 
 repositories {
     maven { url = 'https://libraries.minecraft.net'; content { includeGroup 'com.mojang' } }
@@ -55,6 +55,7 @@ tasks.withType(JavaCompile).configureEach {
 sourceSets {
     main { compileClasspath = files(libs['8.0.16'], asm, mixin) }
     opcodeAgent { compileClasspath = asm }
+    prefixAgent { compileClasspath = files(asm, sourceSets.opcodeAgent.output) }
     voxelTemplate { compileClasspath = files(sourceSets.main.output, libs['8.0.16']) }
     verify { compileClasspath = asm; runtimeClasspath = files(output, asm) }
     test { compileClasspath = files(sourceSets.main.output, libs['8.0.16'], asm, mixin) }
@@ -75,6 +76,16 @@ def opcodes = tasks.register('opcodeAgentJar', Jar) {
     reproducibleFileOrder = true
 }
 tasks.assemble { dependsOn opcodes }
+// Build explicitly for the controlled experiment. It already includes the opcode transformer.
+tasks.register('prefixAgentJar', Jar) {
+    archiveFileName = "fastdfu-prefixes-${project.version}.jar"
+    destinationDirectory = layout.buildDirectory.dir("optional")
+    from sourceSets.opcodeAgent.output.classesDirs
+    from sourceSets.prefixAgent.output.classesDirs
+    manifest { attributes 'Premain-Class': 'dev.fastdfu.prefix.EarlyAgent' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
 tasks.jar { enabled = false; dependsOn matrix }
 // Main-based test harnesses run each game runtime and mode in a separate process.
 tasks.test { enabled = false }
@@ -146,7 +157,14 @@ versions.each { v, d ->
     if (legacy) {
         targets.JsonRegistry = 'net.minecraft.resources.RegistryDataLoader'
         targets.Join = shapes+'BitSetDiscreteVoxelShape'
+        targets.GridLayout = shapes+'DiscreteVoxelShape'
         targets.Bootstrap = 'net.minecraft.util.datafix.DataFixers'
+        targets.InventoryParts = 'net.minecraft.world.entity.player.Inventory'
+        targets.MenuCopy = 'net.minecraft.world.inventory.AbstractContainerMenu'
+        targets.EmptyMap = 'net.minecraft.core.component.PatchedDataComponentMap'
+        targets.EmptyGems = 'dev.shadowsoffire.apotheosis.socket.SocketedGems'
+        targets.FettleIndex = 'com.tkisor.fettle.recipe.RecipeIndex'
+        targets.FettleType = 'com.tkisor.fettle.recipe.RecipeIndex$TypeIndex'
         targets.Stations = 'earth.terrarium.adastra.common.utils.radio.StationLoader'
         targets.IrisPath = 'net.minecraft.resources.ResourceLocation'
         targets.ModelLocations = 'org.embeddedt.modernfix.neoforge.dynresources.ModelLocationBuilder'
@@ -155,6 +173,8 @@ versions.each { v, d ->
         targets.JeiRecipe = 'mezz.jei.library.recipes.collect.RecipeMap'
         targets.JeiFilter = 'net.mezzdev.config.sorting.SortingConfig'
         targets.SlotTags = 'top.theillusivec4.curios.mixin.CuriosImplMixinHooks'
+        targets.SlotTagKey = 'net.minecraft.tags.TagKey'
+        targets.SlotItemTags = 'net.minecraft.tags.ItemTags'
         targets.ComponentTooltips = 'hellfirepvp.astralsorcery.common.event.handler.TooltipEventHandler'
         def registryPins = new Properties()
         file('src/main/resources/fastdfucodecs/factory-targets.properties').withInputStream { registryPins.load(it) }
@@ -189,8 +209,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 @Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalInt", remap=false) abstract class IntAnchor {}
 @Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalFloat", remap=false) abstract class FloatAnchor {}
 """ + (targets + intermediary).collect { key, name ->
-                (key in ['Stations','ModelLocations','ModelSet','MipColors','JeiRecipe','JeiFilter','SlotTags','ComponentTooltips'] || key.startsWith('Merry') || key.startsWith('Registry') ? '@org.spongepowered.asm.mixin.Pseudo ' : '') +
-                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors','Bootstrap'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
+                (key in ['Stations','ModelLocations','ModelSet','MipColors','JeiRecipe','JeiFilter','SlotTags','ComponentTooltips','EmptyGems','FettleIndex','FettleType'] || key.startsWith('Merry') || key.startsWith('Registry') ? '@org.spongepowered.asm.mixin.Pseudo ' : '') +
+                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors','Bootstrap','GridLayout','InventoryParts','MenuCopy','EmptyMap','SlotTags','SlotTagKey','SlotItemTags'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
             }.join()
             ['fabric','neoforge'].each { loader ->
                 def mappings = legacy && loader == 'fabric' ? intermediary : targets
@@ -216,6 +236,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                 archiveFileName = "fastdfucodecs-${project.version}+${mc}-${loader}.jar"
                 from(sourceSets.main.output) {
                     if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/VoxelCache*.class','fastdfucodecs/factory-targets.properties'
+                    if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/GridRuns*.class','dev/fastdfu/MenuCopy*.class','dev/fastdfu/InventoryParts*.class'
+                    if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/RecipeArena*.class'
                 }
                 if (legacy && loader == 'neoforge') {
                     from(sourceSets.voxelTemplate.output.classesDirs) {
@@ -242,7 +264,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
             }
             matrix.configure { dependsOn pack }
             def profiles = ['default', 'disabled']
-            if (legacy && loader == 'neoforge') profiles += ['priorityOff', 'priorityStrict']
+            if (legacy && loader == 'neoforge') profiles += ['priorityOff', 'priorityStrict', 'gridOff', 'cacheOff', 'joinOff', 'inventoryOff']
             profiles.each { profile ->
                 def smoke = tasks.register("startup${suffix}${profile.capitalize()}", JavaExec) {
                     dependsOn tasks.testClasses, pack
@@ -253,6 +275,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                     if (profile == 'disabled') systemProperty 'fastdfucodecs.enabled','false'
                     if (profile == 'priorityOff') systemProperty 'fastdfucodecs.bootstrapPriority','false'
                     if (profile == 'priorityStrict') systemProperty 'fastdfucodecs.strict','true'
+                    if (profile == 'gridOff') systemProperty 'fastdfucodecs.gridRuns','false'
+                    if (profile == 'joinOff') systemProperty 'fastdfucodecs.join','false'
+                    if (profile == 'cacheOff') systemProperty 'fastdfucodecs.voxelCache','false'
+                    if (profile == 'inventoryOff') {
+                        for (name in ['inventoryParts','menuCopies','emptyMap','slotTags','emptyGems','jeiGroups','recipeArena'])
+                            systemProperty "fastdfucodecs.$name",'false'
+                    }
                     args mc, loader, profile
                 }
                 tasks.test.dependsOn smoke
