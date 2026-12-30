@@ -2,6 +2,8 @@
 
 ## 0.1.8
 
+在同一份 497 个模组的 ATM10 副本上，完成 64 次启动、32 次进档和重载。相对未安装，0.1.8 进档到 JEI 就绪和完整重载分别平均少 18.57 和 20.13 秒，八对都更快。首启、复启分别平均少 9.47 和 2.56 秒，区间均跨过零。和 0.1.7 相比，未确认有稳定的额外提速。正式样本里 DFU 预热都早于原版初始化结束。首启累计分配减少 13.93 GiB，重载完成前的峰值工作集均值接近。见[分段分析、慢样本及两次中断记录](atm-survey.md)、[交互式对照](atm-survey.html)、[原始计时](evidence/0.1.8/direct/trials.csv)和[配对区间](evidence/0.1.8/direct/summary.csv)。
+
 从 [GitHub 提交 ffd8bf1](https://github.com/Tki-sor/FastDFUCodecs/commit/ffd8bf1bef14577ea2e5a960e7bd3c4606f0255c) 重新检出，使用已缓存的依赖从空构建目录离线执行全部 75 项任务。八个普通模组和一个独立可选组件的 SHA-256 全部[与本地成品一致](evidence/0.1.8/clone-verified.txt)。
 
 [八个目标包](evidence/0.1.8/SHA256SUMS)通过[构建与回归检查](evidence/0.1.8/build.txt)。[1.21.1 NeoForge 成品比较](evidence/0.1.8/jar-diff.txt)显示，除去自动生成的锚点行号变化，0.1.7 的体素、模型、颜色、JSON 和 JEI 实现保持不变。新增的调度变换与四字段解码计划分开控制。
