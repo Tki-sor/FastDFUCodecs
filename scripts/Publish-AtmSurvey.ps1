@@ -169,6 +169,6 @@ if(!$Companion -and !$MenuOnly){
     $timings=$windows|ConvertTo-Json -Compress -AsArray
     $template=Get-Content -LiteralPath "$PSScriptRoot/AtmSurveyReport.html" -Encoding utf8 -Raw
     if($data.Contains('<') -or $summary.Contains('<') -or $timings.Contains('<')){throw 'Unexpected text in numerical survey'}
-    $template.Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary).Replace('__WINDOWS__',$timings) |
+    $template.TrimEnd().Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary).Replace('__WINDOWS__',$timings) |
         Set-Content -LiteralPath "$OutputDirectory/atm-survey.html" -Encoding utf8NoBOM
 }

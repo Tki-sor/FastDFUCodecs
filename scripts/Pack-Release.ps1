@@ -18,7 +18,7 @@ try {
     $digest = (Get-FileHash $optional.FullName -Algorithm SHA256).Hash
     if ((Get-Content 'docs/evidence/0.1.8/agent-sha256.txt' -Raw).Trim() -cne "$digest  $($optional.Name)") { throw 'Unverified opcode companion' }
     $files = @(
-        Get-Item -Force -LiteralPath 'README.md','.gitignore','.gitattributes','settings.gradle','build.gradle','gradlew','gradlew.bat'
+        Get-Item -Force -LiteralPath 'README.md','.gitignore','game-tests/.gitignore','.gitattributes','settings.gradle','build.gradle','gradlew','gradlew.bat'
         Get-ChildItem -Recurse -File -Path src,gradle/wrapper,docs,scripts
         Get-ChildItem -Recurse -File -Path game-tests/src,game-tests/evidence,fabric-tests/src,fabric-tests/packs,fabric-tests/packs-legacy
         Get-ChildItem -File -Path game-tests,fabric-tests | Where-Object { $_.Extension -in '.gradle','.md','.java','.ps1','.txt' }
