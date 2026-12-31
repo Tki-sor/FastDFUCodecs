@@ -1,0 +1,14 @@
+source_commit=654edc00850936f72e0fb6ea15367a3331993503
+java=25.0.5.0.3
+BUILD SUCCESSFUL in 1m 12s
+84 actionable tasks: 84 executed
+fastdfucodecs-0.1.10-experimental+1.21.1-fabric.jar match=True
+fastdfucodecs-0.1.10-experimental+1.21.1-neoforge.jar match=True
+fastdfucodecs-0.1.10-experimental+26.1.2-fabric.jar match=True
+fastdfucodecs-0.1.10-experimental+26.1.2-neoforge.jar match=True
+fastdfucodecs-0.1.10-experimental+26.4-fabric.jar match=True
+fastdfucodecs-0.1.10-experimental+26.4-neoforge.jar match=True
+fastdfucodecs-0.1.10-experimental+26.4.1-fabric.jar match=True
+fastdfucodecs-0.1.10-experimental+26.4.1-neoforge.jar match=True
+fastdfu-opcodes-0.1.10-experimental.jar match=True
+fastdfu-prefixes-0.1.10-experimental.jar match=True
