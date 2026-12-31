@@ -11,7 +11,7 @@ Push-Location (Join-Path $PSScriptRoot '../game-tests')
 try {
     $base='build/1.21.1-neoforge'
     $dest="$base/series/$RunId"
-    $mod=Get-Item '../build/libs/fastdfucodecs-0.1.9-experimental+1.21.1-neoforge.jar'
+    $mod=Get-Item '../build/libs/fastdfucodecs-0.1.10-experimental+1.21.1-neoforge.jar'
     $sha=(Get-FileHash -LiteralPath $mod.FullName).Hash
     $config="pairs=$Pairs extra=$Extra seed=207136 mod=$sha"
     $csv="$dest/pairs.csv"
@@ -66,7 +66,7 @@ try {
             $advancements=[regex]::Matches($raw,('Loaded '+(1400+$Extra)+' advancements\b'))
             if ($exitCode -ne 0 -or !$ready.Success -or $reloads.Count -ne 6 -or $advancements.Count -ne 7 -or
                 ([regex]::Matches($raw, 'Loaded 1291 recipes\b')).Count -ne 7 -or
-                ($raw.Contains('Fast DFU Codecs 0.1.9-experimental (fastdfucodecs)') -ne ($mode -eq 'plan')) -or
+                ($raw.Contains('Fast DFU Codecs 0.1.10-experimental (fastdfucodecs)') -ne ($mode -eq 'plan')) -or
                 !$raw.Contains('[probe] checked 384') -or !$raw.Contains('All 1 required tests passed') -or
                 $raw -match 'round trips passed|\[fastdfucodecs\] (bypass|transformed|ap4)|Failed to parse|Couldn.t parse') {
                 throw "Unexpected game or data pack result. Inspect $log"

@@ -1,0 +1,44 @@
+Minecraft 1.21.1 NeoForge plan
+B6FCD415B5B2447677D5303E0F583B90AD46FDF3BFD4FE6DA5C242837AF5B28D fastdfucodecs-0.1.10-experimental+1.21.1-neoforge.jar
+[1.600s][info][class,load] org.spongepowered.asm.launch.MixinBootstrap
+[2.539s][info][class,load] dev.fastdfu.transform.Plugin
+[2.759s][info][class,load] com.mojang.serialization.codecs.RecordCodecBuilder
+[7.468s][info][class,load] probe.NeoProbe
+[fastdfucodecs] adapter=game
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.CubeVoxelShape
+[fastdfucodecs] transformed net.minecraft.world.phys.shapes.SliceShape
+[fastdfucodecs] transformed net.minecraft.world.inventory.AbstractContainerMenu
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$2
+[fastdfucodecs] transformed net.minecraft.world.level.block.SupportType$3
+[fastdfucodecs] restore empty skipped restore length 11
+[fastdfucodecs] transformed net.minecraft.core.component.PatchedDataComponentMap
+[fastdfucodecs] transformed net.minecraft.util.datafix.DataFixers
+[fastdfucodecs] transformed net.minecraft.world.entity.player.Inventory
+[fastdfucodecs] transformed net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] recognized game factory net.minecraft.util.valueproviders.ClampedNormalFloat
+[fastdfucodecs] transformed net.minecraft.util.valueproviders.ClampedNormalInt
+[fastdfucodecs] recognized game factory net.minecraft.util.valueproviders.ClampedNormalInt
+[probe] profile=plan enabledProperty=null mergeProperty=null planProperty=null thresholdProperty=null
+[fastdfucodecs] enabled=true merge=true plan=true threshold=256
+[probe] builder=com.mojang.serialization.codecs.RecordCodecBuilder loader=cpw.mods.cl.ModuleClassLoader@29215f06 module=module datafixerupper fixture=module fastdfuprobe canReadFixture=false sameLoader=false sameLayer=false
+[fastdfucodecs] transformed net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener
+[fastdfucodecs] transformed net.minecraft.resources.RegistryDataLoader
+[fastdfucodecs] transformed net.minecraft.server.packs.PathPackResources
+[fastdfucodecs] transformed net.minecraft.server.packs.resources.Resource
+[fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalInt
+[fastdfucodecs] transformed net.minecraft.tags.TagLoader
+[fastdfucodecs] transformed net.minecraft.advancements.Criterion
+[probe] ready_ms=9881
+[probe] before explicit decodes [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=256 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=472000 LINKED=1 EXECUTED=131 MERGED=131 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=6480 JSON_COMPACT=6480 CRI_HIT=2693 CRI_MISS=4 CRI_SKIP=369 SUPPORT_GRID=311388 SUPPORT_FALLBACK=332760 JOIN_OR=25306 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 GRID_RUNS=0 INVENTORY_INDEX=0 INVENTORY_FALLBACK=0 MENU_SLOT=0 EMPTY_MAP=1 EMPTY_RESTORE=0 EMPTY_GEMS=0 JEI_GROUPS=0 RECIPE_TABLES=0 RECIPE_DENSE_WORDS=0 RECIPE_PAGES=0 RECIPE_PAGE_WORDS=0 RECIPE_MARK_CHECK=0 RECIPE_READ_CHECK=0 RECIPE_MISMATCH=0 SLOT_HIT=0 SLOT_STORE=0 SLOT_VERIFIED=0 SLOT_MISMATCH=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0 RULE_WRITE=0 PACK_PATH=6717 PACK_PATH_FALLBACK=0 PACK_PATH_CHECK=0 PACK_PATH_MISMATCH=0
+[probe] checked 384 placed feature references
+[probe] support passed states=26505 dynamic_skipped=179 faces=159030 cube=15630 empty=27438 other=115962 checks=477090 full=28207 center=72408 rigid=28234 digest=ed3a5ef3c62f0858
+[fastdfucodecs] hot net.minecraft.util.valueproviders.ClampedNormalFloat
+[probe] round trips passed vanilla=ClampedNormalFloat,ClampedNormalInt row=4 ops=Json,NBT,Registry,compressed ms=395.089
+[probe] reload=1 ms=375.540
+[probe] after reload 1 [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=492800 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=11387 JSON_COMPACT=11387 CRI_HIT=5388 CRI_MISS=6 CRI_SKIP=738 SUPPORT_GRID=622776 SUPPORT_FALLBACK=665520 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 GRID_RUNS=0 INVENTORY_INDEX=0 INVENTORY_FALLBACK=0 MENU_SLOT=0 EMPTY_MAP=1 EMPTY_RESTORE=0 EMPTY_GEMS=0 JEI_GROUPS=0 RECIPE_TABLES=0 RECIPE_DENSE_WORDS=0 RECIPE_PAGES=0 RECIPE_PAGE_WORDS=0 RECIPE_MARK_CHECK=0 RECIPE_READ_CHECK=0 RECIPE_MISMATCH=0 SLOT_HIT=0 SLOT_STORE=0 SLOT_VERIFIED=0 SLOT_MISMATCH=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0 RULE_WRITE=0 PACK_PATH=11861 PACK_PATH_FALLBACK=0 PACK_PATH_CHECK=0 PACK_PATH_MISMATCH=0
+[probe] reload=2 ms=384.048
+[probe] after reload 2 [fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=492800 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=16294 JSON_COMPACT=16294 CRI_HIT=8083 CRI_MISS=8 CRI_SKIP=1107 SUPPORT_GRID=780180 SUPPORT_FALLBACK=834204 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 GRID_RUNS=0 INVENTORY_INDEX=0 INVENTORY_FALLBACK=0 MENU_SLOT=0 EMPTY_MAP=1 EMPTY_RESTORE=0 EMPTY_GEMS=0 JEI_GROUPS=0 RECIPE_TABLES=0 RECIPE_DENSE_WORDS=0 RECIPE_PAGES=0 RECIPE_PAGE_WORDS=0 RECIPE_MARK_CHECK=0 RECIPE_READ_CHECK=0 RECIPE_MISMATCH=0 SLOT_HIT=0 SLOT_STORE=0 SLOT_VERIFIED=0 SLOT_MISMATCH=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0 RULE_WRITE=0 PACK_PATH=17005 PACK_PATH_FALLBACK=0 PACK_PATH_CHECK=0 PACK_PATH_MISMATCH=0
+[18:37:03] [Server thread/INFO] [minecraft/GameTestServer]: All 1 required tests passed :)
+[fastdfucodecs] ap4 FACTORY=2 FOUR=2 UNSUPPORTED=0 RECOGNIZED=2 NOT_ROOT=0 COLD=510 OTHER_OPS=0 BUDGET=0 LINK_FAILED=0 LINK_NANOS=492800 LINKED=2 EXECUTED=2957 MERGED=2957 NON_PLAIN=0 CUSTOM_FUNCTION=0 ORIGINAL_COMBINE=0 JSON_READER=16294 JSON_COMPACT=16294 CRI_HIT=8083 CRI_MISS=8 CRI_SKIP=1107 SUPPORT_GRID=780180 SUPPORT_FALLBACK=834204 JOIN_OR=25309 JOIN_DISK_HIT=0 JOIN_MEMORY_HIT=0 JOIN_STORED=0 MERRY_BUILD=0 MERRY_COPY=0 MODEL_REUSE=0 MODEL_BUILD=0 REGISTRY_FACTORY=0 REGISTRY_INVOKE=0 JEI_RECIPE_ROWS=0 JEI_RECIPE_KEYS=0 JEI_STRING_FAST=0 GRID_RUNS=0 INVENTORY_INDEX=0 INVENTORY_FALLBACK=0 MENU_SLOT=0 EMPTY_MAP=1 EMPTY_RESTORE=0 EMPTY_GEMS=0 JEI_GROUPS=0 RECIPE_TABLES=0 RECIPE_DENSE_WORDS=0 RECIPE_PAGES=0 RECIPE_PAGE_WORDS=0 RECIPE_MARK_CHECK=0 RECIPE_READ_CHECK=0 RECIPE_MISMATCH=0 SLOT_HIT=0 SLOT_STORE=0 SLOT_VERIFIED=0 SLOT_MISMATCH=0 TOOLTIP_SKIP=0 TOOLTIP_ORIGINAL=0 TOOLTIP_VERIFIED=0 TOOLTIP_MISMATCH=0 MIP_TABLE=0 MIP_CHECKED=0 MIP_MISMATCH=0 RULE_WRITE=0 PACK_PATH=17005 PACK_PATH_FALLBACK=0 PACK_PATH_CHECK=0 PACK_PATH_MISMATCH=0
+BUILD SUCCESSFUL in 14s

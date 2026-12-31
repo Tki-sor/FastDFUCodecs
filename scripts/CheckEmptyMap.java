@@ -72,9 +72,9 @@ public final class CheckEmptyMap {
         n.accept(out);
         return out.toByteArray();
     }
-    private static byte[] rest(ClassNode n) {
+    private static byte[] rest(ClassNode n, boolean changed) {
         var container = new ClassNode();
-        for (var m : n.methods) if (!OWN.equals(m.name)) container.methods.add(m);
+        for (var m : n.methods) if (!OWN.equals(m.name) && !(changed && m.name.equals("restorePatch"))) container.methods.add(m);
         return RadioPatch.methods(container);
     }
     private static void reject(ClassNode n, String why) {
@@ -187,13 +187,14 @@ public final class CheckEmptyMap {
         var lithium = read(LI, flags);
         var ferrite = read(FC, flags);
         n.fields.add(lithium.fields.stream().filter(f -> f.name.equals("subscriber")).findFirst().orElseThrow());
-        boolean atm = mode == ATM_LAYOUT;
+        boolean atm = mode >= ATM_LAYOUT;
         callback(n, lithium, "trackBeforeChange", atm ? ATM_HANDLER : HANDLER, OWN, true, mode == 2 || atm);
         if (atm) {
             declared(n, "copyOnWrite").access = ACC_PUBLIC;
             method(n, OWN).maxStack = 7;
         }
-        callback(n, ferrite, "saveMemoryIfEmpty", "handler$test$ferritecore$saveMemoryIfEmpty", "restorePatch", false, false);
+        callback(n, ferrite, "saveMemoryIfEmpty", "handler$test$ferritecore$saveMemoryIfEmpty", "restorePatch", false, mode >= RESTORE_LAYOUT);
+        if(mode==RESTORE_LAYOUT) invasive(n);
     }
 
     private static ClassNode shell(ClassNode n) {
@@ -219,6 +220,9 @@ public final class CheckEmptyMap {
             return defineClass(n.name.replace('/', '.'), b, 0, b.length);
         }
         Fixture(boolean optimized, int mode, int flags, int writer) throws Throwable {
+            this(optimized,mode,flags,writer,false);
+        }
+        Fixture(boolean optimized, int mode, int flags, int writer, boolean restoreEmpty) throws Throwable {
             super(CheckEmptyMap.class.getClassLoader());
             this.optimized = optimized;
             boolean onlyOwnershipFramesMissing = flags == ClassReader.SKIP_FRAMES && writer == 0;
@@ -229,13 +233,14 @@ public final class CheckEmptyMap {
                 var code = method(raw, OWN).instructions;
                 for (var i : code.toArray()) if (i instanceof FrameNode) code.remove(i);
             }
-            byte[] unchanged = rest(raw);
+            byte[] unchanged = rest(raw,restoreEmpty);
             var ctor = Arrays.stream(method(raw, OWN).instructions.toArray())
                     .filter(i -> i instanceof MethodInsnNode c && c.owner.equals(ARRAY))
                     .map(i -> (MethodInsnNode)i).findFirst().orElseThrow();
             check(ctor.desc.equals("(" + REF + ")V"), "specialized descriptor");
-            if (optimized) EmptyMapPatch.apply(raw);
-            if (mode == ATM_LAYOUT) {
+            if (optimized) EmptyMapPatch.apply(raw,restoreEmpty);
+            check(installed(raw)==restoreEmpty, "restore selection");
+            if (mode >= ATM_LAYOUT) {
                 check(declared(raw, "copyOnWrite").access == ACC_PUBLIC && declared(raw, "patch").access == ACC_PRIVATE,
                         "ATM10 field access preserved");
                 check(op(raw, 0) instanceof VarInsnNode self && self.getOpcode() == ALOAD && self.var == 0
@@ -245,7 +250,7 @@ public final class CheckEmptyMap {
                         && op(raw, 3).getOpcode() == ALOAD && op(raw, 4) instanceof FieldInsnNode read
                         && read.getOpcode() == GETFIELD && "copyOnWrite".equals(read.name), "ATM10 Lithium HEAD preserved");
             }
-            check(Arrays.equals(unchanged, rest(raw)), "methods outside ownership changed");
+            check(Arrays.equals(unchanged, rest(raw,restoreEmpty)), "methods outside ownership changed");
             // Verify the full class can be written and parsed twice before stripping unrelated code.
             var reread = new ClassNode();
             new ClassReader(bytes(raw, 0)).accept(reread, flags);
@@ -551,7 +556,257 @@ public final class CheckEmptyMap {
         check(before-after == expected, "allocation delta " + name);
     }
 
+    private static final int RESTORE_LAYOUT = 4, RESTORE_FERRITE = 5;
+    private static final String INJECT =
+            "handler$kcf000$invasiveopts$invasiveOpts$accessories$roundabout_collection$updateChangeValue_restorePatch";
+    private static Run mutation;
+    // Public solely for callbacks in the child loader. The receiver, argument and CI are consumed in order.
+    public static void beforeRestore(Object owner, Object patch, Object ci) throws Throwable {
+        if (mutation != null) {
+            check(ci == null && owner != null, "incoming restore arguments");
+            mutation.execute();
+        }
+    }
+    private static void invasive(ClassNode c) {
+        var h = new MethodNode(ACC_PRIVATE,INJECT,"(L"+DATA+";L"+CI+";)V",null,null);
+        h.visitCode();
+        h.visitVarInsn(ALOAD,0);
+        h.visitVarInsn(ALOAD,1);
+        h.visitVarInsn(ALOAD,2);
+        h.visitMethodInsn(INVOKESTATIC,"dev/fastdfu/transform/CheckEmptyMap","beforeRestore",
+                "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",false);
+        h.visitInsn(RETURN);
+        h.visitMaxs(3,3);
+        h.visitEnd();
+        c.methods.add(h);
+        var head = new InsnList();
+        head.add(new VarInsnNode(ALOAD,0));
+        head.add(new VarInsnNode(ALOAD,1));
+        head.add(new InsnNode(ACONST_NULL));
+        head.add(new MethodInsnNode(INVOKESPECIAL,c.name,h.name,h.desc,false));
+        var m = method(c,"restorePatch");
+        m.instructions.insert(head);
+        m.maxStack = Math.max(3,m.maxStack);
+    }
+    private static List<AbstractInsnNode> body(MethodNode m) {
+        return Arrays.stream(m.instructions.toArray()).filter(i -> i.getOpcode()>=0).toList();
+    }
+    private static boolean installed(ClassNode c) {
+        return body(method(c,"restorePatch")).stream().anyMatch(x -> x.getOpcode()==IF_ACMPNE);
+    }
+    private static void invalidRestore(String why, Consumer<ClassNode> change) throws IOException {
+        var c = read(OWNER,0);
+        mixins(c,RESTORE_LAYOUT,0);
+        EmptyMapPatch.apply(c);
+        change.accept(c);
+        var before = bytes(c,0);
+        EmptyRestorePatch.install(c,method(c,OWN),3,false);
+        check(Arrays.equals(before,bytes(c,0)), "partially changed " + why);
+        rejected++;
+    }
+    private static MethodNode ferrite(ClassNode c) {
+        return c.methods.stream().filter(m -> m.name.endsWith("$saveMemoryIfEmpty")).findFirst().orElseThrow();
+    }
+    private static void negativeRestore() throws IOException {
+        invalidRestore("no handler", c -> c.methods.remove(ferrite(c)));
+        invalidRestore("subscriber", c -> declared(c,"subscriber").access |= ACC_VOLATILE);
+        invalidRestore("unknown lithium", c -> method(c,ATM_HANDLER).instructions.insert(new InsnNode(NOP)));
+        invalidRestore("renamed invasive", c -> method(c,INJECT).name += "Other");
+        invalidRestore("head null", c -> method(c,"restorePatch").instructions.set(
+                body(method(c,"restorePatch")).get(2),new VarInsnNode(ALOAD,1)));
+        invalidRestore("unknown restore", c -> method(c,"restorePatch").instructions.insert(new InsnNode(NOP)));
+        invalidRestore("moved notification", c -> method(c,"restorePatch").instructions.insertBefore(
+                body(method(c,"restorePatch")).get(14),new InsnNode(NOP)));
+        invalidRestore("copy injection", c -> ((MethodInsnNode)body(method(c,"restorePatch")).get(5)).name += "Extra");
+        invalidRestore("clear owner", c -> ((MethodInsnNode)body(method(c,"restorePatch")).get(8)).owner = "java/util/Map");
+        invalidRestore("source owner", c -> ((FieldInsnNode)body(method(c,"restorePatch")).get(12)).owner += "Other");
+        invalidRestore("putAll", c -> ((MethodInsnNode)body(method(c,"restorePatch")).get(13)).name += "Extra");
+        invalidRestore("tail descriptor", c -> ((MethodInsnNode)body(method(c,"restorePatch")).get(16)).desc = "()V");
+        invalidRestore("different COW", c -> ferrite(c).instructions.set(body(ferrite(c)).get(8),new InsnNode(ICONST_0)));
+        invalidRestore("different singleton", c -> ((MethodInsnNode)body(ferrite(c)).get(5)).name="other");
+        invalidRestore("side effect", c -> ferrite(c).instructions.insert(new InsnNode(NOP)));
+        invalidRestore("inverted branch", c -> ((JumpInsnNode)body(ferrite(c)).get(3)).setOpcode(IFNE));
+        invalidRestore("synchronized", c -> method(c,"restorePatch").access |= ACC_SYNCHRONIZED);
+        invalidRestore("ambiguous", c -> c.methods.add(method(c,"restorePatch")));
+        invalidRestore("handler body", c -> method(c,"restorePatch").tryCatchBlocks.add(
+                new TryCatchBlockNode(label(c,0),label(c,13),label(c,14),null)));
+        for (String name : List.of("AbstractReference2ObjectMap","Reference2ObjectMap","ObjectSets",
+                "ObjectSets$EmptySet","ObjectCollections$EmptyCollection","ObjectIterators","ObjectIterators$EmptyIterator")) {
+            String full="it.unimi.dsi.fastutil.objects."+name;
+            check(EmptyRestorePatch.conflicts(full) && EmptyRestorePatch.conflicts(full.replace('.','/'))
+                    && !EmptyRestorePatch.conflicts(full+"Other"),"overlap " + full);
+        }
+    }
+    private static LabelNode label(ClassNode c, int i) {
+        var m=method(c,"restorePatch");
+        var l=new LabelNode();
+        m.instructions.insertBefore(body(m).get(i),l);
+        return l;
+    }
+
+    private static void runRestoreChecks(Fixture f, boolean head, boolean enabled) throws Throwable {
+        var s=f.fresh();
+        var trace=new StringBuilder();
+        var key=new Object();
+        var value=Optional.of("V");
+        var active=new Reference2ObjectArrayMap<Object,Object>();
+        active.put(key,value);
+        Object supplied=(Object)f.patch.invoke(EMPTY);
+        check(supplied != f.emptyData && f.contents.get(supplied)==EMPTY, "separate holder");
+        long hits=dev.fastdfu.Stats.EMPTY_RESTORE.count();
+        mutation=() -> trace.append('H');
+        try {
+            f.restore.invokeExact(s,supplied);
+            f.restore.invokeExact(s,f.emptyData);
+            f.checkState(s,EMPTY,true,"empty singleton");
+            check(trace.toString().equals(head ? "HH" : ""),"empty event count");
+            check(dev.fastdfu.Stats.EMPTY_RESTORE.count()-hits==
+                    (enabled && dev.fastdfu.Options.DIAGNOSTICS ? 2L : 0L),"fast count");
+            hits=dev.fastdfu.Stats.EMPTY_RESTORE.count();
+            // A mutable empty map must be consulted. Do not call equals, hashCode or isEmpty on it.
+            var custom=new Custom();
+            Object src=(Object)f.patch.invoke(custom);
+            f.restore.invokeExact(s,src);
+            check(custom.log.indexOf("e")>=0,"observed source contents");
+            f.checkState(s,EMPTY,true,"canonical after custom putAll");
+            custom.failAt=2;
+            check(fails(IllegalArgumentException.class,()-> { f.restore.invokeExact(s,src); })==custom.failure,
+                    "custom source exception identity");
+            check(f.get(s)!=EMPTY && f.get(s).isEmpty() && !f.cow.getBoolean(s),"owned after putAll failure");
+            f.state(s,EMPTY,true);
+            fails(NullPointerException.class,()-> { f.restore.invokeExact(s,(Object)null); });
+            check(f.get(s)!=EMPTY && f.get(s).isEmpty() && !f.cow.getBoolean(s),"owned after null");
+            f.state(s,EMPTY,false);
+            fails(UnsupportedOperationException.class,()-> { f.restore.invokeExact(s,f.emptyData); });
+            f.checkState(s,EMPTY,false,"non-owned invalid singleton preserved");
+            f.state(s,EMPTY,true);
+            var token=new IllegalStateException("observed failure");
+            if(head){
+                mutation=() -> { throw token; };
+                check(fails(IllegalStateException.class,()-> { f.restore.invokeExact(s,supplied); })==token,
+                        "before-restore exception identity");
+                f.checkState(s,EMPTY,true,"head failed before assignment");
+                mutation=() -> f.state(s,active,false);
+                f.restore.invokeExact(s,supplied);
+                check(active.isEmpty(),"head replacement cleared in place");
+                f.checkState(s,EMPTY,true,"canonical after head replacement");
+                active.put(key,value);
+                mutation=() -> { trace.append('H'); f.watch(s, () -> trace.append('L')); };
+                trace.setLength(0);
+                f.restore.invokeExact(s,supplied);
+                check(trace.toString().equals("HL"),"listener registered in head");
+            }
+            mutation=() -> trace.append('H');
+            trace.setLength(0);
+            var depth=new int[1];
+            f.watch(s,()-> {
+                trace.append('L');
+                f.checkState(s,EMPTY,true,"before ownership");
+                if (depth[0]++==0) {
+                    f.restore.invokeExact(s,supplied);
+                    f.state(s,active,true);
+                    trace.append('R');
+                }
+            });
+            f.restore.invokeExact(s,supplied);
+            check(trace.toString().equals(head ? "HLHLR" : "LLR"),"reentrant callback order");
+            check(active.get(key)==value && active.size()==1,"reentrant snapshot unmodified");
+            f.checkState(s,EMPTY,true,"reentrant empty singleton");
+            f.watch(s,()-> { throw token; });
+            check(fails(IllegalStateException.class,()-> { f.restore.invokeExact(s,supplied); })==token,
+                    "listener exception identity");
+            check(dev.fastdfu.Stats.EMPTY_RESTORE.count()==hits,"foreign sources or listeners used fast path");
+        } finally { mutation=null; }
+    }
+
+    private static void actual(String file) throws Exception {
+        byte[] game=java.nio.file.Files.readAllBytes(java.nio.file.Path.of(file));
+        if (game.length>512*1024) throw new AssertionError("Not a single observed class");
+        for(int flags:new int[]{0,ClassReader.EXPAND_FRAMES}) {
+            var input=new ClassNode();
+            new ClassReader(game).accept(input,flags);
+            check(OWNER.equals(input.name) && !installed(input), "expected ATM10 0.1.9 export");
+            byte[] elsewhere=rest(input,true);
+            EmptyRestorePatch.install(input,method(input,OWN),3,flags!=0);
+            check(installed(input) && Arrays.equals(elsewhere,rest(input,true)),"observed class rejected or collateral edit");
+            var output=new ClassNode();
+            new ClassReader(bytes(input,0)).accept(output,flags);
+            var m=method(output,"restorePatch");
+            var analyzer=new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier());
+            analyzer.analyze(OWNER,m);
+            check(installed(output), "observed rewritten method");
+            var compiled=bytes(output,0);
+            EmptyRestorePatch.install(output,method(output,OWN),3,flags!=0);
+            check(Arrays.equals(compiled,bytes(output,0)), "observed target applied twice");
+        }
+        System.out.println("observed=2 flags=compressed,expanded verified=2");
+    }
+    private static void trials(Fixture base, Fixture changed) throws Throwable {
+        var b=(ThreadMXBean) ManagementFactory.getThreadMXBean();
+        check(b.isCurrentThreadCpuTimeSupported() && b.isThreadCpuTimeEnabled()
+                && b.isThreadAllocatedMemorySupported() && b.isThreadAllocatedMemoryEnabled(),"instrumentation");
+        var f=new Fixture[]{base,changed};
+        Object[] s={base.fresh(),changed.fresh()};
+        // Both empty restores happen on the same object, emulating derive's reset and result.
+        for(int k=0;k<8;k++) reps(f[k&1],3,75000,s[k&1],EMPTY);
+        int count=Integer.getInteger("check.restore.reps",1000000);
+        check(count>=10000 && count<=5000000,"bounded run");
+        for(int pair=0;pair<8;pair++)for(int order=0;order<2;order++){
+            int a=(pair&1)^order;
+            long cpu=b.getCurrentThreadCpuTime(),alloc=b.getCurrentThreadAllocatedBytes();
+            long wall=System.nanoTime();
+            reps(f[a],3,count,s[a],EMPTY);
+            wall=System.nanoTime()-wall;
+            alloc=b.getCurrentThreadAllocatedBytes()-alloc;
+            cpu=b.getCurrentThreadCpuTime()-cpu;
+            f[a].checkState(s[a],EMPTY,true,"measurement canonicalization");
+            System.out.printf("bench,%d,%d,%d,%d,%s,%d,%d,%d%n",Runtime.version().feature(),pair+1,order+1,count,
+                    a==0?"base":"candidate",cpu,wall,alloc);
+        }
+    }
+    private static void restoreSuite(String[] args) throws Throwable {
+        if (args[0].equals("off")){
+            check(!dev.fastdfu.Options.EMPTY_RESTORE,"disabled by own, parent or global flag");
+            if (EmptyMapPatch.available()) {
+                var n=read(OWNER,0);
+                mixins(n,RESTORE_LAYOUT,0);
+                EmptyMapPatch.apply(n,true);
+                check(!installed(n),"disabled but active");
+            }
+            System.out.println("restore off passed");
+            return;
+        }
+        check(EmptyMapPatch.available() && dev.fastdfu.Options.EMPTY_RESTORE, "restore options or pins");
+        negativeRestore();
+        if (args.length>1) actual(args[1]);
+        int pairs=0;
+        for (int mode:new int[]{RESTORE_LAYOUT,RESTORE_FERRITE}) for(int style:new int[]{0,1,2,3,4}){
+            int flags=style==0?0:style>=3?ClassReader.SKIP_FRAMES:ClassReader.EXPAND_FRAMES;
+            int writer=style>=2?ClassWriter.COMPUTE_FRAMES:0;
+            var a=new Fixture(true,mode,flags,writer,false);
+            var b=new Fixture(true,mode,flags,style==4?0:writer,true);
+            for(var f:List.of(a,b)){
+                mutable(f);
+                fallback(f);
+                lifecycle(f);
+                runRestoreChecks(f,mode==RESTORE_LAYOUT,f==b);
+            }
+            if(mode==RESTORE_LAYOUT && style==1 && args[0].equals("bench")) trials(a,b);
+            pairs++;
+        }
+        for(int mode:new int[]{0,1,2,ATM_LAYOUT}) {
+            var n=read(OWNER,0);
+            mixins(n,mode,0);
+            var before=rest(n,false);
+            EmptyMapPatch.apply(n,true);
+            check(!installed(n)&&Arrays.equals(before,rest(n,false)), "unsupported handler sequence");
+        }
+        System.out.printf("restore pairs=%d checks=%d rejected=%d hits=%d%n",pairs,assertions,rejected,
+                dev.fastdfu.Stats.EMPTY_RESTORE.count());
+    }
+
     public static void main(String[] args) throws Throwable {
+        if(args.length>0 && Set.of("restore","bench","off").contains(args[0])) { restoreSuite(args); return; }
         check(EmptyMapPatch.available(), "pins");
         System.out.println("verified JDK=" + Runtime.version() + " constructor=(" + REF + ")V");
         singleton();

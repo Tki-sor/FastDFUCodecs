@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Libraries,
     [Parameter(Mandatory)][string]$Java21,
     [Parameter(Mandatory)][string]$Java25,
-    [string]$Agent="$PSScriptRoot/../build/optional/fastdfu-prefixes-0.1.9-experimental.jar"
+    [string]$Agent="$PSScriptRoot/../build/optional/fastdfu-prefixes-0.1.10-experimental.jar"
 )
 $ErrorActionPreference='Stop'
 $agentFile=(Get-Item -LiteralPath $Agent).FullName

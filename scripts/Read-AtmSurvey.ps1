@@ -9,13 +9,14 @@ param(
     [switch]$Prefixes,
     [switch]$NextPair,
     [switch]$NextTrio,
+    [ValidateSet('0.1.9','0.1.10')][string]$CandidateVersion='0.1.9',
     [switch]$MenuOnly,
     [switch]$Partial,
     [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
 if($Prefixes){$Companion=$true}
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio -Prefixes:$Prefixes -NextPair:$NextPair -NextTrio:$NextTrio
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio -Prefixes:$Prefixes -NextPair:$NextPair -NextTrio:$NextTrio -CandidateVersion $CandidateVersion
 $target=(New-Item -ItemType Directory -Force -Path $Output).FullName
 function Read-AtmSurveyValues([string]$Line){
     $v=@{}

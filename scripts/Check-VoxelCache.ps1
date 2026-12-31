@@ -2,7 +2,7 @@
 param(
     [string]$JavaHome=$env:JAVA_HOME_21,
     [string]$ModDev="$PSScriptRoot/../game-tests/build/1.21.1-neoforge/moddev",
-    [string]$ModJar='build/libs/fastdfucodecs-0.1.9-experimental+1.21.1-neoforge.jar',
+    [string]$ModJar='build/libs/fastdfucodecs-0.1.10-experimental+1.21.1-neoforge.jar',
     [switch]$BaselineOnly,
     [switch]$ConcurrentWriters
 )

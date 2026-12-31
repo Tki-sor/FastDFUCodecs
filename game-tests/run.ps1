@@ -14,7 +14,7 @@ Push-Location $PSScriptRoot
 try {
     $gradle = Join-Path $PSScriptRoot '../gradlew.bat'
     $java = Join-Path $env:JAVA_HOME 'bin/java.exe'
-    $release = '0.1.9-experimental'
+    $release = '0.1.10-experimental'
     $flags = @('--console=plain', '--max-workers=1')
     if ($Offline) { $flags += '--offline' }
     if ($ReusePrepared) { $flags += @('-x','createMinecraftArtifacts','-x','downloadAssets') }

@@ -10,6 +10,7 @@ param(
     [switch]$Prefixes,
     [switch]$NextPair,
     [switch]$NextTrio,
+    [ValidateSet('0.1.9','0.1.10')][string]$CandidateVersion='0.1.9',
     [switch]$AfterGc,
     [switch]$MenuOnly,
     [switch]$Resume,
@@ -31,9 +32,9 @@ if($Template){
     }
     $Save='benchmark'
 }
-$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio -Prefixes:$Prefixes -NextPair:$NextPair -NextTrio:$NextTrio
+$plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" -Root $Root -Blocks $Blocks -Companion:$Companion -MenuOnly:$MenuOnly -LegacyTrio:$LegacyTrio -Prefixes:$Prefixes -NextPair:$NextPair -NextTrio:$NextTrio -CandidateVersion $CandidateVersion
 $hash=@{'none'='none'}
-$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes','prefixes'} | Sort-Object -Unique)
+$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes','prefixes'} | Sort-Object -Property {[version]$_} -Unique)
 foreach($v in $versions){
     $hash[$v]=(Get-FileHash -LiteralPath "$PSScriptRoot/../build/libs/fastdfucodecs-$v-experimental+1.21.1-neoforge.jar").Hash
 }

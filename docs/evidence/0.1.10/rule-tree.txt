@@ -1,0 +1,22 @@
+mod_sha256=B6FCD415B5B2447677D5303E0F583B90AD46FDF3BFD4FE6DA5C242837AF5B28D
+tree_closed=ok
+tree_valid=64 tree_rejected=10 order=identity bounded=ok
+jdk=21 rule_write=srg changed=2 rejected=28 duplicate=2 supplier_runs=12 negative_survivors=6 guarded_survivors=18 concurrent_unique=3072 concurrent_duplicate=5 order=ok identities=ok thread=ok unknown=ok errors=ok
+jdk=21 rule_write=merged changed=2 rejected=28 duplicate=2 supplier_runs=12 negative_survivors=6 guarded_survivors=18 concurrent_unique=3072 concurrent_duplicate=5 order=ok identities=ok thread=ok unknown=ok errors=ok
+jdk=21 rule_write=no_tf unavailable=ok unchanged=ok
+jdk=21 rule_write=no_game unavailable=ok unchanged=ok
+jdk=21 rule_write=bad_tf unavailable=ok unchanged=ok
+jdk=21 rule_write=bad_game unavailable=ok unchanged=ok
+jdk=21 rule_write=disabled unavailable=ok unchanged=ok
+jdk=21 rule_write=rule_off unavailable=ok unchanged=ok
+tree_closed=ok
+tree_valid=64 tree_rejected=10 order=identity bounded=ok
+jdk=25 rule_write=srg changed=2 rejected=28 duplicate=2 supplier_runs=12 negative_survivors=6 guarded_survivors=18 concurrent_unique=3072 concurrent_duplicate=5 order=ok identities=ok thread=ok unknown=ok errors=ok
+jdk=25 rule_write=merged changed=2 rejected=28 duplicate=2 supplier_runs=12 negative_survivors=6 guarded_survivors=18 concurrent_unique=3072 concurrent_duplicate=5 order=ok identities=ok thread=ok unknown=ok errors=ok
+jdk=25 rule_write=no_tf unavailable=ok unchanged=ok
+jdk=25 rule_write=no_game unavailable=ok unchanged=ok
+jdk=25 rule_write=bad_tf unavailable=ok unchanged=ok
+jdk=25 rule_write=bad_game unavailable=ok unchanged=ok
+jdk=25 rule_write=disabled unavailable=ok unchanged=ok
+jdk=25 rule_write=rule_off unavailable=ok unchanged=ok
+All GameRules checks passed

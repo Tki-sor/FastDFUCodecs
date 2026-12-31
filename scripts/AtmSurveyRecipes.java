@@ -60,7 +60,8 @@ class AtmSurveyRecipes {
         var arms=args.length==3?VERSIONS:List.of(args).subList(3,args.length);
         int width=arms.size();
         require(arms.equals(VERSIONS)||arms.equals(VERSIONS.subList(0,3))||arms.equals(List.of("0.1.8","0.1.9"))
-                ||arms.equals(List.of("none","0.1.8","0.1.9")),"Expected direct survey versions");
+                ||arms.equals(List.of("none","0.1.8","0.1.9"))||arms.equals(List.of("0.1.9","0.1.10"))
+                ||arms.equals(List.of("none","0.1.9","0.1.10")),"Expected direct survey versions");
         var frequencies=new HashMap<String,int[]>();
         try(var ids=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-ids.csv")));
             var pairs=new PrintWriter(Files.newBufferedWriter(out.resolve("recipe-id-differences.csv")));

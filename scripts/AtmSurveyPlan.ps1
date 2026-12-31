@@ -7,17 +7,20 @@ param(
     [switch]$Prefixes,
     [switch]$NextPair,
     [switch]$NextTrio,
+    [ValidateSet('0.1.9','0.1.10')][string]$CandidateVersion='0.1.9',
     [switch]$MenuOnly,
     [switch]$LegacyTrio
 )
 if((($NextPair -or $NextTrio) -and ($LegacyTrio -or $Companion -or $Prefixes)) -or ($NextPair -and $NextTrio) -or
         ($Prefixes -and $LegacyTrio)){throw 'Incompatible survey options'}
 if($Prefixes){$Companion=$true}
+if($CandidateVersion -ne '0.1.9' -and !($NextTrio -or $NextPair)){throw 'CandidateVersion requires NextTrio or NextPair'}
+$before=if($CandidateVersion -eq '0.1.10'){'0.1.9'}else{'0.1.8'}
 $orders=if($NextPair){
-    '0.1.8,0.1.9','0.1.9,0.1.8'
+    "$before,$CandidateVersion","$CandidateVersion,$before"
 }elseif($NextTrio){
-    'none,0.1.8,0.1.9','0.1.8,0.1.9,none','0.1.9,none,0.1.8',
-    '0.1.9,0.1.8,none','none,0.1.9,0.1.8','0.1.8,none,0.1.9'
+    "none,$before,$CandidateVersion","$before,$CandidateVersion,none","$CandidateVersion,none,$before",
+    "$CandidateVersion,$before,none","none,$CandidateVersion,$before","$before,none,$CandidateVersion"
 }elseif($Prefixes){
     '0.1.8,opcodes,prefixes','opcodes,prefixes,0.1.8','prefixes,0.1.8,opcodes',
     'prefixes,opcodes,0.1.8','0.1.8,prefixes,opcodes','opcodes,0.1.8,prefixes'

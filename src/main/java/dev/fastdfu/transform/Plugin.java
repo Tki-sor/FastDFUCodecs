@@ -19,6 +19,7 @@ public final class Plugin implements IMixinConfigPlugin {
     private Map<String, String> fingerprints;
     private Patch patch;
     private boolean gameSide;
+    private boolean emptyRestore = Options.EMPTY_RESTORE;
     private final Map<String,String> hooks = new TreeMap<>();
     private final SlotTagPatch slots = new SlotTagPatch();
     private final GridGuard grid = new GridGuard();
@@ -47,6 +48,10 @@ public final class Plugin implements IMixinConfigPlugin {
                             && DATAFIXERS.equals(targets.getProperty(key)))
                         || (gameSide && Options.MERRY && key.startsWith("Merry") && MerryPatch.available(targets.getProperty(key)))
                         || (gameSide && Options.IRIS_PATH && key.equals("IrisPathAnchor") && PathPatch.available())
+                        || (gameSide && key.equals("RuleWriteAnchor") &&
+                            "net.minecraft.world.level.GameRules".equals(targets.getProperty(key)) && RuleWritePatch.available())
+                        || (gameSide && Options.PACK_PATHS && key.equals("PackPathAnchor") &&
+                            "net.minecraft.server.packs.PathPackResources".equals(targets.getProperty(key)))
                         || (gameSide && Options.MODELS && key.equals("ModelLocationsAnchor") && ModelPatch.available())
                         || (gameSide && Options.MODEL_SET && key.equals("ModelSetAnchor") && ModelSetPatch.available())
                         || (gameSide && Options.MIP_COLORS && key.equals("MipColorsAnchor") && MipPatch.available())
@@ -98,6 +103,7 @@ public final class Plugin implements IMixinConfigPlugin {
                 || mixin.endsWith(".BootstrapAnchor")
                 || mixin.endsWith(".InventoryPartsAnchor") || mixin.endsWith(".MenuCopyAnchor") || mixin.endsWith(".EmptyMapAnchor")
                 || mixin.contains(".Merry") || mixin.endsWith(".IrisPathAnchor")
+                || mixin.endsWith(".RuleWriteAnchor") || mixin.endsWith(".PackPathAnchor")
                 || mixin.contains(".Registry") || mixin.endsWith(".ModelLocationsAnchor")
                 || mixin.endsWith(".ModelSetAnchor") || mixin.endsWith(".MipColorsAnchor")
                 || mixin.endsWith(".SlotTagsAnchor") || mixin.endsWith(".ComponentTooltipsAnchor")
@@ -114,12 +120,14 @@ public final class Plugin implements IMixinConfigPlugin {
                 else if (hook.equals("BootstrapAnchor")) BootstrapPatch.apply(target);
                 else if (hook.equals("InventoryPartsAnchor")) InventoryPatch.apply(target);
                 else if (hook.equals("MenuCopyAnchor")) MenuCopyPatch.apply(target);
-                else if (hook.equals("EmptyMapAnchor")) EmptyMapPatch.apply(target);
+                else if (hook.equals("EmptyMapAnchor")) EmptyMapPatch.apply(target,emptyRestore);
                 else if (hook.equals("EmptyGemsAnchor")) EmptyGemsPatch.apply(target);
                 else if (hook.equals("FettleIndexAnchor")) { fettle.outer(target); return; }
                 else if (hook.equals("FettleTypeAnchor")) fettle.apply(target);
                 else if (hook.equals("StationsAnchor")) RadioPatch.apply(target);
                 else if (hook.equals("IrisPathAnchor")) PathPatch.apply(target);
+                else if (hook.equals("RuleWriteAnchor")) RuleWritePatch.apply(target);
+                else if (hook.equals("PackPathAnchor")) PackPathPatch.apply(target);
                 else if (hook.equals("ModelLocationsAnchor")) ModelPatch.apply(target);
                 else if (hook.equals("ModelSetAnchor")) ModelSetPatch.apply(target);
                 else if (hook.equals("MipColorsAnchor")) MipPatch.apply(target);
@@ -194,6 +202,8 @@ public final class Plugin implements IMixinConfigPlugin {
                      "it.unimi.dsi.fastutil.objects.ObjectArrays" -> hooks.values().remove("EmptyMapAnchor");
             }
         }
+        if (gameSide && emptyRestore && hooks.containsValue("EmptyMapAnchor")
+                && other.stream().anyMatch(EmptyRestorePatch::conflicts)) emptyRestore = false;
         if (other.contains("net.caffeinemc.mods.sodium.client.util.color.ColorSRGB")
                 || other.contains("net.minecraft.util.FastColor$ABGR32")) hooks.values().remove("MipColorsAnchor");
         if (other.stream().anyMatch(n -> n.startsWith("org.embeddedt.modernfix.neoforge.dynresources.ModelBakeEventHelper$")
@@ -209,8 +219,14 @@ public final class Plugin implements IMixinConfigPlugin {
             hooks.values().removeIf(FettlePatch::anchor);
         if (gameSide && Options.FACTORIES && other.stream().anyMatch(StarlightFactory::conflicts))
             hooks.keySet().removeIf(StarlightFactory::dotted);
+        if (gameSide && Options.FACTORIES && other.stream().anyMatch(ResourcefulFactory::conflicts))
+            hooks.keySet().removeIf(ResourcefulFactory::dotted);
         for (String target : other) {
             if (!Options.STRICT && "IrisPathAnchor".equals(hooks.get(target))) continue;
+            // The complete register method and its map construction are checked after other mixins.
+            if (!Options.STRICT && "RuleWriteAnchor".equals(hooks.get(target))) continue;
+            // FancyMenu wraps listResources. Check only our path callback and its field in postApply.
+            if (!Options.STRICT && "PackPathAnchor".equals(hooks.get(target))) continue;
             // Check the actual lookup, private copy consumers and ownership path in postApply.
             if (!Options.STRICT && ("InventoryPartsAnchor".equals(hooks.get(target))
                     || "MenuCopyAnchor".equals(hooks.get(target)) || "EmptyMapAnchor".equals(hooks.get(target)))) continue;

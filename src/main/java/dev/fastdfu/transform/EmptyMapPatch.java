@@ -77,7 +77,9 @@ public final class EmptyMapPatch {
         return access == ACC_PRIVATE || (access == ACC_PUBLIC && "copyOnWrite".equals(name));
     }
 
-    public static void apply(ClassNode node) {
+    public static void apply(ClassNode node) { apply(node,false); }
+
+    static void apply(ClassNode node, boolean restore) {
         if (!available() || !OWNER.equals(node.name) || node.version != V21
                 || (node.access & (ACC_PUBLIC | ACC_FINAL | ACC_INTERFACE)) != (ACC_PUBLIC | ACC_FINAL)
                 || !"java/lang/Object".equals(node.superName)
@@ -141,5 +143,6 @@ public final class EmptyMapPatch {
         m.instructions.insert(store, new FrameNode(frameKind, 1, new Object[]{OWNER}, 2, new Object[]{OWNER, ARRAY}));
         if (!sawReturnFrame) m.instructions.insertBefore(ops.get(13), new FrameNode(F_SAME, 0, null, 0, null));
         m.maxStack = Math.max(6, m.maxStack);
+        if (restore) EmptyRestorePatch.install(node,m,offset,expanded);
     }
 }

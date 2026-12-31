@@ -122,6 +122,8 @@ class CheckFactoryLink extends ClassLoader {
                         require(count>0,key+" skipped");
                         if(key.startsWith("cn.leolezury.eternalstarlight."))
                             dev.fastdfu.transform.CheckStarlight.verifyEdits(parse(bytes),n,count);
+                        else if(dev.fastdfu.transform.CheckResourceful.target(key))
+                            dev.fastdfu.transform.CheckResourceful.verifyEdits(parse(bytes),n,count);
                         else verifyEdits(parse(bytes),n,count);
                         sites+=count;
                         it.remove();

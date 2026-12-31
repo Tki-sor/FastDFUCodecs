@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$Java21,
     [Parameter(Mandatory)][string]$Java25,
     [string]$ModDev="$PSScriptRoot/../game-tests/build/1.21.1-neoforge/moddev",
-    [string]$ModJar="$PSScriptRoot/../build/libs/fastdfucodecs-0.1.9-experimental+1.21.1-neoforge.jar",
+    [string]$ModJar="$PSScriptRoot/../build/libs/fastdfucodecs-0.1.10-experimental+1.21.1-neoforge.jar",
     [string]$LegacyJar,
     [ValidateSet('grid','slot','menu','inventory','map','jei','factory','gems','arena','models')][string[]]$Cases=@('grid','slot','menu','inventory','map','jei','factory','gems','arena','models')
 )
@@ -31,6 +31,10 @@ $curios="$modsRoot/curios-neoforge-9.5.1+1.21.1.jar"
 $astral="$modsRoot/AstralSorcery-2.0.2.39.jar"
 $ferrite="$modsRoot/ferritecore-7.0.3-neoforge.jar"
 $starlight="$modsRoot/eternalstarlight-0.9.1+1.21.1+neoforge.jar"
+$adAstra="$modsRoot/adastra-1.21.1-1.16.26-neoforge.jar"
+$handcrafted="$modsRoot/handcrafted-neoforge-1.21.1-4.0.3.jar"
+$resourceful="$modsRoot/resourcefullib-neoforge-1.21-3.0.12.jar"
+$neo259="$libs/net/neoforged/neoforge/21.1.259/neoforge-21.1.259-universal.jar"
 $apotheosis="$modsRoot/Apotheosis-1.21.1-8.9.0.jar"
 $fettle="$modsRoot/fettle-1.21.1-0.1.0.jar"
 $modern="$modsRoot/modernfix-neoforge-5.27.26+mc1.21.1.jar"
@@ -43,7 +47,7 @@ if($LegacyJar){
 }
 if($Cases -contains 'slot'){$files+=@($moon,$iron,$curios,$astral)}
 if($Cases -contains 'map' -or $Cases -contains 'grid'){$files+=$ferrite}
-if($Cases -contains 'factory'){$files+=$starlight}
+if($Cases -contains 'factory'){$files+=@($starlight,$adAstra,$handcrafted,$resourceful,$neo259)}
 if($Cases -contains 'gems'){$files+=$apotheosis}
 if($Cases -contains 'arena'){$files+=$fettle}
 if($Cases -contains 'models'){$files+=$modern}
@@ -72,7 +76,7 @@ $games=@{'238'=@($merged);'259'=@($client,$srg)}
 $sourceFiles=@('Check-Join','CheckGuard','GridStress','Check-Tooltips','Check-Slots','Check-Inventory','Check-MenuCopies','CheckEmptyMap','CheckEmptyMapGate') |
     ForEach-Object {"$PSScriptRoot/$_.java"}
 if($Cases -contains 'jei'){$sourceFiles+="$PSScriptRoot/Check-JeiFilter.java"}
-if($Cases -contains 'factory'){$sourceFiles+=@("$PSScriptRoot/Check-FactoryLink.java","$PSScriptRoot/CheckStarlight.java")}
+if($Cases -contains 'factory'){$sourceFiles+=@("$PSScriptRoot/Check-FactoryLink.java","$PSScriptRoot/CheckStarlight.java","$PSScriptRoot/CheckResourceful.java")}
 if($Cases -contains 'gems'){$sourceFiles+="$PSScriptRoot/CheckEmptyGems.java"}
 if($Cases -contains 'arena'){$sourceFiles+="$PSScriptRoot/CheckRecipeArena.java"}
 if($Cases -contains 'models'){$sourceFiles+=@("$PSScriptRoot/Check-ModelVariants.java","$PSScriptRoot/Check-ModelSet.java")}
@@ -116,15 +120,26 @@ $badAccessor=New-InvalidFixture 'accessor' 'malte0811/ferritecore/mixin/accessor
 $badIndex=New-InvalidFixture 'fettle-index' 'com/tkisor/fettle/recipe/RecipeIndex'
 $badType=New-InvalidFixture 'fettle-type' 'com/tkisor/fettle/recipe/RecipeIndex$TypeIndex'
 $badProvider=New-InvalidFixture 'provider' 'cn/leolezury/eternalstarlight/neoforge/platform/ESNeoPlatform$NeoForgeRegistrationProvider'
+$badChild=New-InvalidFixture 'child' 'com/teamresourceful/resourcefullib/common/registry/ResourcefulRegistryChild'
+$badRoot=New-InvalidFixture 'root' 'com/teamresourceful/resourcefullib/common/registry/neoforge/NeoForgeResourcefulRegistry'
+$badDeferred=New-InvalidFixture 'deferred' 'net/neoforged/neoforge/registries/DeferredRegister'
 foreach($ver in '21','25'){
     $jdk=if($ver -eq '21'){$Java21}else{$Java25}
     $actual=& "$jdk/bin/java" '-XshowSettings:properties' -version 2>&1|Out-String
     if($actual -notmatch "java.specification.version = $ver\b"){throw "Expected Java $ver"}
     if($Cases -contains 'factory'){
-        $factoryCp=$apis+@($starlight)
+        $factoryCp=$apis+@($starlight,$adAstra,$handcrafted,$resourceful,$neo259)
         Invoke-CompatibilityTest 'starlight' "$prefix.CheckStarlight" $factoryCp @() $starlight
         Invoke-CompatibilityTest 'starlight-absent' "$prefix.CheckStarlight" $apis @() 'unavailable'
         Invoke-CompatibilityTest 'starlight-damaged' "$prefix.CheckStarlight" (@($badProvider)+$factoryCp) @() 'unavailable'
+        $resourcefulTest="$prefix.CheckResourceful"
+        Invoke-CompatibilityTest 'resourceful' $resourcefulTest $factoryCp @() $modsRoot
+        Invoke-CompatibilityTest 'resourceful-absent' $resourcefulTest ($apis+@($adAstra,$handcrafted,$neo259)) @() 'unavailable'
+        Invoke-CompatibilityTest 'resourceful-child' $resourcefulTest (@($badChild)+$factoryCp) @() 'unavailable'
+        Invoke-CompatibilityTest 'resourceful-root' $resourcefulTest (@($badRoot)+$factoryCp) @() 'unavailable'
+        Invoke-CompatibilityTest 'resourceful-deferred' $resourcefulTest (@($badDeferred)+$factoryCp) @() 'unavailable'
+        Invoke-CompatibilityTest 'resourceful-off' $resourcefulTest $factoryCp @('-Dfastdfucodecs.resourcefulFactories=false') 'unavailable'
+        Invoke-CompatibilityTest 'resourceful-factories-off' $resourcefulTest $factoryCp @('-Dfastdfucodecs.registryFactories=false') 'unavailable'
         Invoke-CompatibilityTest 'factories' CheckFactoryLink $factoryCp @() $modsRoot
     }
     if($Cases -contains 'models'){
@@ -183,6 +198,12 @@ foreach($ver in '21','25'){
             $strict=if($v -eq '238'){'-Dfastdfucodecs.strict=true'}else{'-Dfastdfucodecs.strict=false'}
             Invoke-CompatibilityTest "map-$v" "$prefix.CheckEmptyMap" ($apis+@($fu,$li,$ferrite)+$target) $strict 'measure'
             Invoke-CompatibilityTest "map-debug-$v" "$prefix.CheckEmptyMap" ($apis+@($fu,$li,$ferrite)+$target) ($diagnostics+$strict)
+            $restoreCp=$apis+@($fu,$li,$ferrite)+$target
+            Invoke-CompatibilityTest "restore-$v" "$prefix.CheckEmptyMap" $restoreCp @() 'restore'
+            Invoke-CompatibilityTest "restore-debug-$v" "$prefix.CheckEmptyMap" $restoreCp $diagnostics 'restore'
+            foreach($switch in 'emptyRestore','emptyMap','enabled'){
+                Invoke-CompatibilityTest "restore-$switch-off-$v" "$prefix.CheckEmptyMap" $restoreCp @("-Dfastdfucodecs.$switch=false") 'off'
+            }
         }
     }
     if($Cases -contains 'inventory'){

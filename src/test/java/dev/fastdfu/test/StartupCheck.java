@@ -18,11 +18,12 @@ public final class StartupCheck {
         conflicts.add("com.mojang.serialization.codecs.RecordCodecBuilder");
         conflicts.add(cube);
         conflicts.add("net.minecraft.util.datafix.DataFixers");
+        conflicts.add("net.minecraft.server.packs.PathPackResources");
         conflicts.add("net.minecraft.world.phys.shapes.DiscreteVoxelShape");
         plugin.acceptTargets(Set.of(), conflicts);
         var wanted = new java.util.HashSet<>(expected);
         wanted.removeIf(name -> !(name.startsWith("Json") || name.startsWith("Support")
-                || name.equals("JoinAnchor") || name.equals("GridLayoutAnchor") || name.equals("BootstrapAnchor"))
+                || name.equals("JoinAnchor") || name.equals("GridLayoutAnchor") || name.equals("BootstrapAnchor") || name.equals("PackPathAnchor"))
                 || name.startsWith("SupportCube"));
         if (!Set.copyOf(plugin.getMixins()).equals(wanted))
             throw new AssertionError("Unexpected DFU overlap handling " + plugin.getMixins());
@@ -32,6 +33,8 @@ public final class StartupCheck {
         if (!plugin.shouldApplyMixin(resource, prefix + "JsonResource" + suffix)
                 || plugin.shouldApplyMixin("net.minecraft.util.datafix.DataFixers",prefix+"BootstrapAnchor")
                         != expected.contains("BootstrapAnchor")
+                || plugin.shouldApplyMixin("net.minecraft.server.packs.PathPackResources",prefix+"PackPathAnchor")
+                        != expected.contains("PackPathAnchor")
                 || plugin.shouldApplyMixin(cube, prefix + "SupportCube" + suffix)
                 || plugin.shouldApplyMixin("net.minecraft.util.valueproviders.ClampedNormalInt", prefix + "IntAnchor")
                 || plugin.shouldApplyMixin("com.mojang.serialization.Codec", prefix + "FieldAnchor"))
@@ -94,6 +97,9 @@ public final class StartupCheck {
         boolean strict = args[2].equals("priorityStrict");
         boolean priority = enabled && !args[2].equals("priorityOff");
         boolean inventory = enabled && !args[2].equals("inventoryOff");
+        boolean packPaths = enabled && !args[2].equals("packPathsOff");
+        boolean rules = enabled && !args[2].equals("ruleWritesOff");
+        boolean resourceful = enabled && !args[2].equals("resourcefulOff");
         boolean join = enabled && !args[2].equals("joinOff");
         boolean cache = join && !args[2].equals("cacheOff");
         boolean grid = cache && !args[2].equals("gridOff");
@@ -116,7 +122,10 @@ public final class StartupCheck {
         if (Options.JSON != enabled || Options.CRITERIA != enabled || Options.SUPPORT != enabled
                 || Options.INVENTORY_PARTS != inventory || Options.MENU_COPIES != inventory
                 || Options.RECIPE_ARENA != inventory
-                || Options.EMPTY_MAP != inventory || Options.SLOT_TAGS != inventory
+                || Options.PACK_PATHS != packPaths || Options.VERIFY_PACK_PATHS
+                || Options.RULE_WRITES != rules
+                || Options.RESOURCEFUL_FACTORIES != resourceful || Options.FACTORIES != enabled
+                || Options.EMPTY_MAP != inventory || Options.EMPTY_RESTORE != inventory || Options.SLOT_TAGS != inventory
                 || Options.EMPTY_GEMS != inventory || Options.JEI_GROUPS != inventory || Options.MERRY != join
                 || Options.GRID_RUNS != grid || Options.VOXEL_CACHE != cache
                 || Options.JOIN != join || Options.STATIONS != enabled || Options.BOOTSTRAP_PRIORITY != priority)
@@ -134,6 +143,7 @@ public final class StartupCheck {
                     expected.add("GridLayoutAnchor");
                 }
                 if (priority) expected.add("BootstrapAnchor");
+                if (packPaths) expected.add("PackPathAnchor");
             }
         }
         if (!expected.equals(Set.copyOf(actual)) || expected.size() != actual.size())
@@ -166,8 +176,10 @@ public final class StartupCheck {
                     ? "com.mojang.serialization.DataResult$Success" : "com/mojang/serialization/DataResult$Success";
             plugin.acceptTargets(Set.of(), Set.of(dependency));
             var remaining = plugin.getMixins();
-            if (remaining.isEmpty() || remaining.stream().anyMatch(hook -> !hook.startsWith("Support")
-                    && !hook.equals("JoinAnchor") && !hook.equals("GridLayoutAnchor") && !hook.equals("BootstrapAnchor")))
+            var independent = new java.util.HashSet<>(expected);
+            independent.removeAll(wanted);
+            independent.removeIf(hook -> hook.startsWith("Json") || hook.startsWith("Criteria"));
+            if (remaining.size()!=independent.size() || !Set.copyOf(remaining).equals(independent))
                 throw new AssertionError("Missed overlap " + dependency + " " + remaining);
         }
         System.out.println("Startup passed " + String.join(" ", args) + " anchors=" + actual.size());

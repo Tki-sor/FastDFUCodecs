@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'dev.fastdfu'
-version = '0.1.9-experimental'
+version = '0.1.10-experimental'
 
 repositories {
     maven { url = 'https://libraries.minecraft.net'; content { includeGroup 'com.mojang' } }
@@ -167,6 +167,8 @@ versions.each { v, d ->
         targets.FettleType = 'com.tkisor.fettle.recipe.RecipeIndex$TypeIndex'
         targets.Stations = 'earth.terrarium.adastra.common.utils.radio.StationLoader'
         targets.IrisPath = 'net.minecraft.resources.ResourceLocation'
+        targets.RuleWrite = 'net.minecraft.world.level.GameRules'
+        targets.PackPath = 'net.minecraft.server.packs.PathPackResources'
         targets.ModelLocations = 'org.embeddedt.modernfix.neoforge.dynresources.ModelLocationBuilder'
         targets.ModelSet = 'org.embeddedt.modernfix.neoforge.dynresources.ModelBakeEventHelper'
         targets.MipColors = 'net.minecraft.client.renderer.texture.MipmapGenerator'
@@ -210,7 +212,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 @Mixin(targets="net.minecraft.util.valueproviders.ClampedNormalFloat", remap=false) abstract class FloatAnchor {}
 """ + (targets + intermediary).collect { key, name ->
                 (key in ['Stations','ModelLocations','ModelSet','MipColors','JeiRecipe','JeiFilter','SlotTags','ComponentTooltips','EmptyGems','FettleIndex','FettleType'] || key.startsWith('Merry') || key.startsWith('Registry') ? '@org.spongepowered.asm.mixin.Pseudo ' : '') +
-                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','MipColors','Bootstrap','GridLayout','InventoryParts','MenuCopy','EmptyMap','SlotTags','SlotTagKey','SlotItemTags'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
+                    "@Mixin(targets=\"$name\", priority=${key in ['IrisPath','PackPath','MipColors','Bootstrap','GridLayout','InventoryParts','MenuCopy','EmptyMap','SlotTags','SlotTagKey','SlotItemTags'] ? 900 : 1000}, remap=false) abstract class ${key}Anchor {}\n"
             }.join()
             ['fabric','neoforge'].each { loader ->
                 def mappings = legacy && loader == 'fabric' ? intermediary : targets
@@ -238,6 +240,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                     if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/VoxelCache*.class','fastdfucodecs/factory-targets.properties'
                     if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/GridRuns*.class','dev/fastdfu/MenuCopy*.class','dev/fastdfu/InventoryParts*.class'
                     if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/RecipeArena*.class'
+                    if (!legacy || loader != 'neoforge') exclude 'dev/fastdfu/PackPaths*.class','dev/fastdfu/ResourcefulGuard*.class','dev/fastdfu/RuleWrites*.class'
                 }
                 if (legacy && loader == 'neoforge') {
                     from(sourceSets.voxelTemplate.output.classesDirs) {
@@ -264,7 +267,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
             }
             matrix.configure { dependsOn pack }
             def profiles = ['default', 'disabled']
-            if (legacy && loader == 'neoforge') profiles += ['priorityOff', 'priorityStrict', 'gridOff', 'cacheOff', 'joinOff', 'inventoryOff']
+            if (legacy && loader == 'neoforge') profiles += ['priorityOff', 'priorityStrict', 'gridOff', 'cacheOff', 'joinOff', 'inventoryOff', 'packPathsOff', 'resourcefulOff', 'ruleWritesOff']
             profiles.each { profile ->
                 def smoke = tasks.register("startup${suffix}${profile.capitalize()}", JavaExec) {
                     dependsOn tasks.testClasses, pack
@@ -278,6 +281,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
                     if (profile == 'gridOff') systemProperty 'fastdfucodecs.gridRuns','false'
                     if (profile == 'joinOff') systemProperty 'fastdfucodecs.join','false'
                     if (profile == 'cacheOff') systemProperty 'fastdfucodecs.voxelCache','false'
+                    if (profile == 'packPathsOff') systemProperty 'fastdfucodecs.packPaths','false'
+                    if (profile == 'ruleWritesOff') systemProperty 'fastdfucodecs.ruleWrites','false'
+                    if (profile == 'resourcefulOff') systemProperty 'fastdfucodecs.resourcefulFactories','false'
                     if (profile == 'inventoryOff') {
                         for (name in ['inventoryParts','menuCopies','emptyMap','slotTags','emptyGems','jeiGroups','recipeArena'])
                             systemProperty "fastdfucodecs.$name",'false'

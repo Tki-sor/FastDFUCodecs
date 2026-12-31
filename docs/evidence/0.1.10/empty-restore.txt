@@ -1,0 +1,11 @@
+mod_sha256=B6FCD415B5B2447677D5303E0F583B90AD46FDF3BFD4FE6DA5C242837AF5B28D packaged=True
+21-259-restore restore pairs=10 checks=3149 rejected=19 hits=0
+21-259-debug restore pairs=10 checks=3149 rejected=19 hits=20
+21-259-bench restore pairs=10 checks=3159 rejected=19 hits=0
+25-259-restore restore pairs=10 checks=3149 rejected=19 hits=0
+25-259-debug restore pairs=10 checks=3149 rejected=19 hits=20
+25-259-bench restore pairs=10 checks=3159 rejected=19 hits=0
+21 base cycles=1000000 n=8 mean_cpu_ns_per_cycle=15.625 mean_bytes_per_cycle=80
+21 candidate cycles=1000000 n=8 mean_cpu_ns_per_cycle=9.766 mean_bytes_per_cycle=0
+25 base cycles=1000000 n=8 mean_cpu_ns_per_cycle=13.672 mean_bytes_per_cycle=80
+25 candidate cycles=1000000 n=8 mean_cpu_ns_per_cycle=11.719 mean_bytes_per_cycle=0

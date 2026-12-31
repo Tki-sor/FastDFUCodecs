@@ -1,0 +1,7 @@
+attempt,round,position,version,complete,exit_code,menu_ms,world_present_ms,entered_ms,reload_server_ms,reload_client_ms,menu_classes,menu_allocated_bytes,menu_process_cpu_ms,through_entry_allocated_bytes,through_reload_allocated_bytes,affix_failure_records,watchdog_warnings,screen,ready_at_ms,request_at_ms,screen_open_ms,server_at_ms,packet_at_ms,screen_close_ms,client_at_ms
+1a,1,1,none,1,0,73398,,,,,227778,77019283520,383125,,,0,0,,,,,,,,
+1a,1,2,0.1.9,1,0,62987,,,,,215749,62085072488,353625,,,0,0,,,,,,,,
+1a,1,3,0.1.10,1,0,64573,,,,,214434,61154653056,361703,,,0,0,,,,,,,,
+1a,2,1,0.1.10,1,0,60850,38680,96339,41208,79491,214346,61028839736,343609,129904614392,215343052216,0,1,,,,,,,,
+1a,2,2,0.1.9,1,0,62459,39875,98563,71296,2637448,215570,61646026824,355313,134398501016,931642663008,0,1,ChatScreen,164062,184063,199736,255364,257118,2821511,2821516
+1a,2,3,none,1,0,151448,40350,112551,68818,125140,227564,76570817256,461313,177442070416,304502496672,0,1,,,,,,,,

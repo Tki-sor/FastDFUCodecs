@@ -1,5 +1,36 @@
 # 解码计划与安全边界
 
+## 0.1.10 资源、注册和组件
+
+以下四项限于 Minecraft 1.21.1 NeoForge 和核对过的组合。普通安装默认启用，无需添加 JVM 参数。要定位冲突，可按下表一次关闭一项。命令行统一写成 `-Dfastdfucodecs.开关名=false`。总开关 `enabled=false` 仍然有效。
+
+| 开关名 | 影响范围 | 诊断计数 |
+| --- | --- | --- |
+| `resourcefulFactories` | Ad Astra 和 Handcrafted 的 4 个注册类，跟随 `registryFactories` | `REGISTRY_FACTORY`、`REGISTRY_INVOKE` 与原有注册点合计 |
+| `packPaths` | 资源列表中的相对路径拼接 | `PACK_PATH`、`PACK_PATH_FALLBACK` |
+| `emptyRestore` | 已是空单例时恢复同一空组件补丁，跟随 `emptyMap` | `EMPTY_RESTORE` |
+| `ruleWrites` | 暮色森林组合下的原版规则表登记 | `RULE_WRITE` |
+
+### Resourceful Lib 注册
+
+[ResourcefulFactory](../src/main/java/dev/fastdfu/transform/ResourcefulFactory.java) 识别 NeoForge 21.1.259 下 Ad Astra 1.16.26 和 Handcrafted 4.0.3 的 `ModBlocks`、`ModItems`。检查类文件、字段、实际方法指令和引导参数。在注册器创建后，[ResourcefulGuard](../src/main/java/dev/fastdfu/ResourcefulGuard.java) 检查实际对象、类加载器和父子关系。无法读取或无法确认时保留原始 Lambda 分支。
+
+四个类共 1,278 个创建点可使用按编号分派的供应器。每个位置仍有独立的对象，调用 `get` 时才执行原方法。Handcrafted 在创建子注册器前的标签页注册与 Ad Astra 的 12 个刷怪蛋保持原有构造方式。该变换会改变供应器自身的 Java 类型、初始化方法大小和分派调用栈。依赖合成类或反射细节时可单独关闭。
+
+### 资源路径
+
+[PackPathPatch](../src/main/java/dev/fastdfu/transform/PackPathPatch.java) 只改动 `PathPackResources` 列举资源时对相对路径的拼接。[PackPaths](../src/main/java/dev/fastdfu/PackPaths.java) 核对引导模块中的 `UnionPath`、Guava 的 `Joiner` 以及实际分隔符。对符合条件的相对路径直接取得同样的斜杠分隔文本，减少为每一段名称创建路径对象的工作。目录遍历、相对化、资源 ID 校验和回调顺序不变。绝对路径、其他路径实现和未经核对的依赖继续使用原方法。
+
+同时启用 `diagnostics=true` 和 `verifyPackPaths=true` 后，对命中的路径另做原始拼接，统计 `PACK_PATH_CHECK`、`PACK_PATH_MISMATCH` 并始终返回原值。发现差异后本次进程不再对后续路径启用该项。附加检查会增加分配和耗时。
+
+### 空组件补丁
+
+[EmptyRestorePatch](../src/main/java/dev/fastdfu/transform/EmptyRestorePatch.java) 针对 `PatchedDataComponentMap.restorePatch`。在已核对的 FerriteCore 和 Lithium 组合中，原方法有时会先为共享空映射分配临时表，清空后再复制一个空映射，最终又回到同一个空单例。对无订阅者、仍需写时复制、源和目标均为指定 fastutil 空单例的情况略过中间操作。保留开头和结束处的回调。识别到 Invasive Optimizations 的前置钩子时让它先执行，之后重新检查状态。物品派生、配方遍历和提示文本回调仍会执行。自定义空表、订阅者、不同字节码布局和非空内容不走这条捷径。
+
+### 游戏规则并发登记
+
+[RuleWritePatch](../src/main/java/dev/fastdfu/transform/RuleWritePatch.java) 仅在找到核对过的 `TFGameRules`、`GameRules` 且字段、比较器、注册指令仍符合预期时生效。[RuleWrites](../src/main/java/dev/fastdfu/RuleWrites.java) 对原版规则表的 `TreeMap.put` 加同步保护。保留返回的旧值、重复键报错和原来的供应器执行位置。其他表实现直接调用原来的 `put`。这项保护只协调经过该入口的写入，不覆盖外部直接操作表、无锁并发读取或其他注册器。它用于降低特定加载崩溃的风险，未计作启动提速。
+
 ## 0.1.9 客户端与缓存兼容性
 
 以下改动限于 1.21.1 NeoForge。每个开关在普通模组中默认开启。排查单项时给 JVM 添加 `-Dfastdfucodecs.开关名=false`。原有的 `enabled=false` 关闭全部优化。底部历史版本章节描述对应版本的行为。
@@ -47,7 +78,7 @@
 
 ### 可选的 Mixin 前缀与目标过滤
 
-普通 0.1.9 安装即启用。这里的 `prefixes` 是独立试验组件，需要在 Mixin 自身类加载前运行。在项目根目录执行 `./gradlew.bat prefixAgentJar` 可构建 `build/optional/fastdfu-prefixes-0.1.9-experimental.jar`。只在试验副本里为单个游戏 JVM 指定 `-javaagent:完整文件路径`，不要放入 mods。组件已包含操作码名称缓存，不要叠加 `opcodes` 代理。移除启动参数后再移除文件。默认模组包不包含这些早期变换。
+普通 0.1.10 安装即启用。这里的 `prefixes` 是独立试验组件，需要在 Mixin 自身类加载前运行。在项目根目录执行 `./gradlew.bat prefixAgentJar` 可构建 `build/optional/fastdfu-prefixes-0.1.10-experimental.jar`。只在试验副本里为单个游戏 JVM 指定 `-javaagent:完整文件路径`，不要放入 mods。组件已包含操作码名称缓存，不要叠加 `opcodes` 代理。移除启动参数后再移除文件。默认模组包不包含这些早期变换。
 
 [`EarlyAgent`](../src/prefixAgent/java/dev/fastdfu/prefix/EarlyAgent.java)核对字节码和加载器。在匹配的 Mixin 版本里，[`PrefixFilter`](../src/prefixAgent/java/dev/fastdfu/prefix/PrefixFilter.java)根据已选配置的包前缀建立位图。重新选择时先使旧快照失效。[`TargetPatch`](../src/prefixAgent/java/dev/fastdfu/prefix/TargetPatch.java)在登记变换目标之前标记另一张表。目标表只追加，碰撞或登记失败最多留下额外的正标记。每次判断都检查可用性。只有确定不可能命中时才跳到原扫描结束位置，保留外层回调和锁处理。可能命中时仍然遍历原配置，保持优先级与冲突检测。
 

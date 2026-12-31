@@ -7,7 +7,9 @@ $cases=@(
     @{names='0.1.8,opcodes';blocks=2;settings=@{Companion=$true}},
     @{names='0.1.8,opcodes,prefixes';blocks=6;settings=@{Prefixes=$true}},
     @{names='0.1.8,0.1.9';blocks=2;settings=@{NextPair=$true}},
-    @{names='none,0.1.8,0.1.9';blocks=6;settings=@{NextTrio=$true}}
+    @{names='none,0.1.8,0.1.9';blocks=6;settings=@{NextTrio=$true}},
+    @{names='0.1.9,0.1.10';blocks=2;settings=@{NextPair=$true;CandidateVersion='0.1.10'}},
+    @{names='none,0.1.9,0.1.10';blocks=6;settings=@{NextTrio=$true;CandidateVersion='0.1.10'}}
 )
 $planScript=Join-Path $PSScriptRoot 'AtmSurveyPlan.ps1'
 foreach($case in $cases){
@@ -51,3 +53,6 @@ foreach($bad in @(@{Prefixes=$true;LegacyTrio=$true},@{NextPair=$true;Companion=
     try{& $planScript -Root $PSScriptRoot @bad | Out-Null;throw 'Accepted incompatible options'}
     catch{if($_.Exception.Message -ne 'Incompatible survey options'){throw}}
 }
+
+try{& $planScript -Root $PSScriptRoot -CandidateVersion '0.1.10' | Out-Null;throw 'Accepted invalid candidate version'}
+catch{if($_.Exception.Message -ne 'CandidateVersion requires NextTrio or NextPair'){throw}}

@@ -15,7 +15,7 @@ if($LASTEXITCODE){throw 'Could not build the independent voxel checker'}
 $seen=@{}
 $images=@{}
 $rows=foreach($t in $trials | Where-Object round -eq 2){
-    if($t.block -cnotmatch '^[1-9][0-9]?$' -or $t.version -cnotmatch '^(none|0\.1\.[6789]|opcodes|prefixes)$'){
+    if($t.block -cnotmatch '^[1-9][0-9]?$' -or $t.version -cnotmatch '^(none|0\.1\.(?:[6789]|10)|opcodes|prefixes)$'){
         throw 'Unknown survey participant'
     }
     $arm="$($t.block)-$($t.version)"
@@ -31,7 +31,7 @@ $rows=foreach($t in $trials | Where-Object round -eq 2){
         if($files.Count -or [long]$t.cache_after_bytes){throw 'Unmodded run created a voxel file'}
         continue
     }
-    $expected=if($t.version -eq '0.1.9'){2}else{1}
+    $expected=if($t.version -in '0.1.9','0.1.10'){2}else{1}
     if($files.Count -ne 1 -or $files[0].Name -cne "voxel-v$expected.bin" -or
             ($files[0].Attributes -band [IO.FileAttributes]::ReparsePoint) -or $files[0].Length -ne [long]$t.cache_after_bytes){
         throw "Wrong image for $arm"

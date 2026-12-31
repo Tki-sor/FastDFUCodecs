@@ -6,7 +6,7 @@ def mc = providers.gradleProperty('mc').getOrElse('1.21.1')
 def versions = ['1.21.1':'21.1.238', '26.1.2':'26.1.2.71', '26.4':'26.4.0.31-beta', '26.4.1':'26.4.1.0-beta']
 def profile = providers.gradleProperty('profile').getOrElse('plan')
 if (!(profile in ['baseline','disabled','merge','plan'])) throw new GradleException("Unknown profile ${profile}")
-def release = '0.1.9-experimental'
+def release = '0.1.10-experimental'
 def target = "${mc}-neoforge"
 layout.buildDirectory = file("build/${target}")
 java.toolchain.languageVersion = JavaLanguageVersion.of(mc == '1.21.1' ? 21 : 25)

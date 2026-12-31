@@ -1,0 +1,9 @@
+mod_sha256=B6FCD415B5B2447677D5303E0F583B90AD46FDF3BFD4FE6DA5C242837AF5B28D
+fast jdk=21 enabled=true verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=20038 comparison=0 mismatches=0
+verify jdk=21 enabled=true verify=true targets=2 rejected=66 checks=60215 paths=20046 hit=20038 comparison=20038 mismatches=0
+off jdk=21 enabled=false verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=0 comparison=0 mismatches=0
+global-off jdk=21 enabled=false verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=0 comparison=0 mismatches=0
+fast jdk=25 enabled=true verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=20038 comparison=0 mismatches=0
+verify jdk=25 enabled=true verify=true targets=2 rejected=66 checks=60215 paths=20046 hit=20038 comparison=20038 mismatches=0
+off jdk=25 enabled=false verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=0 comparison=0 mismatches=0
+global-off jdk=25 enabled=false verify=false targets=2 rejected=66 checks=60215 paths=20046 hit=0 comparison=0 mismatches=0

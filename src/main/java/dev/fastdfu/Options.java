@@ -15,6 +15,7 @@ public final class Options {
     public static final boolean INVENTORY_PARTS = ENABLED && flag("inventoryParts", true);
     public static final boolean MENU_COPIES = ENABLED && flag("menuCopies", true);
     public static final boolean EMPTY_MAP = ENABLED && flag("emptyMap", true);
+    public static final boolean EMPTY_RESTORE = EMPTY_MAP && flag("emptyRestore", true);
     public static final boolean EMPTY_GEMS = ENABLED && flag("emptyGems", true);
     public static final boolean RECIPE_ARENA = ENABLED && flag("recipeArena", true);
     public static final boolean VERIFY_RECIPE_ARENA = RECIPE_ARENA && flag("verifyRecipeArena", false);
@@ -22,6 +23,8 @@ public final class Options {
     public static final boolean GRID_RUNS = VOXEL_CACHE && flag("gridRuns", true);
     public static final boolean MERRY = JOIN && flag("merryShapes", true);
     public static final boolean FACTORIES = ENABLED && flag("registryFactories", true);
+    public static final boolean RESOURCEFUL_FACTORIES = FACTORIES && flag("resourcefulFactories", true);
+    public static final boolean RULE_WRITES = ENABLED && flag("ruleWrites", true);
     public static final boolean MODELS = ENABLED && flag("modelVariants", true);
     public static final boolean MODEL_SET = ENABLED && flag("modelSet", true);
     public static final boolean MIP_COLORS = ENABLED && flag("mipColors", true);
@@ -34,9 +37,11 @@ public final class Options {
     public static final boolean VERIFY_TOOLTIPS = COMPONENT_TOOLTIPS && flag("verifyTooltips", false);
     public static final boolean VERIFY_SLOT_TAGS = SLOT_TAGS && flag("verifyTooltips", false);
     public static final boolean IRIS_PATH = ENABLED && flag("irisPath", true);
+    public static final boolean PACK_PATHS = ENABLED && flag("packPaths", true);
     public static final boolean STATIONS = ENABLED && flag("stations", true);
     public static final boolean HANDLES = flag("handles", true);
     public static final boolean DIAGNOSTICS = flag("diagnostics", false);
+    public static final boolean VERIFY_PACK_PATHS = PACK_PATHS && DIAGNOSTICS && flag("verifyPackPaths", false);
     public static final boolean STRICT = flag("strict", false);
     public static final int THRESHOLD = Math.max(1, Integer.getInteger(PREFIX + "threshold", 256));
     static final int MAX_LINKS = Math.clamp(Integer.getInteger(PREFIX + "maxLinks", 1024), 0, 4096);

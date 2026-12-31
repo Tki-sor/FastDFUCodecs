@@ -37,19 +37,25 @@ public final class FactoryPatch {
     }
 
     public static boolean available(String name) {
-        String expected=PINS.getProperty(name);
-        if(expected==null)return false;
-        try(var in=FactoryPatch.class.getClassLoader().getResourceAsStream(name.replace('.','/')+".class")){
-            if(in==null)return false;
-            byte[] bytes=in.readNBytes(1_048_577);
-            return bytes.length<=1_048_576 && (!StarlightFactory.dotted(name) || StarlightFactory.ready()) && expected.equalsIgnoreCase(
-                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
-        }catch(IOException | NoSuchAlgorithmException | SecurityException absent){return false;}
+        return pinned(name)!=null && (!StarlightFactory.dotted(name) || StarlightFactory.ready())
+                && (!ResourcefulFactory.dotted(name) || ResourcefulFactory.ready());
     }
 
-    private static boolean registration(AbstractInsnNode next, boolean es) {
+    static byte[] pinned(String name) {
+        String expected=PINS.getProperty(name);
+        if(expected==null)return null;
+        try(var in=FactoryPatch.class.getClassLoader().getResourceAsStream(name.replace('.','/')+".class")){
+            if(in==null)return null;
+            byte[] bytes=in.readNBytes(1_048_577);
+            return bytes.length<=1_048_576 && expected.equalsIgnoreCase(
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))) ? bytes : null;
+        }catch(IOException | NoSuchAlgorithmException | SecurityException absent){return null;}
+    }
+
+    private static boolean registration(AbstractInsnNode next, boolean es, boolean rf) {
         while (next!=null && next.getOpcode()<0) next=next.getNext();
         if(es)return StarlightFactory.register(next);
+        if(rf)return ResourcefulFactory.register(next);
         if(!(next instanceof MethodInsnNode m) || m.itf || m.getOpcode()!=INVOKEVIRTUAL || !m.name.equals("register"))
             return false;
         return (m.owner.equals(PREFIX+"DeferredRegister") && m.desc.equals(REGISTER+"DeferredHolder;"))
@@ -57,7 +63,7 @@ public final class FactoryPatch {
                 || (m.owner.equals(PREFIX+"DeferredRegister$Items") && m.desc.equals(REGISTER+"DeferredItem;"));
     }
 
-    private static Handle body(ClassNode owner,InvokeDynamicInsnNode d,Set<String> bodies, boolean es) {
+    private static Handle body(ClassNode owner,InvokeDynamicInsnNode d,Set<String> bodies, boolean es, boolean rf) {
         if(!d.name.equals("get") || !d.desc.equals("()"+SUPPLIER) || !LAMBDA.equals(d.bsm)
                 || d.bsmArgs.length!=3 || !Type.getMethodType("()Ljava/lang/Object;").equals(d.bsmArgs[0])
                 || !(d.bsmArgs[1] instanceof Handle h) || h.getTag()!=H_INVOKESTATIC || h.isInterface()
@@ -65,13 +71,14 @@ public final class FactoryPatch {
                 || !h.getDesc().startsWith("()L") || !bodies.contains(h.getName()+h.getDesc())
                 || !(d.bsmArgs[2] instanceof Type instantiated)
                 || !instantiated.getDescriptor().equals(h.getDesc())
-                || !registration(d.getNext(),es))return null;
+                || !registration(d.getNext(),es,rf))return null;
         return h;
     }
 
     public static int apply(ClassNode owner) {
         if(owner.version!=V21 || (owner.access&ACC_INTERFACE)!=0)throw new IllegalStateException("Unsupported registry");
         boolean es=StarlightFactory.internal(owner.name);
+        boolean rf=ResourcefulFactory.internal(owner.name);
         if(es && !StarlightFactory.ready())throw new IllegalStateException("Unverified Starlight provider");
         MethodNode init=null;
         var bodies=new HashSet<String>();
@@ -91,12 +98,14 @@ public final class FactoryPatch {
             if(ins.getOpcode()>=0) limit+=ins instanceof JumpInsnNode ? 8 : ins instanceof InvokeDynamicInsnNode
                     || ins instanceof IincInsnNode ? 6 : ins instanceof MethodInsnNode ? 5 : 4;
             if(ins instanceof InvokeDynamicInsnNode d) {
-                var h=body(owner,d,bodies,es);
+                var h=body(owner,d,bodies,es,rf);
                 if(h!=null) sites.put(d,h);
             }
         }
         if(limit>65000 || sites.size()<100 || sites.size()>2048)
             throw new IllegalStateException("Unsupported registry size or factory signature");
+        // The early Handcrafted creative tab runs before its children exist. Keep its original indy.
+        if(rf)ResourcefulFactory.guard(owner,init,sites);
         var make=new MethodNode(ACC_PRIVATE|ACC_STATIC|ACC_SYNTHETIC,FACTORY,"(I)"+SUPPLIER,null,null);
         make.visitCode();
         make.visitTypeInsn(NEW,WRAPPER);
@@ -137,7 +146,7 @@ public final class FactoryPatch {
         if(es)StarlightFactory.guard(owner,init,sites);
         index=0;
         for(var d:sites.keySet()){
-            if(es)StarlightFactory.resolve(init,d);
+            if(es || rf)StarlightFactory.resolve(init,d);
             init.instructions.insertBefore(d,new IntInsnNode(SIPUSH,index++));
             init.instructions.set(d,new MethodInsnNode(INVOKESTATIC,owner.name,FACTORY,"(I)"+SUPPLIER,false));
         }

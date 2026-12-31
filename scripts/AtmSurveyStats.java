@@ -164,10 +164,12 @@ class AtmSurveyStats {
             String base=versions.contains("0.1.8")?"0.1.8":"0.1.7";
             arms=versions.contains("prefixes")?List.of("0.1.8","opcodes","prefixes"):List.of(base,"opcodes");
             for(String arm:arms)require(digest.get(arm).equals(digest.get(base)),"Companion mod changed");
-        }else if(versions.contains("0.1.9")){
-            arms=versions.contains("none")?List.of("none","0.1.8","0.1.9"):List.of("0.1.8","0.1.9");
+        }else if(versions.contains("0.1.9")||versions.contains("0.1.10")){
+            String before=versions.contains("0.1.10")?"0.1.9":"0.1.8";
+            String current=versions.contains("0.1.10")?"0.1.10":"0.1.9";
+            arms=versions.contains("none")?List.of("none",before,current):List.of(before,current);
             if(versions.contains("none"))require("none".equals(digest.get("none")),"Missing baseline");
-            require(digest.get("0.1.8")!=null && !digest.get("0.1.8").equals(digest.get("0.1.9")),"Missing distinct control");
+            require(digest.get(before)!=null && digest.get(current)!=null && !digest.get(before).equals(digest.get(current)),"Missing distinct control");
         }else{
             arms=versions.contains("0.1.8")?List.of("none","0.1.6","0.1.7","0.1.8"):List.of("none","0.1.6","0.1.7");
             require("none".equals(digest.get("none")),"Missing baseline");

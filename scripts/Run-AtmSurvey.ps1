@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$JavaHome,
     [Parameter(Mandatory)][string]$GameDir,
-    [Parameter(Mandatory)][ValidateSet('none','0.1.6','0.1.7','0.1.8','0.1.9','opcodes','prefixes')][string]$Version,
+    [Parameter(Mandatory)][ValidateSet('none','0.1.6','0.1.7','0.1.8','0.1.9','0.1.10','opcodes','prefixes')][string]$Version,
     [Parameter(Mandatory)][ValidateRange(1,2)][int]$Round,
     [switch]$World,
     [switch]$Record,
@@ -11,6 +11,7 @@ param(
     [switch]$VerifyTooltips,
     [switch]$VerifyArena,
     [switch]$VerifyPrefixes,
+    [switch]$VerifyPackPaths,
     [switch]$LegacyTrio
 )
 $ErrorActionPreference='Stop'
@@ -20,7 +21,7 @@ $out="$dir/trials/$Round"
 $java=Get-Item -LiteralPath "$JavaHome/bin/java.exe"
 $probeName=if($AfterGc){'aftergc.jar'}else{'observe.jar'}
 $timer=Get-Item -LiteralPath "$PSScriptRoot/../build/atm/$probeName"
-$format=if($Version -eq '0.1.9'){2}else{1}
+$format=if($Version -in '0.1.9','0.1.10'){2}else{1}
 $cache="$dir/config/fastdfucodecs/voxel-v$format.bin"
 $foreignCache="$dir/config/fastdfucodecs/voxel-v$(3-$format).bin"
 $worldFile="$dir/saves/benchmark/level.dat"
@@ -32,7 +33,8 @@ $mod=if ($Version -ne 'none') {Get-Item -LiteralPath "$PSScriptRoot/../build/lib
 $agentVersion=if($Version -eq 'prefixes'){'0.1.9'}else{$versionJar}
 $companion=if ($agent){Get-Item -LiteralPath "$PSScriptRoot/../build/optional/fastdfu-$Version-$agentVersion-experimental.jar"}
 if($VerifyPrefixes -and (!$Record -or $Version -ne 'prefixes')){throw 'Prefix verification needs a recorded prefix trial'}
-if($VerifyArena -and (!$Record -or !$World -or $Version -ne '0.1.9')){throw 'Use an isolated recorded 0.1.9 world to verify recipe indexes'}
+if($VerifyArena -and (!$Record -or !$World -or $Version -notin '0.1.9','0.1.10')){throw 'Use an isolated recorded world with indexed recipes'}
+if($VerifyPackPaths -and (!$Record -or $Version -ne '0.1.10')){throw 'Resource path checks need a separate recorded 0.1.10 trial'}
 function Get-AtmSurveyHash([string]$File) {
     if (!$File) {return 'none'}
     (Get-FileHash -LiteralPath $File).Hash
@@ -100,6 +102,7 @@ $opts=@('-Xms2048m','-Dfile.encoding=UTF-8','-Datmtiming.observe=true','-Datmtim
 if(!$World){$opts+='-Datmtiming.menuOnly=true','-Datmtiming.checkModels=true'}
 if($agent){$opts+='-javaagent:opcodes.jar'}
 if($VerifyPrefixes){$opts+='-Dfastdfucodecs.verifyPrefixes=true'}
+if($VerifyPackPaths){$opts+='-Dfastdfucodecs.verifyPackPaths=true'}
 if($VerifyTooltips){$opts+='-Dfastdfucodecs.verifyTooltips=true'}
 if($VerifyArena){$opts+='-Dfastdfucodecs.verifyRecipeArena=true'}
 if($VerifyModels){$opts+='-Datmtiming.checkModelSet=true','-Dfastdfucodecs.verifyMipColors=true'}
@@ -109,7 +112,7 @@ if($Record){
 }
 $opts+='@launch.args','--width','960','--height','540'
 ($identity+@("round=$Round","world=$World","record=$Record","verify=$VerifyTooltips","cache_before_bytes=$before","cache_before_sha256=$beforeHash",
-    'reloads=1',"logical_processors=$([Environment]::ProcessorCount)","verify_models=$VerifyModels","after_gc=$AfterGc","verify_arena=$VerifyArena",
+    'reloads=1',"logical_processors=$([Environment]::ProcessorCount)","verify_models=$VerifyModels","verify_pack_paths=$VerifyPackPaths","after_gc=$AfterGc","verify_arena=$VerifyArena",
     "start=$([DateTimeOffset]::Now.ToString('o'))")) | Set-Content -LiteralPath "$out/manifest.txt" -Encoding ascii
 # System counters are read once per sample. Only aggregate machine load and the child process are observed.
 if(!('AtmSystemTimes' -as [type])){

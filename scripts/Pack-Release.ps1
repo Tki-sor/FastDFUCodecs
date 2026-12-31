@@ -6,17 +6,17 @@ try {
     $root = (Get-Location).Path
     $out = Join-Path $root 'build/distributions'
     New-Item -ItemType Directory -Force $out | Out-Null
-    $archive = Join-Path $out 'FastDFUCodecs-0.1.9-experimental.zip'
-    $jars = @(Get-ChildItem -File -Path build/libs -Filter 'fastdfucodecs-0.1.9-experimental+*.jar')
+    $archive = Join-Path $out 'FastDFUCodecs-0.1.10-experimental.zip'
+    $jars = @(Get-ChildItem -File -Path build/libs -Filter 'fastdfucodecs-0.1.10-experimental+*.jar')
     if ($jars.Count -ne 8) { throw 'Run the build matrix first' }
     $hashes = Get-Content 'docs/evidence/SHA256SUMS'
     foreach ($file in $jars) {
         $digest = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
         if ($hashes -notcontains "$digest  $($file.Name)") { throw "Unverified artifact $file" }
     }
-    $optional = Get-Item -LiteralPath 'build/optional/fastdfu-opcodes-0.1.9-experimental.jar'
+    $optional = Get-Item -LiteralPath 'build/optional/fastdfu-opcodes-0.1.10-experimental.jar'
     $digest = (Get-FileHash $optional.FullName -Algorithm SHA256).Hash
-    if ((Get-Content 'docs/evidence/0.1.9/agent-sha256.txt' -Raw).Trim() -cne "$digest  $($optional.Name)") { throw 'Unverified opcode companion' }
+    if ((Get-Content 'docs/evidence/0.1.10/agent-sha256.txt' -Raw).Trim() -cne "$digest  $($optional.Name)") { throw 'Unverified opcode companion' }
     $files = @(
         Get-Item -Force -LiteralPath 'README.md','.gitignore','game-tests/.gitignore','.gitattributes','settings.gradle','build.gradle','gradlew','gradlew.bat'
         Get-ChildItem -Recurse -File -Path src,gradle/wrapper,docs,scripts

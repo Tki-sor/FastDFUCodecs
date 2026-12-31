@@ -7,19 +7,30 @@ param(
     [switch]$Prefixes,
     [switch]$NextPair,
     [switch]$NextTrio,
+    [ValidateSet('0.1.9','0.1.10')][string]$CandidateVersion='0.1.9',
     [switch]$AfterGc,
     [switch]$MenuOnly,
     [switch]$ReusePackHashes,
     [string]$RegionTemplate,
     [string]$OutputDirectory=(Join-Path $PSScriptRoot '../docs'),
-    [switch]$LegacyTrio
+    [switch]$LegacyTrio,
+    [int[]]$BlockOrder
 )
 $ErrorActionPreference='Stop'
 if($Prefixes){$Companion=$true}
 $java=(Get-Item -LiteralPath "$JavaHome/bin/java.exe").FullName
-$survey=@{Root=$Root;Blocks=$Blocks;Companion=$Companion;MenuOnly=$MenuOnly;LegacyTrio=$LegacyTrio;Prefixes=$Prefixes;NextPair=$NextPair;NextTrio=$NextTrio}
+$survey=@{Root=$Root;Blocks=$Blocks;Companion=$Companion;MenuOnly=$MenuOnly;LegacyTrio=$LegacyTrio;Prefixes=$Prefixes;NextPair=$NextPair;NextTrio=$NextTrio;CandidateVersion=$CandidateVersion}
 $plan=& "$PSScriptRoot/AtmSurveyPlan.ps1" @survey
-$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes','prefixes'} | Sort-Object -Unique)
+# Whole blocks can be repeated after an interruption. Require the operator
+# to declare that chronology explicitly and keep every within-block position.
+if(!$PSBoundParameters.ContainsKey('BlockOrder')){$BlockOrder=1..$Blocks}
+if($BlockOrder.Count -ne $Blocks -or
+   (($BlockOrder | Sort-Object) -join ',') -cne ((1..$Blocks) -join ',')){
+    throw 'BlockOrder must include each planned block exactly once'
+}
+$chronology=@(foreach($index in $BlockOrder){$plan | Where-Object block -eq $index})
+if($chronology.Count -ne $plan.Count){throw 'Incomplete block order'}
+$versions=@($plan.version | Where-Object {$_ -notin 'none','opcodes','prefixes'} | Sort-Object -Property {[version]$_} -Unique)
 $candidate=$versions[-1]
 $base=Join-Path $OutputDirectory "evidence/$candidate"
 $out=if($Prefixes){Join-Path $base 'prefixes'}elseif($Companion){Join-Path $base 'companion'}elseif($MenuOnly){Join-Path $base 'menu'}else{Join-Path $base 'direct'}
@@ -45,7 +56,7 @@ $launch=$null
 $sameArguments=$null
 $codePage=[int](Get-ItemPropertyValue -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -Name ACP)
 $encoding=[Text.Encoding]::GetEncoding($codePage)
-foreach($t in $plan){
+foreach($t in $chronology){
     $dir=$t.game
     $trial="$dir/trials/$($t.round)"
     $m=ConvertFrom-StringData -StringData (Get-Content -LiteralPath "$trial/manifest.txt" -Raw)
@@ -55,7 +66,7 @@ foreach($t in $plan){
     $expected=if($t.version -eq 'opcodes'){$agent}elseif($t.version -eq 'prefixes'){$prefixHash}else{'none'}
     if($m.probe_sha256 -cne $probe -or $m.mod_sha256 -cne $digests[$t.version] -or $m.agent_sha256 -cne $expected -or
         $m.java_sha256 -cne (Get-FileHash -LiteralPath $java).Hash -or $m.exit_code -ne '0' -or
-        $m.record -ne 'False' -or $m.verify -ne 'False' -or $m.verify_models -ne 'False' -or
+        $m.record -ne 'False' -or $m.verify -ne 'False' -or $m.verify_models -ne 'False' -or $m.verify_pack_paths -eq 'True' -or
         ($log -cmatch '^\d+ (stats|diagnostics|failed|inventory_error|model_set) ') -or
         (Test-Path -LiteralPath "$trial/client.jfr")){throw "Unverified run $trial"}
     if($t.version -in 'opcodes','prefixes' -and
@@ -83,11 +94,15 @@ foreach($t in $plan){
            ($m.cache_before_sha256 -and $m.cache_before_sha256 -cne $old.cache_after_sha256) -or
            $old.level_sha256 -cne $m.level_sha256){throw 'Game or save changed between first and second JVM'}
     }
-    # The plan fixes order before launching. Reject time travel and silent reordering.
+    # Verify every start in the declared order, including block boundaries.
     $stamp=[DateTimeOffset]::Parse($m.start)
     if($launch -and $launch -ge $stamp){throw 'Check process order'}
     $launch=$stamp
 }
+$orderRows=for($i=0;$i -lt $BlockOrder.Count;$i++){
+    [pscustomobject]@{sequence=$i+1;block=$BlockOrder[$i]}
+}
+$orderRows|Export-Csv -LiteralPath "$out/block-order.csv" -Encoding utf8NoBOM
 & "$PSScriptRoot/Read-AtmSurvey.ps1" @survey -Output $out
 if($AfterGc){
     $counts=foreach($group in (Import-Csv -LiteralPath "$out/trials.csv"|Group-Object round,version)){
@@ -249,9 +264,9 @@ if(!$Companion -and !$MenuOnly){
     $windows=@(Import-Csv -LiteralPath "$out/startup-windows.csv" | Select-Object block,round,version,window,wall_ms,cpu_ms)
     if($windows.Count -ne $plan.Count*15){throw 'Missing startup windows'}
     $timings=$windows|ConvertTo-Json -Compress -AsArray
-    $html=if($NextPair){'atm-pair.html'}elseif($NextTrio){'atm-0.1.9.html'}else{'atm-survey.html'}
+    $html=if($NextPair){'atm-pair.html'}elseif($NextTrio){"atm-$candidate.html"}else{'atm-survey.html'}
     $template=Get-Content -LiteralPath "$PSScriptRoot/AtmSurveyReport.html" -Encoding utf8 -Raw
-    if($NextPair -or $NextTrio){$template=$template.Replace('href="atm-survey.md"','href="atm-0.1.9.md"')}
+    if($NextPair -or $NextTrio){$template=$template.Replace('href="atm-survey.md"',('href="atm-'+$candidate+'.md"'))}
     if($data.Contains('<') -or $summary.Contains('<') -or $timings.Contains('<')){throw 'Unexpected text in numerical survey'}
     $template.TrimEnd().Replace('__TRIALS__',$data).Replace('__SUMMARY__',$summary).Replace('__WINDOWS__',$timings) |
         Set-Content -LiteralPath "$OutputDirectory/$html" -Encoding utf8NoBOM

@@ -338,7 +338,7 @@ final class AtmSurveyIssues {
     private record Trial(String block, String round, String version) {
         Trial {
             require(block.matches("[1-9][0-9]?") && round.matches("[12]") &&
-                    version.matches("none|opcodes|prefixes|0[.]1[.][6789]"), "Unknown survey identity");
+                    version.matches("none|opcodes|prefixes|0[.]1[.](?:[6789]|10)"), "Unknown survey identity");
         }
         Path log(Path root) {
             Path dir=root.resolve(block+"-"+version).resolve("trials").resolve(round);
